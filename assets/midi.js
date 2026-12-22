@@ -568,6 +568,8 @@
 
     const payload = JSON.stringify({
       id: song.id,
+      format: song.format,
+      beatOffsetSec: song.beatOffsetSec ?? 0,
       title: song.title,
       bpm: song.bpm,
       duration: song.duration,
@@ -628,7 +630,13 @@
     };
   }
 
+  // Older room transfers omit the MIDI format number.
+  function isMidiSong(song) {
+    return Boolean(song && !song.isMp3 && (Number.isInteger(song.format) || song.isCustom));
+  }
+
   JH.Midi = {
+    isMidiSong,
     INSTRUMENTS,
     classifyGmInstrument,
     parseMidiBinary,

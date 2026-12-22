@@ -252,7 +252,7 @@
       rp: profile.rp,
       tierName: r.name,
       hue: r.hue,
-      instrument: state.myInstrument,
+      instrument: Midi.isMidiSong(getActiveSong()) ? null : state.myInstrument,
       difficulty: state.difficulty,
       keyMode: state.keyMode,
       scoringMode: state.scoringMode,
@@ -765,15 +765,16 @@
               ).join('')}
             </div>
 
-            <small style="margin-top:4px;display:${beatUpOn()?'none':'block'}">${beatUpOn()?'Nhạc cụ cho Audition':'Nhạc cụ nhấn nhịp (khi bấm SPACE ở bài Built-in / MIDI):'}</small>
-            <div class="lbGrid" style="min-height:96px;${beatUpOn()?'display:none':''}">
+            ${!beatUpOn() && activeSong && !activeSong.isMp3 && !Midi.isMidiSong(activeSong) ? `
+            <small style="margin-top:4px">Nghe thử nhạc cụ</small>
+            <div class="lbGrid" style="min-height:96px;">
               ${Midi.INSTRUMENTS.map((ins) => `
                 <div class="lbItem ${ins.id === state.myInstrument ? 'on' : ''}">
                   <button data-inst="${ins.id}">${icon(ins.icon)}${ins.short}</button>
                   <button data-preview="${ins.id}" title="Nghe thử ${ins.id}">${icon('volume-2')}</button>
                 </div>
               `).join('')}
-            </div>
+            </div>` : ''}
           </div>
         </section>
 
@@ -1495,7 +1496,7 @@
       difficulty: state.difficulty,
       mySlot,
       myColorPink: state.myColorPink,
-      myInstrument: state.myInstrument,
+      myInstrument: Midi.isMidiSong(song) ? null : state.myInstrument,
       audioOffsetMs: profile.settings.audioOffset,
       cycleOffsetMs: Number(matchCfg?.cycleOffsetMs)||0,
       beatGuideEnabled: state.beatGuide,

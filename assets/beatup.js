@@ -335,7 +335,8 @@
   function extractMusicalMidiOnsets(song, backing, preferredInstrument = 'Piano') {
     const tracks = song?.tracks || {};
     const leadOrder = [
-      preferredInstrument,
+      // The room shares the original default track order for MIDI.
+      J.Midi?.isMidiSong(song) ? 'Piano' : preferredInstrument,
       'Electric Guitar',
       'Piano',
       'Synth',
@@ -993,7 +994,7 @@
               .join(' ')
           : '';
         text(
-          upcomingLine ? `Sắp hát · "${upcomingLine}…"` : 'Đoạn nhạc dạo / Solo nhạc cụ · Bấm theo mũi tên vàng!',
+          upcomingLine ? `Sắp hát · "${upcomingLine}…"` : 'Nhạc dạo · Bấm theo mũi tên vàng!',
           mid,
           h * 0.19,
           h * 0.038,
