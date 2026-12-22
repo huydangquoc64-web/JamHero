@@ -1,0 +1,17 @@
+# Keep user recordings, lyrics, private song libraries and local settings out of Git.
+assets/music/
+*.mid
+*.midi
+*.mp3
+*.wav
+*.flac
+*.ogg
+*.m4a
+*.lrc
+*.jamhero.json
+*.zip
+.env
+.env.*
+node_modules/
+.DS_Store
+Thumbs.db
