@@ -46,3 +46,10 @@
 .fashion .zoomDance{position:absolute;top:10px;right:10px;border-color:#7762ab;background:#17132abf;font-size:12px}
 @media(min-width:701px){.fashion{width:min(976px,95vw)}.fashionBody{grid-template-columns:47% 53%}.mirror{min-height:min(65dvh,583px)}.fashion section{gap:20px}.fashion .pieces{flex:1}}
 @media(max-width:700px){.fashion .zoomDance{font-size:10px;min-height:25px;padding:4px 6px}}
+
+#jh-header #fashionBtn{background:#96f5e7;color:#092138;white-space:nowrap}
+@container (height < 385px){
+ #stage .runway.show3d{display:block;height:30%}
+ #stage .runway.show3d+#gcanvas{top:30%;height:70%}
+ #stage .runway .dancerTag{display:none}
+}

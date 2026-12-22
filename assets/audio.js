@@ -562,13 +562,18 @@
       playArrowTick(true, 0, true);
     }
 
-    function playJudgeSfx(judge, chain=1) {
+    let lastGrade=-Infinity;
+    function playJudgeSfx(judge, chain=1, rapid=false) {
       if (systemMuted) return;
       const c = ensureContext();
       if (!c) return;
       const now = c.currentTime;
+      // Limit overlapping tails on dense Beat Up charts.
+      if (rapid && now-lastGrade < .085) return;
+      if (rapid) lastGrade=now;
       // Quick pitch attack and a longer resonant tail, timed from one clock.
       function hit(delay, from, to, glide, life, level, type='sine', pan=0) {
+        if (rapid) { life*=.56; level*=.64; delay*=.62; }
         const t=now+delay, osc=c.createOscillator(), amp=c.createGain();
         osc.type=type;
         osc.frequency.setValueAtTime(from,t);
@@ -604,6 +609,10 @@
       hit(.009,f*2.19,f*2,.019,.185,.078,'triangle',-.22);
       if (great || perfect) hit(.033,f*1.42,f*1.5,.014,.33,.146,'sine',.25);
       if (!perfect) return;
+      // A wide, rising chord gives Perfect its own attack.
+      hit(0,f*.25,f*.5,.055,.43,.23,'triangle');
+      hit(.016,f*.48,f*.75,.058,.39,.19,'triangle',-.3);
+      hit(.028,f*.81,f*1.25,.055,.35,.143,'triangle',.3);
       hit(.056,f*2.02,f*2,.04,.46,.116);
       hit(.062,f*1.99,f*2,.07,.39,.059,'sine',-.38);
       if (streak) {

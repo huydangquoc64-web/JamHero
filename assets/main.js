@@ -459,7 +459,7 @@
             <img src="./assets/logo.svg" alt="JamHero" />JAM<span>HERO</span>
           </button>
           <span id="env-badge" class="env-pill">LOCAL</span>
-          <button id="fashionBtn" class="danceButton">Shop</button>
+          <button id="fashionBtn" class="danceButton" title="Thử đồ và xem nhân vật nhảy">Shop · 3D</button>
           <button id="danceBtn" class="danceButton" hidden>3D</button>
           <div class="rating push" id="hdr-rating" title="Đồng → Bạc → Vàng → Bạch Kim → Kim Cương → Cao Thủ">
             <img id="hdr-gem" src="./assets/gem.svg" alt="Rank" />
@@ -1601,6 +1601,7 @@
       players:()=>[{id:me,look:dance.look()},...state.matchIds.filter(id=>id!==me&&state.peers.has(id)).map(id=>({id,look:dance.clean(state.peers.get(id)?.look)}))],
       name:id=>bridge.getProfileElement('name',id,{width:'86px',height:'20px',fontSize:'11px',color:'#ffffff'})
     });
+    if(dance.enabled() && !danceHit) toast("Không thể hiện nhân vật. Kiểm tra WebGL trên trình duyệt.");
     if(beatUpOn())queueMicrotask(()=>{
       if(state.page==='play'&&state.session&&!state.session.getBars().some(a=>a.space&&a.mine)){
         $id('stage')?.classList.remove('withSpace');
@@ -1884,7 +1885,7 @@
           <b id="val-offset">${s.audioOffset} ms</b>
         </label>
         <label><span>Âm phím</span><select id="keySound"><option value="snap">Tạch · Arcade</option><option value="soft" ${s.keySound==='soft'?'selected':''}>Gõ nhẹ</option></select><button id="listenKey">Thử</button></label>
-        <small>Nghe thử âm chấm điểm Audition</small>
+        <small>Âm chấm điểm · Arcade 2</small>
         <div class="judgePreview" aria-label="Nghe thử Audition">
           <button data-sfx="MISS">Miss</button><button data-sfx="BAD">Bad</button>
           <button data-sfx="COOL">Cool</button><button data-sfx="GREAT">Great</button>
