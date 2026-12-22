@@ -61,7 +61,7 @@
 
     // Room participants
     peers: new Map(),
-    ownerDepartedNotice: false,
+    previousHost: null,
 
     // Active match / results
     session: null,
@@ -708,9 +708,7 @@
         <div class="lbHead">
           <b class="roomHeading">Sảnh nhảy</b>
           <span id="roomCount"></span>
-          ${state.ownerDepartedNotice
-            ? `<div class="host-banner">${icon('alert-triangle')} Chủ phòng cũ đã rời app · Đã tự chuyển quyền Host</div>`
-            : beatUpOn()?`<span class="lbHint">${icon('headphones')} Beat Up · Bấm đúng hướng tại vạch sáng</span>` : `<span class="lbHint">${icon('headphones')} Choreography · Bấm <b>SPACE</b> ở phách 4 · Miss vẫn tính lượt</span>`}
+          ${beatUpOn()?`<span class="lbHint">${icon('headphones')} Beat Up · Bấm đúng hướng tại vạch sáng</span>` : `<span class="lbHint">${icon('headphones')} Choreography · Bấm <b>SPACE</b> ở phách 4 · Miss vẫn tính lượt</span>`}
           <div class="lbNav lbRow">
             <button class="${state.mobileLobbyStep === 0 ? 'on' : ''}" data-mob="0">Bài nhạc</button>
             <button class="${state.mobileLobbyStep === 1 ? 'on' : ''}" data-mob="1">Thiết lập</button>
@@ -1324,7 +1322,7 @@
         toast('Hãy chọn tệp MP3 hoặc MIDI trước khi bắt đầu');
         return;
       }
-      if (!isHost) {
+      if (!bridge.isEffectiveHost()) {
         state.ready = !state.ready;
         broadcastHello();
         renderCurrentView();
@@ -2052,7 +2050,7 @@
   bridge.on('participantList', ({ data: list }) => {
     const activeIds = new Set(list.map((p) => p.id));
     if(state.page==='play')state.ranks?.roster(state.matchIds.filter(id=>activeIds.has(id)));
-    const signature=JSON.stringify(list);
+    const signature=JSON.stringify([bridge.getState().me.id,list]);
     if(state.listSignature===signature)return;
     state.listSignature=signature;
     for (const id of state.peers.keys()) {
@@ -2062,12 +2060,17 @@
       }
     }
 
-    const missingOwner = list.length > 0 && !bridge.hasRealOwner();
-    if (missingOwner && !state.ownerDepartedNotice) {
-      state.ownerDepartedNotice = true;
-      toast('Chủ phòng cũ đã rời app · Đã tự chuyển quyền điều phối phòng');
-    } else if (!missingOwner) {
-      state.ownerDepartedNotice = false;
+    const previous = state.previousHost;
+    const host = bridge.getEffectiveHostId();
+    state.previousHost = host;
+    if (previous && previous !== host && !activeIds.has(previous)) {
+      // Wait for transient incomplete snapshots to settle before announcing a handoff.
+      setTimeout(() => {
+        if (bridge.getEffectiveHostId() === host &&
+            !bridge.getState().participantList.some(p=>p.id===previous)) {
+          toast(bridge.isEffectiveHost() ? 'Bạn đã trở thành chủ phòng' : 'Phòng đã có chủ mới');
+        }
+      }, 1200);
     }
 
     broadcastHello();
@@ -2098,9 +2101,13 @@
   bridge.on('ready', () => {
     const identity=bridge.getState();
     dance.init(identity.mode==='free4talk'?identity.me.id:'local');
+    navigate('lobby');
     broadcastHello();
     if (bridge.isEffectiveHost()) broadcastRoomState();
-    navigate('lobby');
+    else if (identity.mode==='free4talk') {
+      // A host may have sent its first snapshot before the new iframe was ready.
+      bridge.sendTcpMessage(bridge.getEffectiveHostId(), {type:'REQUEST_ROOM'});
+    }
   });
 
   bridge.on('message', ({ from, data }) => {
@@ -2116,6 +2123,15 @@
     }
 
     switch (data.type) {
+      case 'REQUEST_ROOM':
+        if (bridge.isEffectiveHost() && getPeerListExcludingMe().some(p=>p.id===from)) {
+          broadcastRoomState();
+          bridge.sendTcpMessage(from,{type:'HELLO',info:getMyPeerInfo()});
+          if(state.songTab===1 && state.customSong && !state.customSong.isMp3)
+            sendCustomMidiToRoom(state.customSong);
+          if(state.songTab===1)sendBeatmapToRoom(from);
+        }
+        break;
       case 'HELLO':
         state.peers.set(from, { ...(state.peers.get(from) || {}), ...(data.info || {}) });
         if (state.page === 'lobby') updateLobbyWhoBar();

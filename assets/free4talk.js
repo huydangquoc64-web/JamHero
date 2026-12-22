@@ -33,13 +33,41 @@
 
     let mode = 'pending'; // 'free4talk' | 'local'
     let readySent = false;
-    let me = { id: '', role: 'OWNER' };
+    let me = { id: '', role: '' };
+    let initialized = false;
+    let serverList = [];
+    let confirmedOwner = '';
+    const roleOf = value => {
+      const role = String(value ?? '').trim().toUpperCase();
+      return role === 'HOST' ? 'OWNER' : role;
+    };
+    const idOf = id => String(id ?? '').trim();
+
+    function refreshParticipants(from) {
+      const members = new Map();
+      for (const p of serverList) {
+        const id = idOf(typeof p === 'object' ? p?.id : p);
+        if (!id || id.includes('|')) continue;
+        const role = roleOf(p?.role);
+        if (members.get(id)?.role !== 'OWNER') members.set(id, {id,role});
+      }
+      // Some snapshots contain only the other participants. ME is authoritative for our identity.
+      if (me.id && !members.has(me.id)) members.set(me.id, {...me});
+      const listedOwner = [...members.values()].find(p => p.role === 'OWNER');
+      confirmedOwner = listedOwner?.id || (me.role === 'OWNER' ? me.id : '') ||
+        (members.has(confirmedOwner) ? confirmedOwner : '');
+      participantList = [...members.values()].map(p => ({
+        id:p.id, role:p.id === confirmedOwner ? 'OWNER' : 'GUEST'
+      }));
+      pruneProfileCache();
+      if (initialized) emit('participantList', {from,data:participantList});
+    }
     let participantList = [];
     let displayMode = 'NORMAL';
     let localBc = null;
     let localPeers = new Map(); // id -> { id, role, ts }
     let localHeartbeat = null;
-    let fallbackTimer = null;
+
 
     // Cache Free4Talk profile iframe nodes so DOM re-renders NEVER cause reload flicker
     const profileIframeCache = new Map();
@@ -89,12 +117,9 @@
       const msg = event.data;
       if (!msg || typeof msg !== 'object') return;
 
+      if (!Object.values(COMMAND).includes(msg.cmd)) return;
       if (mode !== 'free4talk') {
         mode = 'free4talk';
-        if (fallbackTimer) {
-          clearTimeout(fallbackTimer);
-          fallbackTimer = null;
-        }
         teardownLocalSandbox();
         emit('modeChange', { mode });
       }
@@ -102,23 +127,31 @@
       const { from, data } = msg;
       switch (msg.cmd) {
         case COMMAND.ME:
-          me = data && typeof data === 'object' ? { id: String(data.id || ''), role: data.role || 'GUEST' } : me;
-          emit('me', { from, data: me });
+          if (!idOf(data?.id)) return;
+          me = {id:idOf(data.id),role:roleOf(data.role)};
+          if (initialized) emit('me', {from,data:me});
+          refreshParticipants(from);
           break;
         case COMMAND.PARTICIPANT_LIST:
-          participantList = Array.isArray(data) ? data.map((p) => ({ id: String(p.id), role: p.role })) : [];
-          pruneProfileCache();
-          emit('participantList', { from, data: participantList });
+          if (!Array.isArray(data)) return;
+          serverList = data;
+          refreshParticipants(from);
           break;
         case COMMAND.DISPLAY_MODE:
           displayMode = data === 'MINIMIZED' ? 'MINIMIZED' : 'NORMAL';
-          emit('displayMode', { from, data: displayMode });
+          if (initialized) emit('displayMode', {from,data:displayMode});
           break;
         case COMMAND.READY:
-          emit('ready', { from, data });
+          if (initialized || !me.id) return;
+          initialized = true;
+          emit('me', {from,data:me});
+          emit('displayMode', {from,data:displayMode});
+          emit('ready', {from,data});
+          emit('participantList', {from,data:participantList});
           break;
         case COMMAND.MESSAGE:
-          emit('message', { from: String(from || ''), data });
+          if (initialized && idOf(from) && idOf(from)!==me.id)
+            emit('message', {from:idOf(from),data});
           break;
         default:
           break;
@@ -234,10 +267,8 @@
       }
       if (hasParent) {
         postToParent({ cmd: COMMAND.READY });
-        // If parent is not Free4Talk (e.g., opened inside a generic preview iframe), fall back cleanly after 700ms
-        fallbackTimer = setTimeout(() => {
-          if (mode === 'pending') startLocalSandbox();
-        }, 700);
+        // An embedded room can take longer than 700 ms to answer.
+        // Never mix its identity or ready state with another stand-alone tab.
       } else {
         startLocalSandbox();
       }
