@@ -190,7 +190,7 @@
 
     function setSystemMuted(muted) {
       systemMuted = Boolean(muted);
-      if (systemMuted) {stopMp3Preview(); for (const el of localCues.values()) el.pause();}
+      if (systemMuted) stopMp3Preview();
       if (activeHtmlAudio) {
         activeHtmlAudio.muted = systemMuted;
         if (systemMuted) {
@@ -564,28 +564,53 @@
 
     function playJudgeSfx(judge, chain=1) {
       if (systemMuted) return;
-      const id = judge === 'PERFECT' ? (chain >= 5 ? 'p3' : chain >= 2 ? 'p2' : 'p1')
-        : {MISS:'m', BAD:'b', COOL:'c', GREAT:'g', PK:'a'}[judge];
-      if (!id) return;
-      const fallback = () => {
-        if (systemMuted) return;
-        const c = ensureContext();
-        if (!c) return;
-        const notes = {m:[210,104], b:[320,218], c:[554,659], g:[659,988,1318],
-          p1:[784,1175,1568], p2:[880,1318,1760,2093],
-          p3:[988,1480,1976,2349,2960], a:[1760,1175,880,440]}[id];
-        notes.forEach((freq,i) => {
-          const t = c.currentTime + .042*i, osc = c.createOscillator(), amp = c.createGain();
-          osc.type = id==='a' || id==='m' ? 'triangle' : 'sine';
-          osc.frequency.setValueAtTime(freq,t);
-          if (id==='a') osc.frequency.exponentialRampToValueAtTime(freq*.25,t+.22);
-          amp.gain.setValueAtTime(0,t);
-          amp.gain.linearRampToValueAtTime(.22/(1+i*.18), t+.005);
-          amp.gain.exponentialRampToValueAtTime(.0001,t+.31);
-          osc.connect(amp); amp.connect(channels.mine); osc.start(t); osc.stop(t+.32);
-        });
-      };
-      fallback();
+      const c = ensureContext();
+      if (!c) return;
+      const now = c.currentTime;
+      // Quick pitch attack and a longer resonant tail, timed from one clock.
+      function hit(delay, from, to, glide, life, level, type='sine', pan=0) {
+        const t=now+delay, osc=c.createOscillator(), amp=c.createGain();
+        osc.type=type;
+        osc.frequency.setValueAtTime(from,t);
+        osc.frequency.exponentialRampToValueAtTime(to,t+glide);
+        amp.gain.setValueAtTime(0,t);
+        amp.gain.linearRampToValueAtTime(level,t+.002);
+        amp.gain.exponentialRampToValueAtTime(level*.001,t+life);
+        osc.connect(amp);
+        if (pan && c.createStereoPanner) {
+          const p=c.createStereoPanner();
+          p.pan.value=pan;
+          amp.connect(p); p.connect(channels.mine);
+        } else amp.connect(channels.mine);
+        osc.start(t); osc.stop(t+life+.003);
+      }
+      if (judge==='MISS' || judge==='BAD') {
+        const miss=judge==='MISS';
+        hit(0,miss ? 255:390,miss ? 68:196,miss ? .16:.075,miss ? .39:.21,.29,'triangle');
+        hit(.008,720,miss ? 112:275,.07,.135,.105);
+        return;
+      }
+      if (judge==='PK') {
+        hit(0,480,86,.12,.42,.27,'triangle');
+        for(let i=0;i<3;i++) hit(i*.048,1780,520/(1+i*.4),.095,.245,.113,'sine',i*.55-.55);
+        return;
+      }
+      const perfect=judge==='PERFECT', great=judge==='GREAT';
+      if (!perfect && !great && judge!=='COOL') return;
+      const streak=perfect?Math.max(0,Math.min(8,chain-1)):0;
+      const f=perfect?784*2**(Math.floor(streak/2)/12):great?659:494;
+      hit(0,390,110,.045,.148,.23,'triangle');
+      hit(0,f*.61,f,.024,.29,.193);
+      hit(.009,f*2.19,f*2,.019,.185,.078,'triangle',-.22);
+      if (great || perfect) hit(.033,f*1.42,f*1.5,.014,.33,.146,'sine',.25);
+      if (!perfect) return;
+      hit(.056,f*2.02,f*2,.04,.46,.116);
+      hit(.062,f*1.99,f*2,.07,.39,.059,'sine',-.38);
+      if (streak) {
+        hit(.102,f*2.55,f*2.5,.022,.36,.091,'sine',.42);
+        hit(.139,f*3.01,f*3,.03,.32,.067,'sine',-.42);
+      }
+      if (streak>=4) hit(.185,f*1.48,f*2,.04,.47,.11,'triangle');
     }
     function playPerfectSfx(chain=1){playJudgeSfx('PERFECT',chain)}
 
