@@ -61,18 +61,20 @@
 
     if (code === 'ArrowLeft' || code === 'Numpad4' || code === 'KeyA') return { type: 'ARROW', dir: 'L' };
     if (code === 'ArrowRight' || code === 'Numpad6' || code === 'KeyD') return { type: 'ARROW', dir: 'R' };
+    if (keyMode===6 && ['ArrowUp','ArrowDown','Numpad8','Numpad2','KeyW','KeyS'].includes(code)) return null;
     if (code === 'ArrowUp' || code === 'Numpad8' || code === 'KeyW') return { type: 'ARROW', dir: 'U' };
     if (code === 'ArrowDown' || code === 'Numpad2' || code === 'KeyS' || (keyMode === 8 && code === 'KeyX')) {
       return { type: 'ARROW', dir: 'D' };
     }
 
-    if (keyMode === 8) {
+    if (keyMode === 8 || keyMode===6) {
       if (code === 'Numpad7' || code === 'KeyQ' || key === '7') return { type: 'ARROW', dir: 'UL' };
       if (code === 'Numpad9' || code === 'KeyE' || key === '9') return { type: 'ARROW', dir: 'UR' };
       if (code === 'Numpad1' || code === 'KeyZ' || key === '1') return { type: 'ARROW', dir: 'DL' };
       if (code === 'Numpad3' || code === 'KeyC' || key === '3') return { type: 'ARROW', dir: 'DR' };
       if (key === '4') return { type: 'ARROW', dir: 'L' };
       if (key === '6') return { type: 'ARROW', dir: 'R' };
+      if (keyMode===6)return null;
       if (key === '8') return { type: 'ARROW', dir: 'U' };
       if (key === '2') return { type: 'ARROW', dir: 'D' };
     }

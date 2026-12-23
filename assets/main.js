@@ -193,7 +193,7 @@
     Object.assign(song,saved.timing);
     if(saved.master)song.masterBeatmap=saved.master;
     if(saved.entry)charts.set(song,saved.entry);
-    if(bridge.isEffectiveHost()&&saved.entry)state.beatUp=true;
+    if(bridge.isEffectiveHost()&&saved.entry){if(!state.beatUp)state.keyMode=6;state.beatUp=true;}
   }
 
   const libraryKey=song=>'jamhero:chart:v1:'+song.id+':'+Math.round(song.duration*10);
@@ -644,6 +644,8 @@
     const isHost = bridge.isEffectiveHost();
     const lock = isHost ? '' : 'disabled';
     const isRank = false;
+    if(beatUpOn()&&state.keyMode===8)state.keyMode=6;
+    if(!beatUpOn()&&state.keyMode===6)state.keyMode=4;
     if (isRank && state.songTab !== 0) state.songTab = 0;
 
     const activeSong = getActiveSong();
@@ -745,7 +747,7 @@
             ${csMasterSum ? `
               <div class="master-box">
                 <b>★ Beatmap 4 cấp độ khớp từng lời hát (${escapeHtml(csMasterSum.title || cs.title)}):</b><br/>
-                Đang chọn <b>${state.difficulty}</b> (${beatUpOn() ? 'Beat Up ↓' : 'Audition'}): <b>${csMasterSum.current.total} mũi tên</b>
+                Đang chọn <b>${state.difficulty}</b> (${beatUpOn() ? 'Beat Up' : 'Audition'}): <b>${csMasterSum.current.total} mũi tên</b>
                 (${csMasterSum.current.vocal} chữ lời hát${csMasterSum.current.bgm > 0 ? ` + ${csMasterSum.current.bgm} nốt nhạc nền/solo` : ' · đã lược hết BGM'})<br/>
                 <span style="color:#a9bddb">Easy ${csMasterSum.byDiff.Easy.total} · Normal ${csMasterSum.byDiff.Normal.total} · Hard ${csMasterSum.byDiff.Hard.total} · Expert ${csMasterSum.byDiff.Expert.total}</span>
               </div>
@@ -771,7 +773,7 @@
             </details>
             <div class="bpm-note">
               ${csMasterSum
-                ? `✓ Lối chơi <b>Beat Up ↓</b>: <b>Mũi tên Cyan</b> = Lời hát · <b>Mũi tên Vàng</b> = Guitar / Sáo / Trống!`
+                ? `✓ Lối chơi <b>Beat Up</b>: <b>Mũi tên Cyan</b> = Lời hát · <b>Mũi tên Vàng</b> = Guitar / Sáo / Trống!`
                 : cs.htmlFallback
                   ? 'Chế độ HTML5 Audio · Hãy bấm Tap BPM hoặc nhập BPM bài hát.'
                   : `✓ Đã tự khóa <b>${Math.floor((cs.beatGrid?.length || 0) / 4)} ô nhịp 4/4</b> & <b>${cs.autoCues?.length || 0} mốc nốt nhạc thật</b>${beatUpOn() ? ' cho Beat Up' : ' (SPACE đúng Beat 4)'}!`}
@@ -838,7 +840,7 @@
             ${isRank?'':`<div class="lbRow">
               <b>Lối chơi</b>
               <button data-style="0" class="${!beatUpOn()?'on':''}" ${lock}>Audition</button>
-              <button data-style="1" class="${beatUpOn()?'on':''}" ${lock}>Beat Up ↓</button>
+              <button data-style="1" class="${beatUpOn()?'on':''}" ${lock}>Beat Up</button>
               ${beatUpOn()?`<button id="lyricsBtn" ${getActiveSong()?lock:'disabled'}>${activeChartEntry?.cues?.length || (activeHasMaster ? '★' : '＋')} Lời hát</button>`:''}
             </div>`}
             ${beatUpOn()?`<div class="lbRow studioRow">${isHost&&activeSong?.isBuiltIn&&charts.has(activeSong)?'<button id="chartReset" title="Khôi phục beatmap của thư viện">Mặc định</button>':''}<button id="studioBtn" ${activeSong?lock:'disabled'}>● Ghi nhịp</button>
@@ -852,7 +854,8 @@
             <div class="lbRow">
               <b>Chế độ phím</b>
               <button class="${state.keyMode === 4 ? 'on' : ''}" data-keymode="4" ${lock}>4 Phím (←↓↑→)</button>
-              <button class="${state.keyMode === 8 ? 'on' : ''}" data-keymode="8" ${lock}>8 Phím (Numpad / QWE)</button>
+              ${beatUpOn()?`<button class="${state.keyMode===6?'on':''}" data-keymode="6" ${lock}>6 Phím (↙←↖↗→↘)</button>`:''}
+              ${beatUpOn()?'':`<button class="${state.keyMode === 8 ? 'on' : ''}" data-keymode="8" ${lock}>8 Phím (Numpad / QWE)</button>`}
             </div>
 
             <div class="lbRow">
@@ -1025,11 +1028,11 @@
           state.customSong.beatGrid = pm.beatGrid.slice();
         }
         charts.set(state.customSong, { text: '', delay: 0, cues: [], ...charts.get(state.customSong), masterBeatmap: pm });
-        if (isHost) state.beatUp = true;
+        if (isHost) {if(!state.beatUp)state.keyMode=6;state.beatUp=true;}
         toast(`★ Đã gắn Master Beatmap 4 cấp độ "${pm.title || labelName}" khớp từng lời hát!`, 3600);
       } else if (entry.cues?.length) {
         charts.set(state.customSong, {...charts.get(state.customSong),...entry,masterBeatmap:state.customSong.masterBeatmap});
-        if (isHost) state.beatUp = true;
+        if (isHost) {if(!state.beatUp)state.keyMode=6;state.beatUp=true;}
         toast(`✓ Đã gắn lời hát LRC (${entry.cues.length} chữ) cho "${state.customSong.title}"!`, 3600);
       }
       remember(state.customSong);
@@ -1062,6 +1065,7 @@
             charts.set(parsed,state.pendingChartEntry);
             state.pendingChartEntry=null;
             state.pendingChartLabel='';
+            if(!state.beatUp)state.keyMode=6;
             state.beatUp=true;
           }
           remember(parsed,file);
@@ -1197,8 +1201,9 @@
           state.pendingChartLabel = '';
           charts.set(state.customSong, {...charts.get(state.customSong),...pend});
           if(pend.masterBeatmap)state.customSong.masterBeatmap=pend.masterBeatmap;
-          if (isHost) state.beatUp = true;
+          if (isHost) {if(!state.beatUp)state.keyMode=6;state.beatUp=true;}
         } else if (matchedMaster && isHost) {
+          if(!state.beatUp)state.keyMode=6;
           state.beatUp = true;
         }
 
@@ -1275,6 +1280,7 @@
     $id('btn-open-lyric-studio')?.addEventListener('click', () => {
       $id('lyricsBtn')?.click();
       if (!$id('lyricsBtn') && state.customSong && isHost) {
+        if(!state.beatUp)state.keyMode=6;
         state.beatUp = true;
         renderCurrentView();
         setTimeout(() => $id('lyricsBtn')?.click(), 30);
@@ -1380,7 +1386,9 @@
     });
 
     main.querySelectorAll('[data-style]').forEach((b) => (b.onclick = () => {
+      if(!state.beatUp && b.dataset.style==='1')state.keyMode=6;
       state.beatUp = b.dataset.style === '1';
+      if(!state.beatUp&&state.keyMode===6)state.keyMode=4;
       broadcastRoomState();
       renderCurrentView();
     }));
@@ -1516,6 +1524,7 @@
       state.beatUp = !!matchCfg.beatUp;state.spaceEvery=matchCfg.spaceEvery??-1;state.allowHolds=matchCfg.allowHolds!==false;
       if (matchCfg.beatDifficulty) state.difficulty = matchCfg.beatDifficulty;
       if (matchCfg.keyMode !== undefined) state.keyMode = Number(matchCfg.keyMode);
+      if(beatUpOn()&&state.keyMode===8)state.keyMode=6;
       if (matchCfg.scoringMode !== undefined) state.scoringMode = matchCfg.scoringMode;
     }
 
@@ -1653,7 +1662,9 @@
       `<div><small>${label}</small><b id="g${id}" style="color:${col}">0</b></div>`;
 
     const reaction=id=>`<span class="vsFace" id="g${id}Face"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="2" y="2" width="28" height="28" rx="10" fill="currentColor"/><g stroke="#111529" fill="none" stroke-width="2.6" stroke-linecap="round"><path class="eyes" d="M9 13h3m8 0h3"/><path class="mouth" d="M10 19q6 7 12 0"/></g></svg><small></small></span>`;
-    const padHtml = state.keyMode === 8
+    const padHtml = state.keyMode===6
+      ? '<div class="arrow-grid" style="grid-template-columns:repeat(2,50px)">'+['UL','UR','L','R','DL','DR'].map(dir=>`<button data-dir="${dir}">${Game.ARROWS[dir].glyph}</button>`).join('')+'</div>'
+      : state.keyMode === 8
       ? `<div class="arrow-grid">
           <button data-dir="UL">↖</button><button data-dir="U">↑</button><button data-dir="UR">↗</button>
           <button data-dir="L">←</button><span class="empty-cell"></span><button data-dir="R">→</button>
@@ -1697,7 +1708,7 @@
 
         <div id="timing">
           <span>Sớm</span><div class="aim"><i id="gpin"></i></div><span>Muộn</span>
-          <b id="gdelta">${beatUpOn() ? 'Chạm vạch vàng' : 'Space ở nhịp 4'}</b>
+          <b id="gdelta">${beatUpOn() ? (state.keyMode===6?'Chạm vòng đích':'Chạm vạch vàng') : 'Space ở nhịp 4'}</b>
           <button id="btn-auto-sync" hidden title="Tự động bù độ trễ loa/tai nghe dựa trên các nhịp bạn vừa bấm"></button>
         </div>
         <div class="toolbar">
@@ -1730,7 +1741,7 @@
       if(state.page==='play'&&state.session&&!state.session.getBars().some(a=>a.space&&a.mine)){
         $id('stage')?.classList.remove('withSpace');
         const hint=main.querySelector('.toolbar .hint');
-        if(hint)hint.textContent=state.allowHolds?'Bấm khi chạm vạch · Giữ đến hết đuôi':'Bấm khi chạm vạch';
+        if(hint)hint.textContent=(state.keyMode===6?'Bấm khi vào vòng':'Bấm khi chạm vạch')+(state.allowHolds?' · Giữ đến hết đuôi':'');
       }
     });
     main.querySelectorAll('#stage-touch-pad [data-dir]').forEach((btn) => {
@@ -2041,7 +2052,8 @@
 
         <div class="bpm-note">
           <b>Phím tắt 4K:</b> Mũi tên <code>← ↓ ↑ →</code> hoặc <code>W A S D</code> + <code>SPACE</code><br/>
-          <b>Phím tắt 8K:</b> Numpad <code>1 2 3 4 6 7 8 9</code> hoặc <code>Q W E / A D / Z X C</code> + <code>SPACE</code>
+          <b>Beat Up 6K</b> · <code>Z A Q / E D C</code> hoặc <code>1 4 7 / 9 6 3</code> + SPACE<br/>
+          <b>Audition 8K:</b> Numpad <code>1 2 3 4 6 7 8 9</code> hoặc <code>Q W E / A D / Z X C</code> + <code>SPACE</code>
         </div>
         <button class="primary" id="mod-done">Lưu & Đóng</button>
       </section>`;

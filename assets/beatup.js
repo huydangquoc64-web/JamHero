@@ -412,7 +412,7 @@
     clock,
     timing,
   }) {
-    const dirs = keyMode === 8 ? ['DL', 'L', 'UL', 'D', 'U', 'UR', 'R', 'DR'] : ['L', 'D', 'U', 'R'];
+    const dirs = keyMode===6 ? ['DL','L','UL','UR','R','DR'] : keyMode === 8 ? ['DL', 'L', 'UL', 'D', 'U', 'UR', 'R', 'DR'] : ['L', 'D', 'U', 'R'];
     const n = dirs.length;
 
     const minGapTable = { Easy: 620, Normal: 360, Hard: 205, Expert: 115 };
@@ -480,7 +480,7 @@
         const [ms, w, row, layer, l4, l8, tag] = item;
         if (ms < 300 || ms >= song.duration * 1000 - 150) continue;
         if (ms - prevMs < cueGap) continue;
-        const authoredLane = keyMode === 8 ? l8 : l4;
+        const authoredLane = keyMode===6 ? ([0,1,2,-1,-1,3,4,5][l8] ?? -1) : keyMode === 8 ? l8 : l4;
         add(ms / 1000, w || '', row ?? -1, {
           lane: Number.isInteger(authoredLane) ? authoredLane : -1,
           isBgm: !w && Boolean(layer >= 3 || tag),
@@ -494,7 +494,7 @@
       const compiled = J.Beatmaps.compileForDifficulty(resolvedMaster, difficulty, chartDelayMs || 0);
       for (const [ms, w, row, layer, l4, l8, tag,holdMs] of compiled) {
         if ((ms < 250 && tag!=='voice'&&tag!=='voiceSpace') || ms >= song.duration * 1000 - 50) continue;
-        const authoredLane = keyMode === 8 ? l8 : l4;
+        const authoredLane = keyMode===6 ? ([0,1,2,-1,-1,3,4,5][l8] ?? -1) : keyMode === 8 ? l8 : l4;
         add(ms / 1000, w || '', row ?? -1, {
           lane: Number.isInteger(authoredLane) ? authoredLane : -1,
           isBgm: !w&&tag!=='voice'&&tag!=='voiceSpace',holdMs,
@@ -593,6 +593,7 @@
         phrase=[];
       }
     }
+    const hasSpace=notes.some(a=>a.space&&a.mine);
     const held=new Map(), beams=Array(n).fill(-Infinity);
     let spacePulse=-Infinity;
     function release(dir){
@@ -734,10 +735,11 @@
       const mid = w / 2;
       const top = h * 0.255;
       const bottom = h * 0.875;
-      const wide = Math.min(w * 0.96, h * (n === 8 ? 1.65 : 1.16));
+      const wide = Math.min(w * 0.96, h * (n > 4 ? 1.65 : 1.16));
       const cw = wide / n;
-      const sz = Math.min(cw * 0.68, h * 0.107);
-      const x = (l, p) => mid + (l + 0.5 - n / 2) * cw * (0.68 + 0.32 * p);
+      const sz = n===6 ? Math.min(w*.061,h*.117) : Math.min(cw * 0.68, h * 0.107);
+      const rowY=l=>n!==6?bottom:l===2.5?h*.889:h*(.377+.158*(l<3?2-l:l-3));
+      const x = (l, p) => n===6 ? (l===2.5?mid:mid+(l<3?-1:1)*(mid*(1-p)+sz*1.98*p)) : mid + (l + 0.5 - n / 2) * cw * (0.68 + 0.32 * p);
       const y = (p) => top + p * (bottom - top);
 
       function line(x1, y1, x2, y2, col, weight = 1) {
@@ -757,6 +759,80 @@
         c.shadowBlur = 0;
       }
 
+      function arrow(l, p, col, solid) {
+        const X = x(l, p);
+        const Y = n===6?rowY(l):y(p);
+        const s = sz * (0.78 + 0.22 * p);
+        c.save();
+        c.translate(X, Y);
+        c.rotate(J.Game.ARROWS[dirs[l]].angle);
+        c.beginPath();
+        for (const [a, b] of [
+          [-0.45, -0.15],
+          [0, -0.15],
+          [0, -0.43],
+          [0.48, 0],
+          [0, 0.43],
+          [0, 0.15],
+          [-0.45, 0.15],
+        ]) {
+          c.lineTo(a * s, b * s);
+        }
+        c.closePath();
+        c.shadowBlur = solid ? 14 : 0;
+        c.shadowColor = col;
+        c.fillStyle = solid ? col : '#10172c';
+        c.fill();
+        c.strokeStyle = solid ? 'white' : col;
+        c.lineWidth = 1.8;
+        c.stroke();
+        c.restore();
+      }
+
+      if(n===6){
+        const pitch=h*.158;
+        for(let i=0;i<6;i++){
+          const sign=i<3?-1:1, X=x(i,1), Y=rowY(i);
+          const ink=sign<0?'#4de8ff':'#ff80bb';
+          const bright=held.has(dirs[i])||now-beams[i]<140;
+          const edge=sign<0?0:w;
+          c.fillStyle=bright?ink+'55':'#101937ed';
+          c.fillRect(edge,Y-pitch*.48,X-edge,pitch*.96);
+          line(edge,Y,X,Y,ink+'55',1);
+          c.beginPath();c.arc(X,Y,sz*.62,0,Math.PI*2);
+          c.fillStyle=bright?ink:'#17213a';c.fill();
+          c.lineWidth=2;c.strokeStyle=ink;c.stroke();
+          arrow(i,1,bright?'white':ink,false);
+          const key=J.Game.ARROWS[dirs[i]];
+          text(key.numpad+' '+key.laptop,X-sign*sz*1.2,Y,sz*.39,ink,sz,0,'700 ');
+        }
+        const sy=h*.889;
+        if(hasSpace)line(0,sy,w,sy,'#ffd16644',2);
+        if(hasSpace)text('SPACE',mid,sy,sz*.49,now-spacePulse<160?'white':'#ffda78',w*.2,4);
+        for(let k=cursor;k<notes.length;k++){
+          const a=notes[k],p=1-(a.time-t)/travel;
+          if(p<0)break;
+          if(a.done)continue;
+          const head=a.holding?1:Math.min(1.12,p);
+          if(a.space){
+            const dist=(1-Math.min(1,p))*(mid-sz*1.36);
+            for(const side of [-1,1]){
+              const px=mid+side*(dist+sz*1.36);
+              line(px,sy-sz*.34,px,sy+sz*.34,'#ffcf51',sz*.26);
+              line(px,sy,px+side*sz*.75,sy,'#fff3ad',sz*.12);
+            }
+            continue;
+          }
+          const l=a.lane,Y=rowY(l),X=x(l,head),ink=tone(a);
+          if(a.hold){
+            const end=x(l,Math.max(0,p-a.hold/travel));
+            line(X,Y,end,Y,ink,sz*.33);
+            line(X,Y,end,Y,'white',sz*.06);
+            line(end,Y-sz*.22,end,Y+sz*.22,'white',3);
+          }
+          arrow(l,head,a.holding?'white':ink,a.mine);
+        }
+      }else{
       // Highway background
       c.fillStyle = '#070c1edb';
       c.beginPath();
@@ -804,36 +880,6 @@
       }
       line(mid - wide / 2, bottom, mid + wide / 2, bottom, '#fff2b8', 2.2);
 
-      function arrow(l, p, col, solid) {
-        const X = x(l, p);
-        const Y = y(p);
-        const s = sz * (0.78 + 0.22 * p);
-        c.save();
-        c.translate(X, Y);
-        c.rotate(J.Game.ARROWS[dirs[l]].angle);
-        c.beginPath();
-        for (const [a, b] of [
-          [-0.45, -0.15],
-          [0, -0.15],
-          [0, -0.43],
-          [0.48, 0],
-          [0, 0.43],
-          [0, 0.15],
-          [-0.45, 0.15],
-        ]) {
-          c.lineTo(a * s, b * s);
-        }
-        c.closePath();
-        c.shadowBlur = solid ? 14 : 0;
-        c.shadowColor = col;
-        c.fillStyle = solid ? col : '#10172c';
-        c.fill();
-        c.strokeStyle = solid ? 'white' : col;
-        c.lineWidth = 1.8;
-        c.stroke();
-        c.restore();
-      }
-
       for(let i=0;i<n;i++){
         const intensity=held.has(dirs[i])?1:Math.max(0,1-(now-beams[i])/290);
         if(!intensity)continue;
@@ -851,7 +897,7 @@
       }
       dirs.forEach((dir, i) => {
         arrow(i, 1, '#8aaccb', false);
-        text(n === 8 ? J.Game.ARROWS[dir].laptop : ['←/A', '↓/S', '↑/W', '→/D'][i], x(i, 1), h * 0.966, Math.min(15, h * 0.044), '#b7cce9', cw, 0, '700 ');
+        text(n===6 ? J.Game.ARROWS[dir].numpad+'/'+J.Game.ARROWS[dir].laptop : n === 8 ? J.Game.ARROWS[dir].laptop : ['←/A', '↓/S', '↑/W', '→/D'][i], x(i, 1), h * 0.966, Math.min(15, h * 0.044), '#b7cce9', cw, 0, '700 ');
       });
 
       for (let i = cursor; i < notes.length; i++) {
@@ -881,6 +927,7 @@
         arrow(a.lane,head,a.holding?'white':tone(a),a.mine);
       }
 
+      }
       // Hit rings & Miss crosses
       while (events.length && now - events[0].at > 420) events.shift();
       for (const e of events) {
@@ -888,7 +935,7 @@
         c.globalAlpha = 1 - p;
         if(!e.miss&&p<.54){
           const X=x(e.lane,1),size=sz*(.85+p*.85);
-          c.save();c.translate(X,bottom);c.globalAlpha=1-p/.54;
+          c.save();c.translate(X,rowY(e.lane));c.globalAlpha=1-p/.54;
           const glow=c.createRadialGradient(0,0,0,0,0,size);
           glow.addColorStop(0,'#ffffff');glow.addColorStop(.25,'#efd9ff');glow.addColorStop(.55,'#b969ff99');glow.addColorStop(1,'#ab52ff00');
           c.fillStyle=glow;c.fillRect(-size,-size,2*size,2*size);
@@ -897,10 +944,10 @@
           c.restore();
         }
         if (e.miss) {
-          text('×', x(e.lane, 1), bottom - 32 * p, sz, e.color);
+          text('×', x(e.lane, 1), rowY(e.lane) - 32 * p, sz, e.color);
         } else {
           c.beginPath();
-          c.arc(x(e.lane, 1), bottom, sz * (0.42 + (e.big ? 1.25 : 0.85) * p), 0, Math.PI * 2);
+          c.arc(x(e.lane, 1), rowY(e.lane), sz * (0.42 + (e.big ? 1.25 : 0.85) * p), 0, Math.PI * 2);
           c.strokeStyle = e.color;
           c.lineWidth = (e.big ? 5 : 3.5) * (1 - p);
           c.stroke();
@@ -919,7 +966,7 @@
         const dtSec = age / 1000;
         const u = age / pt.life;
         const px = x(pt.lane, 1) + pt.vx * dtSec;
-        const py = bottom + pt.vy * dtSec + 180 * dtSec * dtSec;
+        const py = rowY(pt.lane) + pt.vy * dtSec + 180 * dtSec * dtSec;
         c.save();
         c.globalAlpha = 1 - u;
         c.fillStyle = pt.color;
@@ -931,7 +978,7 @@
 
       if (now - press < 620 && flash) {
         c.globalAlpha = Math.min(1, (620 - now + press) / 180);
-        text(flash, mid, h * 0.69, h * 0.086, color, w * 0.68, 16);
+        text(flash, mid, n===6?h*.265:h*.69, h*(n===6 ? .057 : .086), color, w*.52, 10);
         c.globalAlpha = 1;
       }
 
@@ -1036,7 +1083,7 @@
       }
     }
 
-    return { draw, input, release,remote, notes,hasSpace:notes.some(a=>a.space&&a.mine), complete: () => update(Infinity) };
+    return { draw, input, release,remote, notes,hasSpace, complete: () => update(Infinity) };
   }
 
   J.BeatUp = { create, parse, editor, demo, extractMusicalMidiOnsets };

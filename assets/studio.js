@@ -13,12 +13,28 @@
     for(let t=song.beatOffsetSec||0;t<song.duration&&out.length<12000;t+=b)out.push([ms(t),3,0]);
     return out;
   }
-  function build(song,raw,lyrics,bg,shift=0,enableBG=true){
+  function build(song,raw,lyrics,bg,shift=0,enableBG=true,snap=false){
+    const grid=song.beatGrid?.length>1?song.beatGrid:song.masterBeatmap?.beatGrid;
+    function nearest(t){
+      let start=(song.beatOffsetSec||0)*1000,step=15000/(song.bpm||120);
+      if(grid?.length>1 && t>=grid[0]*1000 && t<=grid[grid.length-1]*1000){
+        let lo=0,hi=grid.length-1;
+        while(hi-lo>1){const mid=(lo+hi)>>1;if(grid[mid]*1000<=t)lo=mid;else hi=mid}
+        start=grid[lo]*1000;
+        if(grid[hi]>grid[lo])step=(grid[hi]-grid[lo])*250;
+      }
+      return Math.round(start+Math.round((t-start)/step)*step);
+    }
     const end=ms(song.duration), result=[],vocals=[];
     let last=-Infinity,core=-Infinity;
     const words=lyrics.split('\n').flatMap((line,i)=>line.trim().split(/\s+/).filter(Boolean).map(w=>[w.slice(0,100),i]));
-    raw.slice().sort(byTime).forEach(([start,len,accent],i)=>{
-      const t=start+shift;
+    raw.slice().sort(byTime).forEach(([start,len,accent],i,ordered)=>{
+      let t=start+shift;
+      if(snap){
+        const candidate=nearest(t);
+        const next=ordered[i+1]?.[0]??Infinity;
+        if(candidate>=0&&candidate<end-60&&candidate-last>=40&&candidate<=next+shift-40)t=candidate;
+      }
       if(t<0||t>=end-60||t-last<40)return;
       const hold=!accent&&len>=320?Math.max(0,Math.min(len,end-t-60)):0;
       const layer=accent||t-core>=490||hold&&t-core>=310?1:2;
@@ -62,7 +78,7 @@
       '<div class="recActions"><button id="recPlay">▶ Phát</button><select id="recRate" aria-label="Tốc độ"><option value="1">1×</option><option value=".75">0.75×</option><option value=".5">0.5×</option></select><button id="recBack">↶ 3 giây</button><button id="recUndo">Hoàn tác</button><button id="recClear">Xóa mốc</button></div>'+
       '<div class="recPads"><button id="recPad">Gõ theo lời · Giữ khi ngân</button><button id="recAccent">Space<br>Shift</button></div><div class="recHint">Gõ từng tiếng bằng Space hoặc phím chữ. Giữ từ 0,32 giây để tạo nốt dài. Gõ Shift thay cho tiếng muốn chơi bằng Space. Nếu có mốc Shift, game chỉ dùng các mốc đó.</div>'+
       '<textarea id="recWords" rows="2" placeholder="Dán lời nếu muốn hiện chữ. Không cần nhập hướng hay thời gian."></textarea>'+
-      '<div class="recHead"><label><input type="checkbox" id="recBG" checked> Tự thêm nốt nền</label><label>Dịch mốc <input id="recShift" type="number" min="-1500" max="1500" step="5"> ms</label></div>'+
+      '<div class="recHead"><label><input type="checkbox" id="recBG" checked> Tự thêm nốt nền</label><label title="Căn đầu nốt theo BPM và offset, giữ bản gõ gốc"><input type="checkbox" id="recSnap"> Căn 1/16</label><label>Dịch mốc <input id="recShift" type="number" min="-1500" max="1500" step="5"> ms</label></div>'+
       '<div id="recLevels"></div><div id="recMsg" aria-live="polite"></div><div class="recActions"><button id="recLoad">Mở tệp</button><input id="recFile" hidden type="file" accept=".json"><button id="recExport">Lưu JSON</button><button class="primary push" id="recApply">Dùng beatmap</button></div>';
     document.body.append(d);
     const q=id=>d.querySelector('#rec'+id),pad=q('Pad'),wave=q('Wave'),seek=q('Seek'),rate=q('Rate'),words=q('Words'),shift=q('Shift');
@@ -75,7 +91,7 @@
       if(Array.isArray(recording?.raw)&&recording.raw.length){
         // Raw taps precede the export shift. Gameplay uses the compiled notes as-is.
         raw=recording.raw.map(a=>a.slice());words.value=recording.words||'';
-        shift.value=Number(recording.shift)||0;q('BG').checked=recording.bg!==false;
+        shift.value=Number(recording.shift)||0;q('BG').checked=recording.bg!==false;q('Snap').checked=!!recording.snap;
         return true;
       }
       const items=master?.notes?.filter(a=>['voice','voiceSpace'].includes(a[6]))||[];
@@ -86,17 +102,17 @@
     }
     const prev=drafts.get(song);
     if(prev&&prev.chart===old?.masterBeatmap){
-      raw=prev.raw.slice();words.value=prev.words;shift.value=prev.shift;q('BG').checked=prev.bg;
+      raw=prev.raw.slice();words.value=prev.words;shift.value=prev.shift;q('BG').checked=prev.bg;q('Snap').checked=!!prev.snap;
       base=prev.time;if(src)src.currentTime=base;
     }else if(!hydrate(old?.masterBeatmap)){
       const prior=old?.cues?.length?old.cues:(old?.masterBeatmap||song.masterBeatmap)?.notes||[];
       words.value=prior.filter(a=>a[1]).map((a,i,all)=>(i&&all[i-1][2]!==a[2]?'\n':' ')+a[1]).join('').trim();
     }
     const now=()=>src?src.currentTime:base+(playing?(audio.getCurrentTime()-anchor)*speed:0);
-    function draft(){return {raw,words:words.value,shift:+shift.value||0,bg:q('BG').checked,time:now()}}
+    function draft(){return {raw,words:words.value,shift:+shift.value||0,bg:q('BG').checked,snap:q('Snap').checked,time:now()}}
     let owner=old?.masterBeatmap;
     function refresh(){
-      chart=build(song,raw,words.value,music,Math.round(+shift.value||0),q('BG').checked);
+      chart=build(song,raw,words.value,music,Math.round(+shift.value||0),q('BG').checked,q('Snap').checked);
       const v=chart.notes.filter(n=>['voice','voiceSpace'].includes(n[6])),tokens=words.value.trim().split(/\s+/).filter(Boolean);
       q('Levels').innerHTML=levels.map(l=>'<span>'+l+' <b>'+J.Beatmaps.compileForDifficulty(chart,l).length+'</b></span>').join('');
       q('Msg').textContent=v.length+' tiếng · '+v.filter(n=>n[6]==='voiceSpace').length+' Space chỉ định · '+v.filter(n=>n[7]).length+' nốt giữ · '+(chart.notes.length-v.length)+' nốt nền'+(tokens.length?' · '+tokens.length+' chữ':'');
@@ -178,14 +194,14 @@
     rate.onchange=()=>{const resume=playing;pause();speed=Number(rate.value);if(resume)play()};
     q('Undo').onclick=()=>{if(undo.length){raw=undo.pop();refresh()}};
     q('Clear').onclick=()=>{pause();undo.push(raw);raw=[];refresh()};
-    words.oninput=shift.oninput=q('BG').onchange=refresh;
+    words.oninput=shift.oninput=q('Snap').onchange=q('BG').onchange=refresh;
     q('Load').onclick=()=>q('File').click();
     q('File').onchange=async e=>{
       const f=e.target.files[0];if(!f)return;pause();
       const contents=await f.text();let saved;
       try{saved=JSON.parse(contents)?.recording}catch{}
       if(saved&&Array.isArray(saved.raw)&&saved.raw.length<20000&&saved.raw.every(a=>Array.isArray(a)&&(a.length===2||a.length===3)&&a.every(Number.isFinite))){
-        raw=saved.raw.slice().sort(byTime);words.value=String(saved.words||'');shift.value=Number(saved.shift)||0;q('BG').checked=saved.bg!==false;
+        raw=saved.raw.slice().sort(byTime);words.value=String(saved.words||'');shift.value=Number(saved.shift)||0;q('BG').checked=saved.bg!==false;q('Snap').checked=!!saved.snap;
         jump(Number(saved.time)||0);
       }else if(!hydrate(J.Beatmaps.parseJamHeroJson(contents))){q('Msg').textContent='Chọn JSON đã lưu từ Ghi nhịp';return}
       undo=[];refresh();
