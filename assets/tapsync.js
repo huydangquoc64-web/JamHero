@@ -1,6 +1,7 @@
 // Find the nearest fourth beat in the original schedule, including silent
 // measures. Never fold by a single beat or accumulate the previous tap.
 (function(J){
+  const tr = globalThis.JamHeroI18n?.text || (s => s);
   function anchors(schedule,duration){
     const {bars,barSec}=schedule;
     const out=[];
@@ -34,16 +35,16 @@
     dlg.className='tapSync';
     dlg.setAttribute('aria-labelledby','tapTitle');
     dlg.innerHTML=`
-      <div class="tapHead"><span>AUDITION &nbsp; / &nbsp; CĂN VÒNG BEAT</span><button data-close aria-label="Đóng">✕</button></div>
+      <div class="tapHead"><span>${tr("AUDITION &nbsp; / &nbsp; CĂN VÒNG BEAT")}</span><button data-close aria-label="${tr("Đóng")}">✕</button></div>
       <h2 id="tapTitle"></h2>
-      <p>Nghe đến đoạn có nhịp rõ rồi bấm <b>Space</b> đúng lúc muốn đạt Perfect. Bấm lại để thay mốc.</p>
-      <div class="tapTransport"><button data-play aria-label="Tạm dừng">Ⅱ</button>
-        <input type="range" min="0" step="0.01" value="0" aria-label="Tua nhạc">
+      <p>${tr("Nghe đến đoạn có nhịp rõ rồi bấm")} <b>Space</b> ${tr("đúng lúc muốn đạt Perfect. Bấm lại để thay mốc.")}</p>
+      <div class="tapTransport"><button data-play aria-label="${tr("Tạm dừng")}">Ⅱ</button>
+        <input type="range" min="0" step="0.01" value="0" aria-label="${tr("Tua nhạc")}">
         <output data-time></output></div>
-      <button class="tapKey" data-tap><strong>SPACE</strong><span>Chạm để bắt nhịp</span></button>
+      <button class="tapKey" data-tap><strong>SPACE</strong><span>${tr("Chạm để bắt nhịp")}</span></button>
       <div class="tapInfo" aria-live="polite"></div>
-      <div class="tapActions"><label><input type="checkbox" data-guide disabled> Nghe nhịp đã căn</label>
-        <button data-undo disabled>Hoàn tác</button><button data-done class="primary">Xong</button></div>`;
+      <div class="tapActions"><label><input type="checkbox" data-guide disabled> ${tr("Nghe nhịp đã căn")}</label>
+        <button data-undo disabled>${tr("Hoàn tác")}</button><button data-done class="primary">Xong</button></div>`;
     const el=q=>dlg.querySelector(q);
     const key=el('[data-tap]'), range=el('[type=range]'), play=el('[data-play]'), info=el('.tapInfo');
     const guide=el('[data-guide]'), undo=el('[data-undo]');
@@ -68,7 +69,7 @@
       for(const voice of voices.keys())voice.stop();
       voices.clear();
       audio.stopMp3Preview();
-      play.textContent='▶';play.setAttribute('aria-label','Phát tiếp');
+      play.textContent='▶';play.setAttribute('aria-label',tr('Phát tiếp'));
     }
     function begin(){
       if(position>=song.duration-.01)position=0;
@@ -76,13 +77,13 @@
       start=audio.getCurrentTime()+.055-position;
       if(song.isMp3)audio.startMp3Track(song,start+position,position,()=>{
         if(!dlg.open)return;
-        pause();info.textContent='Không phát được bản thu. Hãy chọn lại tệp nhạc.';
+        pause();info.textContent=tr('Không phát được bản thu. Hãy chọn lại tệp nhạc.');
       });
       cursor=0;
       while(cursor<notes.length && notes[cursor].t<position)cursor++;
       playing=true;
       guiding=previousPulse=-1;
-      play.textContent='Ⅱ';play.setAttribute('aria-label','Tạm dừng');
+      play.textContent='Ⅱ';play.setAttribute('aria-label',tr('Tạm dừng'));
     }
     function flash(){
       key.classList.remove('pulse');
@@ -124,19 +125,19 @@
       }
     }
     function tap(e){
-      if(!playing||dragging){info.textContent='Phát nhạc trước khi bắt nhịp.';return}
+      if(!playing||dragging){info.textContent=tr('Phát nhạc trước khi bắt nhịp.');return}
       const lag=(performance.now()-e.timeStamp)/1000;
       const t=clock()-(lag>=0&&lag<.15?lag:0);
       if(t<=0)return;
       const next=offsetAt(times,t-latency/1000,min,max);
-      if(next===null){info.textContent='Hãy thử lại ở đoạn giữa bài.';return}
+      if(next===null){info.textContent=tr('Hãy thử lại ở đoạn giữa bài.');return}
       ms=next;
       apply(ms);
       tapped=true;undo.disabled=false;
       guide.disabled=false;
       guiding=previousPulse=beatAfter(t-latency/1000-.03);
       flash();
-      info.textContent='Đã áp dụng · '+signed(ms)+' · Bắt tại '+t.toFixed(3)+' s';
+      info.textContent=`${tr("Đã áp dụng ·")} `+signed(ms)+` ${tr("· Bắt tại")} `+t.toFixed(3)+' s';
     }
     dlg.onkeydown=e=>{
       if(e.code==='Space'||e.key===' '){
@@ -159,11 +160,11 @@
     guide.onchange=()=>{if(!guide.checked)audio.stopMp3Preview()};
     undo.onclick=()=>{
       tapped=false;ms=initial;apply(ms);guide.disabled=undo.disabled=true;guide.checked=false;
-      info.textContent='Đã khôi phục · '+signed(ms);
+      info.textContent=`${tr("Đã khôi phục ·")} `+signed(ms);
     };
     dlg.onclose=()=>{clearInterval(tickId);clearTimeout(pulseId);pause();dlg.remove()};
     el('[data-close]').onclick=el('[data-done]').onclick=()=>dlg.close();
-    info.textContent='Có thể tua đến bất kỳ đoạn nào.';
+    info.textContent=tr('Có thể tua đến bất kỳ đoạn nào.');
     document.body.append(dlg);dlg.showModal();
     audio.stopMp3Preview();
     begin();tick();tickId=setInterval(tick,16);

@@ -1,4 +1,5 @@
 (function (J) {
+  const tr = globalThis.JamHeroI18n?.text || (s => s);
   const names = ['Vinyl Club', 'Tokyo Rooftop', 'Sunset Pier'];
   const valid = id => Number.isInteger(id) && names[id] ? id : 0;
   const key = 'jamhero.venue.v1';
@@ -8,8 +9,8 @@
   function button(id, host) {
     return `<button id="venueChoice" type="button" class="venueChoice">
       <span class="venueArt" data-venue="${id}"></span>
-      <span>Sàn nhảy <b>${names[id]}</b></span>
-      <strong>${host ? 'Đổi sàn' : 'Xem sàn'} ›</strong></button>`;
+      <span>${tr("Sàn nhảy")} <b>${names[id]}</b></span>
+      <strong>${host ? tr('Đổi sàn') : tr('Xem sàn')} ›</strong></button>`;
   }
   function open(id, host, beatUp, bpm, commit) {
     if (document.querySelector('dialog[open]')) return;
@@ -18,13 +19,13 @@
     d.setAttribute('aria-labelledby','venueTitle');
     const tempo = Math.max(30, Math.min(400, Number(bpm) || 120));
     d.innerHTML = `
-      <div class="venueHead"><h2 id="venueTitle">${host?'Chọn':'Xem'} sàn nhảy</h2>
-        <button class="plainView">Chỉ xem nền</button><button class="venueClose" aria-label="Đóng">×</button></div>
+      <div class="venueHead"><h2 id="venueTitle">${host?tr('Chọn'):tr('Xem')} ${tr("sàn nhảy")}</h2>
+        <button class="plainView">${tr("Chỉ xem nền")}</button><button class="venueClose" aria-label="${tr("Đóng")}">×</button></div>
       <div class="venueScreen">
         <div class="runway venueArt"><div class="venueCast"></div><b class="venueLabel"></b><b class="venueLabel right">${beatUp?"Beat Up · 6K":"Audition"} · ${+tempo.toFixed(2)} BPM</b></div>
       </div>
       <div class="venueList">${names.map((n,i)=>`<button data-pick="${i}"><span class="venueArt" data-venue="${i}"></span><b>${n}</b></button>`).join('')}</div>
-      <div class="venueFoot"><span></span><button class="chooseVenue">${host?'Chọn sàn này　→':'Đóng'}</button></div>`;
+      <div class="venueFoot"><span></span><button class="chooseVenue">${host?tr('Chọn sàn này　→'):tr('Đóng')}</button></div>`;
     document.body.append(d);
     const q = sel => d.querySelector(sel);
     let current = id;
@@ -32,13 +33,13 @@
       current = n;
       q('.venueScreen .venueArt').dataset.venue = n;
       q('.venueLabel').textContent = '0'+(n+1)+'　/　'+names[n];
-      q('.venueFoot span').textContent = (host?'Sàn hiện tại · ':'Chủ phòng chọn · ')+names[id];
+      q('.venueFoot span').textContent = (host?`${tr("Sàn hiện tại ·")} `:`${tr("Chủ phòng chọn ·")} `)+names[id];
       for (const b of d.querySelectorAll('[data-pick]')) b.setAttribute('aria-pressed', Number(b.dataset.pick) === n);
     };
     for (const b of d.querySelectorAll('[data-pick]')) b.onclick = () => select(Number(b.dataset.pick));
     q('.venueClose').onclick = () => d.close();
     q('.plainView').onclick = e => {
-      e.currentTarget.textContent = d.classList.toggle('onlyArt')?'Xem nhân vật':'Chỉ xem nền';
+      e.currentTarget.textContent = d.classList.toggle('onlyArt')?tr('Xem nhân vật'):tr('Chỉ xem nền');
     };
     q('.chooseVenue').onclick = () => {
       d.close();

@@ -1,4 +1,5 @@
 (function (root) {
+  const tr = globalThis.JamHeroI18n?.text || (s => s);
   const JH = (root.JamHero = root.JamHero || {});
 
   const STORAGE_KEY = 'jamhero_profile_v1';
@@ -118,6 +119,7 @@
       : Math.max(0, Math.min(100, ((val - tier.minRp) / span) * 100));
     return {
       ...tier,
+      name: tr(tier.name),
       rp: val,
       progressPct: pct,
     };
@@ -208,10 +210,10 @@
     if (/^JAM-[A-Z0-9]{3}-[A-Z0-9]{3}$/i.test(raw)) {
       profile.deviceId = raw.toUpperCase();
       saveProfile(profile);
-      return { ok: true, message: `Đã đặt Mã thiết bị: ${profile.deviceId}` };
+      return { ok: true, message: `${tr("Đã đặt Mã thiết bị:")} ${profile.deviceId}` };
     }
     if (!raw.startsWith('JH1:')) {
-      return { ok: false, message: 'Định dạng không hợp lệ (nhập mã JAM-XXX-XXX hoặc chuỗi chuyển thiết bị JH1:...)' };
+      return { ok: false, message: tr('Định dạng không hợp lệ (nhập mã JAM-XXX-XXX hoặc chuỗi chuyển thiết bị JH1:...)') };
     }
     try {
       const b64 = raw.slice(4);
@@ -220,7 +222,7 @@
         : Buffer.from(b64, 'base64').toString('utf8');
       const data = JSON.parse(json);
       if (!data || !/^JAM-[A-Z0-9]{3}-[A-Z0-9]{3}$/.test(data.d || '')) {
-        return { ok: false, message: 'Mã chuyển thiết bị bị hỏng hoặc sai định dạng.' };
+        return { ok: false, message: tr('Mã chuyển thiết bị bị hỏng hoặc sai định dạng.') };
       }
       profile.deviceId = data.d;
       profile.rp = Math.max(0, Math.min(5000, Number(data.r) || 0));
@@ -231,9 +233,9 @@
         profile.records = { ...profile.records, ...data.b };
       }
       saveProfile(profile);
-      return { ok: true, message: `Đã khôi phục hồ sơ ${profile.deviceId} (${profile.rp} RP)` };
+      return { ok: true, message: `${tr("Đã khôi phục hồ sơ")} ${profile.deviceId} (${profile.rp} RP)` };
     } catch (_) {
-      return { ok: false, message: 'Không thể giải mã chuỗi chuyển thiết bị.' };
+      return { ok: false, message: tr('Không thể giải mã chuỗi chuyển thiết bị.') };
     }
   }
 

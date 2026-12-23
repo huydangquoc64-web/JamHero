@@ -4,6 +4,7 @@
  * and <12KB Chunked TCP Transfer helper for Free4Talk rooms.
  */
 (function (root) {
+  const tr = globalThis.JamHeroI18n?.text || (s => s);
   const JH = (root.JamHero = root.JamHero || {});
 
   const INSTRUMENTS = [
@@ -59,11 +60,11 @@
   function parseMidiBinary(buffer, fallbackTitle = 'Custom MIDI') {
     const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
     if (bytes.length < 14) {
-      throw new Error('File MIDI quá ngắn hoặc không hợp lệ.');
+      throw new Error(tr('File MIDI quá ngắn hoặc không hợp lệ.'));
     }
     const headerTag = String.fromCharCode(bytes[0], bytes[1], bytes[2], bytes[3]);
     if (headerTag !== 'MThd') {
-      throw new Error('Không đúng định dạng Standard MIDI (thiếu MThd header).');
+      throw new Error(tr('Không đúng định dạng Standard MIDI (thiếu MThd header).'));
     }
 
     const headerLen = readUint32(bytes, 4);
@@ -72,7 +73,7 @@
     const division = readUint16(bytes, 12);
 
     if (division & 0x8000) {
-      throw new Error('Không hỗ trợ định dạng SMPTE MIDI timecode.');
+      throw new Error(tr('Không hỗ trợ định dạng SMPTE MIDI timecode.'));
     }
     const ticksPerBeat = division || 480;
 
@@ -203,7 +204,7 @@
     }
 
     if (!rawTracks.length) {
-      throw new Error('Không tìm thấy nốt nhạc nào trong tệp MIDI này.');
+      throw new Error(tr('Không tìm thấy nốt nhạc nào trong tệp MIDI này.'));
     }
 
     // Build sorted tempo map to convert ticks -> seconds accurately

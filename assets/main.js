@@ -7,6 +7,7 @@
  * - Full Free4Talk External App TCP/UDP integration + cached profile iframes + MINIMIZED strict mute
  */
 (function () {
+  const tr = globalThis.JamHeroI18n?.text || (s => s);
   const JH = window.JamHero;
   const { icon } = JH;
   const Storage = JH.Storage;
@@ -120,7 +121,7 @@
   function libraryFailed(){
     libraryError=true;
     drawLibrary();
-    toast('Không lưu được thư viện. Kiểm tra dung lượng và quyền lưu dữ liệu của trình duyệt.',5000);
+    toast(tr('Không lưu được thư viện. Kiểm tra dung lượng và quyền lưu dữ liệu của trình duyệt.'),5000);
   }
   function musicKey(f){return JSON.stringify([f.name,f.size,f.lastModified])}
   async function loadLocal(key,withFile){
@@ -197,7 +198,7 @@
       btn.className='lbTrack';btn.style.width='100%';
       if(code)btn.dataset.catalog=code;
       btn.disabled=locked||loadingLocal||state.mp3Analyzing;
-      btn.innerHTML=`<span class="lbMeta"><b>${escapeHtml(title)}</b><small>${info}</small></span><span class="lbAvail"><em>CHỌN</em></span>`;
+      btn.innerHTML=`<span class="lbMeta"><b>${escapeHtml(title)}</b><small>${info}</small></span><span class="lbAvail"><em>${tr("CHỌN")}</em></span>`;
       btn.onclick=()=>list.choose(code,row);
       list.append(btn);
       matched.add(row.key);
@@ -209,23 +210,23 @@
         return [code,normalize(title),'audition'+normalize(title),code+normalize(title)].includes(name);
       });
       if(row){
-        playable(row,code,title,code+' · '+bpm+' BPM · Cấp '+level);
+        playable(row,code,title,code+' · '+bpm+` ${tr("BPM · Cấp")} `+level);
         count++;
       }else{
         const item=document.createElement('div');
         item.style='display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #ffffff17';
         item.innerHTML=`<span>${escapeHtml(title)}<br><small>${code} · ${bpm} BPM</small></span>`;
         const link=document.createElement('button');
-        link.textContent='Ghép file';link.disabled=locked||loadingLocal;
+        link.textContent=tr('Ghép file');link.disabled=locked||loadingLocal;
         link.onclick=()=>list.choose(code,null);
         item.append(link);missing.append(item);
       }
     }
-    for(const row of localRows)if(!matched.has(row.key))playable(row,null,row.name,row.midi?'MIDI':'Nhạc của tôi');
+    for(const row of localRows)if(!matched.has(row.key))playable(row,null,row.name,row.midi?'MIDI':tr('Nhạc của tôi'));
     if(!list.childElementCount&&!Songs.BUILTIN_SONGS.length){
-      list.innerHTML='<div style="padding:16px;line-height:1.6;color:#bad0e7">Chưa có nhạc trên trình duyệt này. Thêm bài ở <b>Nhạc của tôi</b> hoặc chọn <b>Jam nhanh</b> để chơi ngay.</div>';
+      list.innerHTML=`<div style="padding:16px;line-height:1.6;color:#bad0e7">${tr("Chưa có nhạc trên trình duyệt này. Thêm bài ở")} <b>${tr("Nhạc của tôi")}</b> ${tr("hoặc chọn")} <b>Jam nhanh</b> ${tr("để chơi ngay.")}</div>`;
     }
-    $id('catalogCount').textContent=(26-count)+' bài chưa có nhạc';
+    $id('catalogCount').textContent=(26-count)+` ${tr("bài chưa có nhạc")}`;
     missing.closest('details').hidden=count===26;
   }
   function drawLibrary(){
@@ -234,20 +235,20 @@
     if(!box)return;
     const rows=localRows.slice().sort((a,b)=>b.at-a.at);
     const active=personal.get(state.customSong)?.key;
-    box.innerHTML='<summary>Đã lưu · '+rows.length+'</summary><small>'+
-      (libraryError?'Không thể lưu trên trình duyệt này.':'Tự lưu trên trình duyệt này, gồm lời và beatmap.')+'</small><div style="overflow:auto;max-height:165px"></div>';
+    box.innerHTML=`<summary>${tr("Đã lưu ·")} `+rows.length+'</summary><small>'+
+      (libraryError?tr('Không thể lưu trên trình duyệt này.'):tr('Tự lưu trên trình duyệt này, gồm lời và beatmap.'))+'</small><div style="overflow:auto;max-height:165px"></div>';
     const list=box.querySelector('div');
     rows.forEach(row=>{
       const line=document.createElement('div');
       line.style='display:flex;gap:5px;margin-top:5px';
-      line.innerHTML='<button style="flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></button><button title="Xóa bản lưu" aria-label="Xóa bản lưu">×</button>';
+      line.innerHTML=`<button style="flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></button><button title="${tr("Xóa bản lưu")}" aria-label="${tr("Xóa bản lưu")}">×</button>`;
       const [play,remove]=line.children;
       play.textContent=[row.key===active?'✓':'',row.name,...row.tags].filter(Boolean).join(' · ');
       play.title=play.textContent;
       play.disabled=loadingLocal||state.mp3Analyzing||(!bridge.isEffectiveHost()&&(row.midi||!state.hostFile.startsWith('audio|')));
       play.onclick=()=>box.openSong?.(row.key);
       remove.onclick=async()=>{
-        if(!confirm('Xóa bản lưu của '+row.name+' cùng lời và beatmap trên trình duyệt này? File gốc vẫn còn.'))return;
+        if(!confirm(`${tr("Xóa bản lưu của")} `+row.name+` ${tr("cùng lời và beatmap trên trình duyệt này? File gốc vẫn còn.")}`))return;
         try{
           const db=await libraryDB;
           const tx=db.transaction(['audio','charts','list'],'readwrite');
@@ -291,7 +292,7 @@
       try{
         if(entry)localStorage.setItem(libraryKey(song),JSON.stringify(entry));
         else localStorage.removeItem(libraryKey(song));
-      }catch{toast('Không thể lưu beatmap trên máy. Hãy xuất JSON để giữ bản ghi.')}
+      }catch{toast(tr('Không thể lưu beatmap trên máy. Hãy xuất JSON để giữ bản ghi.'))}
     }else if(getPeerListExcludingMe().length)sendBeatmapToRoom();
     renderCurrentView();
   }
@@ -338,16 +339,16 @@
   }
   function previewCycle(song){
     const {bars}=Game.auditionSchedule(song,readCycle(song));
-    if(!bars.length)return toast('Bài quá ngắn để nghe thử.');
+    if(!bars.length)return toast(tr('Bài quá ngắn để nghe thử.'));
     audio.previewMp3Metronome(song,song.bpm,0,bars);
-    toast('Tiếng cao là Space · Mốc đầu '+bars[0].spaceTargetTime.toFixed(3)+' s');
+    toast(`${tr("Tiếng cao là Space · Mốc đầu")} `+bars[0].spaceTargetTime.toFixed(3)+' s');
   }
   function mountCycle(song,host){
     const panel=$id('cycleControls');
     if(!panel||!song)return;
     const schedule=Game.auditionSchedule(song);
     const {bars,beatSec}=schedule;
-    if(!bars.length){panel.textContent='Chưa có vòng beat cho bài này.';return}
+    if(!bars.length){panel.textContent=tr('Chưa có vòng beat cho bài này.');return}
     const first=Math.round(bars[0].spaceTargetTime*1000);
     const min=-Math.min(4000,Math.round(bars[0].startTime*1000));
     const max=Math.max(0,Math.min(4000,Math.floor((song.duration-bars[0].playEndTime-.35)*1000)));
@@ -355,15 +356,15 @@
     const baseline=clamp(song.defaultCycleMs??0);
     let ms=clamp(readCycle(song));
     panel.innerHTML=`
-      ${host?`<button class="tapLaunch" id="tapCycle"><span>▶</span> Căn nhịp bằng Space</button>
-      <small>Bấm Space theo nhạc để căn nhịp.</small>`:''}
-      <div><small id="cycleInfo" aria-live="polite"></small>${song.isMp3?'<button id="cycleListen">Thử nhịp</button>':''}</div>
-      <details><summary>Chỉnh nâng cao</summary>
-      <div><label>Offset vòng beat <input id="cycleMs" type="number" step="1" min="${min}" max="${max}" ${host?'':'disabled'}> ms</label>
-      <label>Space đầu <input id="cycleFirst" type="number" step=".001" min="${(first+min)/1000}" max="${(first+max)/1000}" ${host?'':'disabled'}> s</label></div>
+      ${host?`<button class="tapLaunch" id="tapCycle"><span>▶</span> ${tr("Căn nhịp bằng Space")}</button>
+      <small>${tr("Bấm Space theo nhạc để căn nhịp.")}</small>`:''}
+      <div><small id="cycleInfo" aria-live="polite"></small>${song.isMp3?`<button id="cycleListen">${tr("Thử nhịp")}</button>`:''}</div>
+      <details><summary>${tr("Chỉnh nâng cao")}</summary>
+      <div><label>${tr("Offset vòng beat")} <input id="cycleMs" type="number" step="1" min="${min}" max="${max}" ${host?'':'disabled'}> ms</label>
+      <label>${tr("Space đầu")} <input id="cycleFirst" type="number" step=".001" min="${(first+min)/1000}" max="${(first+max)/1000}" ${host?'':'disabled'}> s</label></div>
       ${host?`<div class="cycleBtns">
-      <button data-shift="-beat">−1 phách</button><button data-shift="-500">−500 ms</button>
-      <button data-shift="0" title="Khôi phục offset của bài">Mặc định ${baseline} ms</button><button data-shift="500">+500 ms</button><button data-shift="beat">+1 phách</button></div>`:'<small>Chủ phòng đặt nhịp cho cả phòng</small>'}
+      <button data-shift="-beat">${tr("−1 phách")}</button><button data-shift="-500">−500 ms</button>
+      <button data-shift="0" title="${tr("Khôi phục offset của bài")}">${tr("Mặc định")} ${baseline} ms</button><button data-shift="500">+500 ms</button><button data-shift="beat">${tr("+1 phách")}</button></div>`:`<small>${tr("Chủ phòng đặt nhịp cho cả phòng")}</small>`}
       </details>`;
     const delta=$id('cycleMs'), target=$id('cycleFirst');
     function draw(){
@@ -624,7 +625,7 @@
             <b>${escapeHtml(songTitle)}</b>
             <div class="meter"><i style="width:${pct}%"></i></div>
           </div>
-          <span class="muted-tag">Audio Muted (Thu nhỏ)</span>
+          <span class="muted-tag">${tr("Audio Muted (Thu nhỏ)")}</span>
         </div>`;
       return;
     }
@@ -632,22 +633,24 @@
     if (!$id('jh-header')) {
       app.innerHTML = `
         <header id="jh-header">
-          <button title="Trang chủ" class="brand" id="btn-home">
+          <button title="${tr("Trang chủ")}" class="brand" id="btn-home">
             <img src="./assets/logo.svg" alt="JamHero" />JAM<span>HERO</span>
           </button>
           <span id="env-badge" class="env-pill">LOCAL</span>
           <span id="fashionBtn" class="fashionWrap">
-            <button type="button" id="shopFemBtn" class="danceButton femShopBtn" title="Mở Shop Đồ Nữ · 3D">Shop nữ</button>
-            <button type="button" id="shopMaleBtn" class="danceButton maleShopBtn" title="Mở Shop Đồ Nam · 3D">Shop nam</button>
+            <button type="button" id="shopFemBtn" class="danceButton femShopBtn" title="${tr("Mở Shop Đồ Nữ · 3D")}">${tr("Shop nữ")}</button>
+            <button type="button" id="shopMaleBtn" class="danceButton maleShopBtn" title="${tr("Mở Shop Đồ Nam · 3D")}">${tr("Shop nam")}</button>
           </span>
           <button id="danceBtn" class="danceButton" hidden>3D</button>
-          <div class="rating push" id="hdr-rating" title="Đồng → Bạc → Vàng → Bạch Kim → Kim Cương → Cao Thủ">
+          <div class="rating push" id="hdr-rating" title="${tr("Đồng → Bạc → Vàng → Bạch Kim → Kim Cương → Cao Thủ")}">
             <img id="hdr-gem" src="./assets/gem.svg" alt="Rank" />
             <div><b id="hdr-tier"></b><small id="hdr-rp"></small></div>
             <div class="meter"><i id="hdr-meter"></i></div>
           </div>
-          <button id="btn-device" title="Mã thiết bị">${icon('smartphone')}<span class="hide">Mã thiết bị</span></button>
-          <button id="btn-settings" title="Cài đặt" aria-label="Cài đặt">${icon('settings')}</button>
+          <button id="btn-device" title="${tr("Mã thiết bị")}">${icon('smartphone')}<span class="hide">${tr("Mã thiết bị")}</span></button>
+          <button id="btn-language" type="button" lang="${globalThis.JamHeroI18n.lang==='vi'?'en':'vi'}"
+            title="${globalThis.JamHeroI18n.lang==='vi'?'Switch to English':'Chuyển sang tiếng Việt'}" aria-label="${globalThis.JamHeroI18n.lang==='vi'?'Switch to English':'Chuyển sang tiếng Việt'}">${globalThis.JamHeroI18n.lang==='vi'?'EN':'VI'}</button>
+          <button id="btn-settings" title="${tr("Cài đặt")}" aria-label="${tr("Cài đặt")}">${icon('settings')}</button>
         </header>
         <main id="main"></main>
       `;
@@ -661,6 +664,14 @@
         navigate('lobby');
       });
       $id('btn-device').addEventListener('click', () => openModal('device'));
+      $id('btn-language').onclick = () => {
+        if (state.countdownActive || state.session || document.querySelector('dialog[open]')) return;
+        globalThis.JamHeroI18n.toggle();
+        app.replaceChildren();
+        ensureShell();
+        renderCurrentView();
+        $id('btn-language')?.focus();
+      };
       $id('btn-settings').addEventListener('click', () => openModal('settings'));
     }
 
@@ -669,6 +680,8 @@
 
   function updateHeader() {
     if (state.displayMode === 'MINIMIZED') return;
+    const language = $id('btn-language');
+    if (language) language.hidden = state.page === 'play' || state.countdownActive;
     const rank = Storage.getRankInfo(profile.rp);
     const tierEl = $id('hdr-tier');
     const rpEl = $id('hdr-rp');
@@ -738,7 +751,7 @@
         <div class="catalogNo">JH &nbsp; / &nbsp; ${song.isBuiltIn?String(i+1).padStart(2,'0'):'LOCAL'} &nbsp; + &nbsp; ${song.bpm} BPM</div>
         <h1>${escapeHtml(song.title)}</h1>
         <div class="byline">${escapeHtml(song.artist||'JamHero')}</div>
-        ${song.objectUrl?`<div class="auditionSample"><button id="listenTrack" aria-pressed="false"><span>▶</span> Nghe thử</button>
+        ${song.objectUrl?`<div class="auditionSample"><button id="listenTrack" aria-pressed="false"><span>▶</span> ${tr("Nghe thử")}</button>
         <div class="wave" aria-hidden="true">${Array.from({length:48},(_,k)=>`<i style="height:${20+65*Math.abs(Math.sin(k*.26+i)*Math.cos(k*3.8))}%"></i>`).join('')}</div></div>`:''}
       </div>
     </div>`;
@@ -757,7 +770,7 @@
 
     const activeSong = getActiveSong();
     const waitingCustom=fileMissing();
-    const tabs = ['Thư viện', 'Nhạc của tôi', 'Jam nhanh'];
+    const tabs = [tr('Thư viện'), tr('Nhạc của tôi'), tr('Jam nhanh')];
 
     const indices = Songs.BUILTIN_SONGS.map((_, i) => i);
     const start = Songs.libraryStart || 0;
@@ -770,7 +783,7 @@
           <span class="trackIndex">${i===state.selectedBuiltInIdx?'▶':String(i+1).padStart(2,'0')}</span>
           ${coverArt(i)}
           <span class="lbMeta"><b>${escapeHtml(s.title)}</b><small>${escapeHtml(s.artist||'JamHero')}</small></span>
-          <span class="lbAvail"><em>${s.masterBeatmap?(s.masterBeatmap.notes.some(n=>n[1])?'Lời hát':'Beatmap'):s.isMp3?'MP3':'MIDI'}</em></span>
+          <span class="lbAvail"><em>${s.masterBeatmap?(s.masterBeatmap.notes.some(n=>n[1])?tr('Lời hát'):'Beatmap'):s.isMp3?'MP3':'MIDI'}</em></span>
           <span class="trackBpm">${s.bpm} BPM</span>
           <span class="trackTime">${Songs.formatDuration(s.duration)}</span>
           <strong>${gradeTxt}</strong>
@@ -779,7 +792,7 @@
       <div id="catalogRows" style="display:grid;gap:6px;flex:none"></div>
       <details style="flex:none;border:1px solid #3c5978;border-radius:10px;padding:10px;background:#101d34">
         <summary style="cursor:pointer;color:#89eaff;font-weight:bold">Beat Up · <span id="catalogCount"></span></summary>
-        <p style="font-size:12px;line-height:1.5">Danh mục tham khảo. File đã lưu trùng tên hoặc mã bài sẽ tự hiện trong danh sách chơi.</p>
+        <p style="font-size:12px;line-height:1.5">${tr("Danh mục tham khảo. File đã lưu trùng tên hoặc mã bài sẽ tự hiện trong danh sách chơi.")}</p>
         <input hidden type="file" accept=".mp3,.wav,.ogg,.m4a,.flac,.aac" id="catalogPick">
         <div id="catalogMissing"></div>
       </details>`;
@@ -799,46 +812,46 @@
         <label for="input-audio-file" id="btn-file-drop" class="lbDrop" style="display:flex;align-items:center;justify-content:center;cursor:pointer;text-align:center;border-radius:10px;background:#191f30;min-height:92px;padding:10px">
           ${icon('upload')}
           <b>${state.mp3Analyzing
-            ? 'Đang phân tích BPM & nhịp Beat từ MP3…'
+            ? tr('Đang phân tích BPM & nhịp Beat từ MP3…')
             : cs
               ? '' + escapeHtml(cs.title)
-              : 'Chọn hoặc thả nhạc vào đây'}</b>
+              : tr('Chọn hoặc thả nhạc vào đây')}</b>
           <small>${cs?.isMp3
-            ? 'Bấm để đổi bài hoặc thả thêm file.'
+            ? tr('Bấm để đổi bài hoặc thả thêm file.')
             : state.pendingChartLabel
-              ? `Đã giữ sẵn "${escapeHtml(state.pendingChartLabel)}" · Giờ hãy chọn file .mp3!`
-              : 'MP3, WAV, MIDI · Có thể chọn kèm lời LRC và beatmap JSON.'}</small>
+              ? `${tr("Đã giữ sẵn \"")}${escapeHtml(state.pendingChartLabel)}${tr("\" · Giờ hãy chọn file .mp3!")}`
+              : tr('MP3, WAV, MIDI · Có thể chọn kèm lời LRC và beatmap JSON.')}</small>
         </label>
         <input id="input-audio-file" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" type="file" accept=".mp3,.wav,.ogg,.m4a,.aac,.flac,.mid,.midi,.json,.lrc,.txt" />
 
         <div class="bpm-card" style="padding:8px 10px">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-            <b style="font-size:12px;color:#d6e4ff">Beatmap và lời hát</b>
+            <b style="font-size:12px;color:#d6e4ff">${tr("Beatmap và lời hát")}</b>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
               <label for="input-chart-file" style="cursor:pointer;padding:4px 9px;border-radius:7px;background:#162440;border:1px solid #3f6298;font-size:11px;font-weight:700;color:var(--c)">
-                Thêm JSON / LRC
+                ${tr("Thêm JSON / LRC")}
               </label>
-              ${cs && cs.isMp3 ? `<button id="btn-open-lyric-studio" style="padding:4px 9px;min-height:26px;font-size:11px">✎ Sửa lời / Mốc</button>` : ''}
+              ${cs && cs.isMp3 ? `<button id="btn-open-lyric-studio" style="padding:4px 9px;min-height:26px;font-size:11px">${tr("✎ Sửa lời / Mốc")}</button>` : ''}
             </div>
           </div>
           <input id="input-chart-file" style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" type="file" accept=".jamhero.json,.json,.lrc,.txt" />
           <small style="color:${csMasterSum ? '#ffd166' : csCustomLrcCount ? '#67ff9a' : '#9eb0d0'}">
             ${csMasterSum && !csCustomLrcCount
-              ? `✅ Đang dùng <b>Master Beatmap 4 cấp độ (${escapeHtml(csMasterSum.title || cs.title)})</b> — Đã nhúng sẵn trong game, không cần nạp thêm file rời!`
+              ? `${tr("✅ Đang dùng")} <b>${tr("Master Beatmap 4 cấp độ (")}${escapeHtml(csMasterSum.title || cs.title)})</b> ${tr("— Đã nhúng sẵn trong game, không cần nạp thêm file rời!")}`
               : csCustomLrcCount
-                ? `✅ Đang dùng file LRC tùy chỉnh (${csCustomLrcCount} mốc chữ hát).`
+                ? `${tr("✅ Đang dùng file LRC tùy chỉnh (")}${csCustomLrcCount} ${tr("mốc chữ hát).")}`
                 : state.pendingChartLabel
-                  ? `⏳ Đã nạp chờ "${escapeHtml(state.pendingChartLabel)}" — Hãy chọn file nhạc .mp3 ở Bước 1.`
+                  ? `${tr("⏳ Đã nạp chờ \"")}${escapeHtml(state.pendingChartLabel)}${tr("\" — Hãy chọn file nhạc .mp3 ở Bước 1.")}`
                   : cs?.isMp3
-                    ? 'Đang tạo nốt tự động theo nhạc.'
-                    : 'Nếu chưa có beatmap, game sẽ tự tạo nốt theo bài hát.'}
+                    ? tr('Đang tạo nốt tự động theo nhạc.')
+                    : tr('Nếu chưa có beatmap, game sẽ tự tạo nốt theo bài hát.')}
           </small>
         </div>
 
         ${Math.abs(savedOffset) >= 15 ? `
           <div class="host-banner" style="justify-content:space-between;padding:5px 10px">
-            <span>⚠️ Đang lưu độ trễ cũ <b>${savedOffset > 0 ? '+' : ''}${savedOffset} ms</b> (có thể làm lệch nốt!)</span>
-            <button id="btn-reset-zero-offset" class="primary" style="padding:3px 9px;min-height:24px;font-size:11px">Đặt về 0 ms</button>
+            <span>${tr("⚠️ Đang lưu độ trễ cũ")} <b>${savedOffset > 0 ? '+' : ''}${savedOffset} ms</b> ${tr("(có thể làm lệch nốt!)")}</span>
+            <button id="btn-reset-zero-offset" class="primary" style="padding:3px 9px;min-height:24px;font-size:11px">${tr("Đặt về 0 ms")}</button>
           </div>
         ` : ''}
 
@@ -850,72 +863,72 @@
                 <span class="bpm-val" style="font-size:16px">BPM</span>
               </div>
               <span class="bpm-badge ${csMasterSum ? 'master' : ''}">${csMasterSum
-                ? '★ Master Beatmap Thủ Công'
+                ? tr('★ Master Beatmap Thủ Công')
                 : cs.htmlFallback || !cs.confidence
-                  ? 'BPM tạm tính'
+                  ? tr('BPM tạm tính')
                   : cs.manualBpmOverride
-                    ? 'Chỉnh tay'
+                    ? tr('Chỉnh tay')
                     : `Auto-Sync ${cs.confidence}%`} · ${Songs.formatDuration(cs.duration)}</span>
             </div>
             ${csMasterSum ? `
               <div class="master-box">
-                <b>★ Beatmap 4 cấp độ khớp từng lời hát (${escapeHtml(csMasterSum.title || cs.title)}):</b><br/>
-                Đang chọn <b>${state.difficulty}</b> (${beatUpOn() ? 'Beat Up' : 'Audition'}): <b>${csMasterSum.current.total} mũi tên</b>
-                (${csMasterSum.current.vocal} chữ lời hát${csMasterSum.current.bgm > 0 ? ` + ${csMasterSum.current.bgm} nốt nhạc nền/solo` : ' · đã lược hết BGM'})<br/>
+                <b>${tr("★ Beatmap 4 cấp độ khớp từng lời hát (")}${escapeHtml(csMasterSum.title || cs.title)}):</b><br/>
+                ${tr("Đang chọn")} <b>${state.difficulty}</b> (${beatUpOn() ? 'Beat Up' : 'Audition'}): <b>${csMasterSum.current.total} ${tr("mũi tên")}</b>
+                (${csMasterSum.current.vocal} ${tr("chữ lời hát")}${csMasterSum.current.bgm > 0 ? ` + ${csMasterSum.current.bgm} ${tr("nốt nhạc nền/solo")}` : ` ${tr("· đã lược hết BGM")}`})<br/>
                 <span style="color:#a9bddb">Easy ${csMasterSum.byDiff.Easy.total} · Normal ${csMasterSum.byDiff.Normal.total} · Hard ${csMasterSum.byDiff.Hard.total} · Expert ${csMasterSum.byDiff.Expert.total}</span>
               </div>
             ` : `
               <div class="tempoLookup">
-                ${cs.manualBpmOverride && cs.detectedBpm ? `<button id="bpm-reset-auto">Khôi phục nhịp tự dò (${cs.detectedBpm})</button>` : ''}
+                ${cs.manualBpmOverride && cs.detectedBpm ? `<button id="bpm-reset-auto">${tr("Khôi phục nhịp tự dò (")}${cs.detectedBpm})</button>` : ''}
               </div>
             `}
             <details class="beatTools" ${state.beatToolsOpen ? 'open' : ''}>
-              <summary style="cursor:pointer;color:#a7dbe9">Tinh chỉnh nhịp & Nghe thử (tuỳ chọn)</summary>
+              <summary style="cursor:pointer;color:#a7dbe9">${tr("Tinh chỉnh nhịp & Nghe thử (tuỳ chọn)")}</summary>
               <div class="bpm-controls">
-                <button id="bpm-half" title="Chia đôi BPM nếu bị bắt gấp đôi">÷2</button>
-                <button id="bpm-double" title="Nhân đôi BPM nếu bị bắt một nửa">×2</button>
+                <button id="bpm-half" title="${tr("Chia đôi BPM nếu bị bắt gấp đôi")}">÷2</button>
+                <button id="bpm-double" title="${tr("Nhân đôi BPM nếu bị bắt một nửa")}">×2</button>
                 <button id="bpm-minus">-0.5</button>
                 <button id="bpm-plus">+0.5</button>
                 <button id="bpm-tap">Tap BPM</button>
-                <button class="primary" id="bpm-check">${icon('volume-2')} Nghe thử nhịp</button>
+                <button class="primary" id="bpm-check">${icon('volume-2')} ${tr("Nghe thử nhịp")}</button>
               </div>
               <label style="display:flex;align-items:center;gap:8px;font-size:11px">
-                <span style="white-space:nowrap">Lệch nhịp đầu (Beat 1): <b id="mp3-off-val">${Math.round((cs.beatOffsetSec || 0) * 1000)} ms</b></span>
+                <span style="white-space:nowrap">${tr("Lệch nhịp đầu (Beat 1):")} <b id="mp3-off-val">${Math.round((cs.beatOffsetSec || 0) * 1000)} ms</b></span>
                 <input id="mp3-off-range" type="range" min="0" max="${Math.round((60 / Math.max(55, cs.bpm)) * 1000)}" step="5" value="${Math.round((cs.beatOffsetSec || 0) * 1000)}" />
               </label>
             </details>
             <div class="bpm-note">
               ${csMasterSum
-                ? `✓ Lối chơi <b>Beat Up</b>: <b>Mũi tên Cyan</b> = Lời hát · <b>Mũi tên Vàng</b> = Guitar / Sáo / Trống!`
+                ? `${tr("✓ Lối chơi")} <b>Beat Up</b>: <b>${tr("Mũi tên Cyan")}</b> ${tr("= Lời hát ·")} <b>${tr("Mũi tên Vàng")}</b> ${tr("= Guitar / Sáo / Trống!")}`
                 : cs.htmlFallback
-                  ? 'Chế độ HTML5 Audio · Hãy bấm Tap BPM hoặc nhập BPM bài hát.'
-                  : `✓ Đã tự khóa <b>${Math.floor((cs.beatGrid?.length || 0) / 4)} ô nhịp 4/4</b> & <b>${cs.autoCues?.length || 0} mốc nốt nhạc thật</b>${beatUpOn() ? ' cho Beat Up' : ' (SPACE đúng Beat 4)'}!`}
+                  ? tr('Chế độ HTML5 Audio · Hãy bấm Tap BPM hoặc nhập BPM bài hát.')
+                  : `${tr("✓ Đã tự khóa")} <b>${Math.floor((cs.beatGrid?.length || 0) / 4)} ${tr("ô nhịp 4/4")}</b> & <b>${cs.autoCues?.length || 0} ${tr("mốc nốt nhạc thật")}</b>${beatUpOn() ? ' cho Beat Up' : ` ${tr("(SPACE đúng Beat 4)")}`}!`}
             </div>
           </div>
         ` : ''}
 
         ${cs && !cs.isMp3 ? `
-          <b>MIDI · ${cs.availableTracks.length} track · ${beatUpOn()?"Theo nốt MIDI":cs.bpm+" BPM"} · ${Songs.formatDuration(cs.duration)}</b>
+          <b>MIDI · ${cs.availableTracks.length} track · ${beatUpOn()?tr("Theo nốt MIDI"):cs.bpm+" BPM"} · ${Songs.formatDuration(cs.duration)}</b>
           <div id="lb-sync-status">
             ${state.customSyncProgress < 1
-              ? `<progress max="1" value="${state.customSyncProgress}"></progress><small>Đang đồng bộ MIDI sang phòng (${Math.round(state.customSyncProgress * 100)}%)…</small>`
-              : `<small class="cyan">✓ Đã sẵn sàng cho cả phòng</small>`}
+              ? `<progress max="1" value="${state.customSyncProgress}"></progress><small>${tr("Đang đồng bộ MIDI sang phòng (")}${Math.round(state.customSyncProgress * 100)}%)…</small>`
+              : `<small class="cyan">${tr("✓ Đã sẵn sàng cho cả phòng")}</small>`}
           </div>
         ` : ''}
       </div>`;
 
     const jamHtml = `
       <div class="lbFile">
-        <div class="jamBanner">${coverArt(['Rock','Pop','Lo-fi','Funk'].indexOf(state.jamCfg.style)+1)}<div><b>${escapeHtml(state.jamCfg.style)} Jam</b><small>${Number(state.jamCfg.bpm)} BPM · Tông ${escapeHtml(state.jamCfg.tone)}</small></div></div>
-        <b>Thể loại nhạc nền</b>
+        <div class="jamBanner">${coverArt(['Rock','Pop','Lo-fi','Funk'].indexOf(state.jamCfg.style)+1)}<div><b>${escapeHtml(state.jamCfg.style)} Jam</b><small>${Number(state.jamCfg.bpm)} ${tr("BPM · Tông")} ${escapeHtml(state.jamCfg.tone)}</small></div></div>
+        <b>${tr("Thể loại nhạc nền")}</b>
         <div class="lbRow">
           ${['Rock', 'Pop', 'Lo-fi', 'Funk'].map((st) =>
             `<button class="${state.jamCfg.style === st ? 'on' : ''}" data-jam-style="${st}" ${lock}>${st}</button>`
           ).join('')}
         </div>
-        <b>Nhịp độ · <output id="jam-bpm-out">${state.jamCfg.bpm}</output> BPM</b>
+        <b>${tr("Nhịp độ ·")} <output id="jam-bpm-out">${state.jamCfg.bpm}</output> BPM</b>
         <input id="jam-bpm-range" type="range" min="70" max="180" value="${state.jamCfg.bpm}" ${lock} />
-        <b>Tông nhạc</b>
+        <b>${tr("Tông nhạc")}</b>
         <select id="jam-tone-sel" ${lock}>
           ${'C C# D D# E F F# G G# A A# B'.split(' ').map((t) =>
             `<option value="${t}" ${state.jamCfg.tone === t ? 'selected' : ''}>${t}</option>`
@@ -926,12 +939,12 @@
     main.innerHTML = `
       <div ${state.countdownActive?"inert":""} class="lobby roomLobby lbPage${state.mobileLobbyStep}">
         <div class="lbHead">
-          <b class="roomHeading">Sảnh nhảy</b>
-          <span id="roomCount"></span><div id="roomPlayers" aria-label="Thành viên phòng"></div>
-          ${beatUpOn()?`<span class="lbHint">${icon('headphones')} Beat Up · Bấm khi mũi tên chạm đích</span>` : `<span class="lbHint">${icon('headphones')} Audition · Bấm <b>Space</b> ở phách 4</span>`}
+          <b class="roomHeading">${tr("Sảnh nhảy")}</b>
+          <span id="roomCount"></span><div id="roomPlayers" aria-label="${tr("Thành viên phòng")}"></div>
+          ${beatUpOn()?`<span class="lbHint">${icon('headphones')} ${tr("Beat Up · Bấm khi mũi tên chạm đích")}</span>` : `<span class="lbHint">${icon('headphones')} ${tr("Audition · Bấm")} <b>Space</b> ${tr("ở phách 4")}</span>`}
           <div class="lbNav lbRow">
-            <button class="${state.mobileLobbyStep === 0 ? 'on' : ''}" data-mob="0">Bài nhạc</button>
-            <button class="${state.mobileLobbyStep === 1 ? 'on' : ''}" data-mob="1">Thiết lập</button>
+            <button class="${state.mobileLobbyStep === 0 ? 'on' : ''}" data-mob="0">${tr("Bài nhạc")}</button>
+            <button class="${state.mobileLobbyStep === 1 ? 'on' : ''}" data-mob="1">${tr("Thiết lập")}</button>
           </div>
         </div>
 
@@ -945,52 +958,52 @@
             `).join('')}
           </div>
           <div class="lbList">${[builtInHtml, customHtml, jamHtml][state.songTab]}</div>
-          <small>${isHost?'Chọn bài để nghe thử và thiết lập trận.':'Chủ phòng chọn bài và thiết lập. Bấm Sẵn sàng để vào lượt tiếp theo.'}</small>
+          <small>${isHost?tr('Chọn bài để nghe thử và thiết lập trận.'):tr('Chủ phòng chọn bài và thiết lập. Bấm Sẵn sàng để vào lượt tiếp theo.')}</small>
         </section>
 
         <section class="lbRight">
           <div class="lbSetup">
-            <div class="setupTitle"><b>Thiết lập trận</b><div class="lbWho" id="lb-who-bar"></div></div>
+            <div class="setupTitle"><b>${tr("Thiết lập trận")}</b><div class="lbWho" id="lb-who-bar"></div></div>
             ${venues.button(venue,isHost)}
             ${isRank?'':`<div class="lbRow">
-              <b>Lối chơi</b>
+              <b>${tr("Lối chơi")}</b>
               <button data-style="0" class="${!beatUpOn()?'on':''}" ${lock}>Audition</button>
               <button data-style="1" class="${beatUpOn()?'on':''}" ${lock}>Beat Up</button>
-              ${beatUpOn()?`<button id="lyricsBtn" ${getActiveSong()?lock:'disabled'}>${activeChartEntry?.cues?.length || (activeHasMaster ? '★' : '＋')} Lời hát</button>`:''}
+              ${beatUpOn()?`<button id="lyricsBtn" ${getActiveSong()?lock:'disabled'}>${activeChartEntry?.cues?.length || (activeHasMaster ? '★' : '＋')} ${tr("Lời hát")}</button>`:''}
             </div>`}
-            ${beatUpOn()?`<div class="lbRow studioRow">${isHost&&activeSong?.isBuiltIn&&charts.has(activeSong)?'<button id="chartReset" title="Khôi phục beatmap của thư viện">Mặc định</button>':''}<button id="studioBtn" ${activeSong?lock:'disabled'}>● Ghi nhịp</button>
-            <label>Space <select id="spaceEvery" ${lock}>${[[-1,'Tự động'],[4,'Mỗi 4 nhịp'],[8,'Mỗi 8 nhịp'],[0,'Tắt']].map(([v,name])=>'<option value="'+v+'" '+(v===state.spaceEvery?'selected':'')+'>'+name+'</option>').join('')}</select></label>
-            <label><input id="allowHolds" type="checkbox" ${state.allowHolds?'checked':''} ${lock}> Nốt giữ</label></div>
-            <small class="cyan">${activeChartEntry?.masterBeatmap?.notes?.some(a=>['voice','voiceSpace'].includes(a[6]))?'Đã áp dụng bản ghi · '+activeChartEntry.masterBeatmap.notes.filter(a=>['voice','voiceSpace'].includes(a[6])).length+' tiếng':activeHasMaster?'Beatmap 4 cấp độ':activeChartEntry?.cues?.length?'Theo lời LRC':'Tự động theo nhạc'} · ${!state.spaceEvery?'Đã tắt Space':activeChartEntry?.masterBeatmap?.notes?.some(a=>a[6]==='voiceSpace')?'Space theo mốc đã đánh dấu':'Space theo lời hoặc phách cuối chu kỳ.'}</small>`:''}
+            ${beatUpOn()?`<div class="lbRow studioRow">${isHost&&activeSong?.isBuiltIn&&charts.has(activeSong)?`<button id="chartReset" title="${tr("Khôi phục beatmap của thư viện")}">${tr("Mặc định")}</button>`:''}<button id="studioBtn" ${activeSong?lock:'disabled'}>${tr("● Ghi nhịp")}</button>
+            <label>Space <select id="spaceEvery" ${lock}>${[[-1,tr('Tự động')],[4,tr('Mỗi 4 nhịp')],[8,tr('Mỗi 8 nhịp')],[0,tr('Tắt')]].map(([v,name])=>'<option value="'+v+'" '+(v===state.spaceEvery?'selected':'')+'>'+name+'</option>').join('')}</select></label>
+            <label><input id="allowHolds" type="checkbox" ${state.allowHolds?'checked':''} ${lock}> ${tr("Nốt giữ")}</label></div>
+            <small class="cyan">${activeChartEntry?.masterBeatmap?.notes?.some(a=>['voice','voiceSpace'].includes(a[6]))?`${tr("Đã áp dụng bản ghi ·")} `+activeChartEntry.masterBeatmap.notes.filter(a=>['voice','voiceSpace'].includes(a[6])).length+` ${tr("tiếng")}`:activeHasMaster?tr('Beatmap 4 cấp độ'):activeChartEntry?.cues?.length?tr('Theo lời LRC'):tr('Tự động theo nhạc')} · ${!state.spaceEvery?tr('Đã tắt Space'):activeChartEntry?.masterBeatmap?.notes?.some(a=>a[6]==='voiceSpace')?tr('Space theo mốc đã đánh dấu'):tr('Space theo lời hoặc phách cuối chu kỳ.')}</small>`:''}
             <div class="lbRow">
-              <b>Phím</b>
+              <b>${tr("Phím")}</b>
               <button class="${state.keyMode === 4 ? 'on' : ''}" data-keymode="4" ${lock}>4K &nbsp; ← ↓ ↑ →</button>
               ${beatUpOn()?`<button class="${state.keyMode===6?'on':''}" data-keymode="6" ${lock}>6K &nbsp; ↙ ← ↖ ↗ → ↘</button>`:''}
               ${beatUpOn()?'':`<button class="${state.keyMode === 8 ? 'on' : ''}" data-keymode="8" ${lock}>8K &nbsp; Numpad</button>`}
             </div>
 
             <div class="lbRow">
-              <b>Độ khó</b>
+              <b>${tr("Độ khó")}</b>
               ${['Easy', 'Normal', 'Hard', 'Expert'].map((d) =>
                 `<button class="${d === state.difficulty ? 'on' : ''}" data-diff="${d}" ${lock}>${d}</button>`
               ).join('')}
             </div>
 
             <div class="lbRow">
-              <b>Tính điểm</b>
+              <b>${tr("Tính điểm")}</b>
               ${Game.SCORING_MODES.map((sm) =>
                 `<button class="${state.scoringMode === sm.id ? 'on' : ''}" data-scoremode="${sm.id}" title="${sm.desc}" ${lock}>${sm.id==='audition'?'Classic':sm.name}</button>`
               ).join('')}
             </div>
 
             <div class="lbRow">
-              <label for="challengePick">Mục tiêu cá nhân</label>
+              <label for="challengePick">${tr("Mục tiêu cá nhân")}</label>
               <select id="challengePick" style="max-width:100%;min-width:0;background:#142136;color:#f2f5ff;border:1px solid #384961;border-radius:7px;padding:7px">
-                <option value="">Tắt</option>
+                <option value="">${tr("Tắt")}</option>
                 ${Object.entries(Game.challenges).filter(([id])=>id!==(beatUpOn()?'streak':'combo')).map(([id,title])=>`<option value="${id}" ${id===chosenGoal()?'selected':''}>${title}</option>`).join('')}
               </select>
             </div>
-            ${!beatUpOn()?`<small class="battleHint"><b>Del</b> từ cấp 6 · Bấm ngược 3 phím đỏ để thêm 30% điểm. Finish có 1 phím đỏ.${state.mode>=2?' 3 Perfect liên tiếp (×2) khóa điểm từ lượt sau. Đạt Perfect để phá khóa.':''}</small>`:''}
+            ${!beatUpOn()?`<small class="battleHint"><b>Del</b> ${tr("từ cấp 6 · Bấm ngược 3 phím đỏ để thêm 30% điểm. Finish có 1 phím đỏ.")}${state.mode>=2?` ${tr("3 Perfect liên tiếp (×2) khóa điểm từ lượt sau. Đạt Perfect để phá khóa.")}`:''}</small>`:''}
             ${activeSong&&!beatUpOn()?'<div id="cycleControls" class="cycleControls"></div>':''}
 
 
@@ -998,7 +1011,7 @@
         </section>
 
         <button class="primary lbAction" id="lb-action-btn" ${waitingCustom && state.mobileLobbyStep ? 'disabled' : ''}>
-          <span class="lbNext">Thiết lập →</span>
+          <span class="lbNext">${tr("Thiết lập →")}</span>
           <span class="lbLaunch"></span>
         </button>
       </div>
@@ -1008,7 +1021,7 @@
       main.querySelectorAll('.lbFile button,.lbFile input:not(#input-audio-file),.lbFile select').forEach(el=>el.disabled=true);
       const drop=$id('btn-file-drop');
       if(drop){
-        drop.querySelector('small').textContent=state.hostFile.startsWith('audio|')?'Chọn cùng tệp âm thanh trên máy · '+state.hostTitle:'MIDI được đồng bộ từ chủ phòng';
+        drop.querySelector('small').textContent=state.hostFile.startsWith('audio|')?`${tr("Chọn cùng tệp âm thanh trên máy ·")} `+state.hostTitle:tr('MIDI được đồng bộ từ chủ phòng');
         $id('input-audio-file').disabled=!state.hostFile.startsWith('audio|');
       }
     }
@@ -1018,13 +1031,13 @@
     if(listen)listen.onclick=()=>{
       const update=on=>{
         listen.setAttribute('aria-pressed',String(on));
-        listen.innerHTML=on?'<span>■</span> Dừng':'<span>▶</span> Nghe thử';
+        listen.innerHTML=on?`<span>■</span> ${tr("Dừng")}`:`<span>▶</span> ${tr("Nghe thử")}`;
       };
       if(listen.getAttribute('aria-pressed')==='true'){audio.stopMp3Preview();update(false);return}
       update(true);
       audio.previewTrack(activeSong,failed=>{
         update(false);
-        if(failed)toast('Không thể phát đoạn nhạc này.');
+        if(failed)toast(tr('Không thể phát đoạn nhạc này.'));
       });
     };
     main.querySelectorAll('button[data-tab],button[data-style],button[data-diff],button[data-keymode],button[data-scoremode],button[data-song-idx]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.classList.contains('on'))));
@@ -1073,16 +1086,16 @@
       item.classList.toggle('mine',p.id===me.id);
       item.classList.toggle('host',p.id===host);
       item.classList.toggle('ready',ready.includes(p.id));
-      item.lastChild.textContent=p.id===host?'Chủ phòng':ready.includes(p.id)?'✓ Sẵn sàng':'Đang chờ';
+      item.lastChild.textContent=p.id===host?tr('Chủ phòng'):ready.includes(p.id)?tr('✓ Sẵn sàng'):tr('Đang chờ');
     }
-    $id('roomCount').textContent=ready.length+' / '+participantList.length+' sẵn sàng';
+    $id('roomCount').textContent=ready.length+' / '+participantList.length+` ${tr("sẵn sàng")}`;
     const status=$id('lb-who-bar');
     const song=getActiveSong();
-    status.textContent=fileMissing()?(state.hostTitle&&!bridge.isEffectiveHost()?'Cần bản nhạc · '+state.hostTitle:'Chờ chọn nhạc'):state.songTab===2?song.title:song.title+' · '+song.bpm+' BPM';
+    status.textContent=fileMissing()?(state.hostTitle&&!bridge.isEffectiveHost()?`${tr("Cần bản nhạc ·")} `+state.hostTitle:tr('Chờ chọn nhạc')):state.songTab===2?song.title:song.title+' · '+song.bpm+' BPM';
     const btn=$id('lb-action-btn');
-    btn.querySelector('.lbLaunch').textContent=state.countdownActive?'Đang vào trận…':
-      fileMissing()?'Chờ nhạc':bridge.isEffectiveHost()?'Bắt đầu · '+ready.length+' người':
-      state.ready?'✓ Đã sẵn sàng · Hủy':'Sẵn sàng';
+    btn.querySelector('.lbLaunch').textContent=state.countdownActive?tr('Đang vào trận…'):
+      fileMissing()?tr('Chờ nhạc'):bridge.isEffectiveHost()?`${tr("Bắt đầu ·")} `+ready.length+` ${ready.length===1 && globalThis.JamHeroI18n.lang==="en"?"player":tr("người")}`:
+      state.ready?tr('✓ Đã sẵn sàng · Hủy'):tr('Sẵn sàng');
     btn.disabled=state.countdownActive || (fileMissing() && !(window.matchMedia('(max-width:760px)').matches && !state.mobileLobbyStep));
   }
 
@@ -1090,8 +1103,8 @@
     const el = $id('lb-sync-status');
     if (!el) return;
     el.innerHTML = state.customSyncProgress < 1
-      ? `<progress max="1" value="${state.customSyncProgress}"></progress><small>Đang đồng bộ MIDI (${Math.round(state.customSyncProgress * 100)}%)…</small>`
-      : `<small class="cyan">✓ Đã sẵn sàng cho cả phòng</small>`;
+      ? `<progress max="1" value="${state.customSyncProgress}"></progress><small>${tr("Đang đồng bộ MIDI (")}${Math.round(state.customSyncProgress * 100)}%)…</small>`
+      : `<small class="cyan">${tr("✓ Đã sẵn sàng cho cả phòng")}</small>`;
   }
 
   function wireLobbyEvents(main, isHost, waitingCustom) {
@@ -1151,7 +1164,7 @@
           state.songTab=1;state.ready=false;
           if(code){state.beatUp=true;state.keyMode=6;}
           await handleUploadedFile(file,cache?.meta||null,code);
-        }catch{toast('Không mở được bài. Hãy thử ghép lại file nhạc.')}
+        }catch{toast(tr('Không mở được bài. Hãy thử ghép lại file nhạc.'))}
         finally{loadingLocal=false;drawLibrary();drawCatalog()}
       };
       list26.choose=(code,row)=>{
@@ -1173,7 +1186,7 @@
           const {file,meta}=await loadLocal(key,true);
           if(!file)throw Error();
           if(state.page==='lobby'&&state.songTab===1)await handleUploadedFile(file,meta);
-        }catch{toast('Không mở được bản lưu, hãy nhập lại file nhạc.')}
+        }catch{toast(tr('Không mở được bản lưu, hãy nhập lại file nhạc.'))}
         finally{loadingLocal=false;drawLibrary()}
       };
       drawLibrary();
@@ -1185,7 +1198,7 @@
           ? {...entry,...state.pendingChartEntry,masterBeatmap:entry.masterBeatmap}
           : {...state.pendingChartEntry,...entry};
         state.pendingChartLabel = labelName || 'Beatmap / LRC';
-        toast(`Đã lưu sẵn "${state.pendingChartLabel}" · Bây giờ hãy chọn file nhạc .mp3 ở Bước 1!`, 3600);
+        toast(`${tr("Đã lưu sẵn \"")}${state.pendingChartLabel}${tr("\" · Bây giờ hãy chọn file nhạc .mp3 ở Bước 1!")}`, 3600);
         renderCurrentView();
         return;
       }
@@ -1201,11 +1214,11 @@
         }
         charts.set(state.customSong, { text: '', delay: 0, cues: [], ...charts.get(state.customSong), masterBeatmap: pm });
         if (isHost) {if(!state.beatUp)state.keyMode=6;state.beatUp=true;}
-        toast(`★ Đã gắn Master Beatmap 4 cấp độ "${pm.title || labelName}" khớp từng lời hát!`, 3600);
+        toast(`${tr("★ Đã gắn Master Beatmap 4 cấp độ \"")}${pm.title || labelName}${tr("\" khớp từng lời hát!")}`, 3600);
       } else if (entry.cues?.length) {
         charts.set(state.customSong, {...charts.get(state.customSong),...entry,masterBeatmap:state.customSong.masterBeatmap});
         if (isHost) {if(!state.beatUp)state.keyMode=6;state.beatUp=true;}
-        toast(`✓ Đã gắn lời hát LRC (${entry.cues.length} chữ) cho "${state.customSong.title}"!`, 3600);
+        toast(`${tr("✓ Đã gắn lời hát LRC (")}${entry.cues.length} ${tr("chữ) cho \"")}${state.customSong.title}"!`, 3600);
       }
       remember(state.customSong);
       broadcastRoomState();
@@ -1224,7 +1237,7 @@
 
       if (/\.midi?$/i.test(name)) {
         if (!isHost) {
-          toast('Chỉ chủ phòng được nạp file .mid');
+          toast(tr('Chỉ chủ phòng được nạp file .mid'));
           return;
         }
         try {
@@ -1241,7 +1254,7 @@
             state.beatUp=true;
           }
           remember(parsed,file);
-          toast(`Đã nạp MIDI "${parsed.title}" (${parsed.bpm} BPM)`);
+          toast(`${tr("Đã nạp MIDI \"")}${parsed.title}" (${parsed.bpm} BPM)`);
           broadcastRoomState();
           if (getPeerListExcludingMe().length > 0) sendCustomMidiToRoom(parsed);
           else {
@@ -1249,7 +1262,7 @@
             renderCurrentView();
           }
         } catch (err) {
-          toast('Lỗi đọc file MIDI: ' + (err?.message || 'Không hợp lệ'), 3200);
+          toast(`${tr("Lỗi đọc file MIDI:")} ` + (err?.message || tr('Không hợp lệ')), 3200);
         }
         return;
       }
@@ -1267,9 +1280,9 @@
             applyChartEntryToCurrentSong({ text: txt, delay: 0, cues: parsedCues }, name);
             return;
           }
-          toast('Tệp không chứa dữ liệu .jamhero.json hoặc mốc thời gian .lrc hợp lệ!', 3400);
+          toast(tr('Tệp không chứa dữ liệu .jamhero.json hoặc mốc thời gian .lrc hợp lệ!'), 3400);
         } catch (err) {
-          toast('Lỗi đọc tệp Beatmap / LRC: ' + (err?.message || ''), 3200);
+          toast(`${tr("Lỗi đọc tệp Beatmap / LRC:")} ` + (err?.message || ''), 3200);
         }
         return;
       }
@@ -1332,7 +1345,7 @@
             URL.revokeObjectURL(objectUrl);
             state.mp3Analyzing = false;
             renderCurrentView();
-            toast('Trình duyệt không phát được tệp âm thanh này: ' + (elErr?.message || ''), 3400);
+            toast(`${tr("Trình duyệt không phát được tệp âm thanh này:")} ` + (elErr?.message || ''), 3400);
             return;
           }
         }
@@ -1400,10 +1413,10 @@
         state.customSyncProgress = 1;
         toast(
           matchedMaster
-            ? `★ Đã tự nhận diện "${matchedMaster.title}" (${matchedMaster.bpm} BPM · Beatmap 4 cấp độ khớp từng lời hát)!`
+            ? `${tr("★ Đã tự nhận diện \"")}${matchedMaster.title}" (${matchedMaster.bpm} ${tr("BPM · Beatmap 4 cấp độ khớp từng lời hát)!")}`
             : htmlFallback
-              ? `Đã mở "${cleanTitle}" · HTML5 Audio, dùng tạm 120 BPM`
-              : `Đã mở "${cleanTitle}" · Tự bắt chuẩn ${state.customSong.bpm} BPM & ${state.customSong.autoCues.length} mốc nốt!`,
+              ? `${tr("Đã mở \"")}${cleanTitle}${tr("\" · HTML5 Audio, dùng tạm 120 BPM")}`
+              : `${tr("Đã mở \"")}${cleanTitle}${tr("\" · Tự bắt chuẩn")} ${state.customSong.bpm} BPM & ${state.customSong.autoCues.length} ${tr("mốc nốt!")}`,
           3800
         );
         broadcastRoomState();
@@ -1412,7 +1425,7 @@
         return;
       }
 
-      toast('Hãy chọn tệp nhạc (.mp3/.wav/.mid) hoặc tệp Beatmap/Lời hát (.jamhero.json/.lrc)');
+      toast(tr('Hãy chọn tệp nhạc (.mp3/.wav/.mid) hoặc tệp Beatmap/Lời hát (.jamhero.json/.lrc)'));
     }
 
     async function handleFileList(fileList) {
@@ -1437,7 +1450,7 @@
           unused.delete(side);
         }
       }
-      if(unused.size)toast('Chưa ghép được '+unused.size+' file lời hoặc beatmap. Chọn từng bài rồi thêm file tương ứng.',5000);
+      if(unused.size)toast(`${tr("Chưa ghép được")} `+unused.size+` ${tr("file lời hoặc beatmap. Chọn từng bài rồi thêm file tương ứng.")}`,5000);
     }
 
     if (dropLabel && fileInput) {
@@ -1475,7 +1488,7 @@
     $id('btn-reset-zero-offset')?.addEventListener('click', () => {
       profile.settings.audioOffset = 0;
       Storage.saveProfile(profile);
-      toast('✓ Đã đặt lại Độ trễ âm thanh về 0 ms chuẩn!');
+      toast(tr('✓ Đã đặt lại Độ trễ âm thanh về 0 ms chuẩn!'));
       renderCurrentView();
     });
 
@@ -1529,7 +1542,7 @@
         audio.ensureContext();
         if(!beatUpOn())return previewCycle(cs);
         audio.previewMp3Metronome(cs, cs.bpm, cs.beatOffsetSec || 0);
-        toast(`Đang phát thử nhịp ${cs.bpm} BPM tại đoạn điệp khúc MP3 (nhấn mạnh Beat 4)…`);
+        toast(`${tr("Đang phát thử nhịp")} ${cs.bpm} ${tr("BPM tại đoạn điệp khúc MP3 (nhấn mạnh Beat 4)…")}`);
       });
       $id('mp3-off-range')?.addEventListener('input', (e) => {
         cs.beatOffsetSec = Number(e.target.value) / 1000;
@@ -1636,7 +1649,7 @@
         return;
       }
       if (fileMissing()) {
-        toast('Hãy chọn tệp MP3 hoặc MIDI trước khi bắt đầu');
+        toast(tr('Hãy chọn tệp MP3 hoặc MIDI trước khi bắt đầu'));
         return;
       }
       if (!bridge.isEffectiveHost()) {
@@ -1655,13 +1668,13 @@
   function initiateMatchStart() {
     const song = getActiveSong();
     if (!song) {
-      toast('Chưa có bài nhạc để bắt đầu');
+      toast(tr('Chưa có bài nhạc để bắt đầu'));
       return;
     }
     const seed = Math.floor(Math.random() * 900000) + 100000;
     const customCues = beatUpOn() ? (charts.get(song)?.cues || []) : [];
     const libraryEdit=beatUpOn()&&sendLibraryEdit(song,seed);
-    if(libraryEdit===null)return toast('Beatmap quá lớn để gửi cho phòng.');
+    if(libraryEdit===null)return toast(tr('Beatmap quá lớn để gửi cho phòng.'));
     const matchCfg = {
       libraryEdit,
       participants:readyIds(),
@@ -1688,7 +1701,7 @@
     const myId=bridge.getState().me.id;
     const ids=matchCfg?.participants;
     if(!Array.isArray(ids)||!ids.includes(myId)||(!bridge.isEffectiveHost()&&!state.ready)||fileMissing()){
-      if(state.page==='lobby')toast('Trận đã bắt đầu · Bạn có thể sẵn sàng cho lượt sau');
+      if(state.page==='lobby')toast(tr('Trận đã bắt đầu · Bạn có thể sẵn sàng cho lượt sau'));
       return;
     }
     document.querySelector('dialog.venuePicker')?.close();
@@ -1763,7 +1776,7 @@
     }
     btn.hidden = false;
     const sign = stepMs > 0 ? '+' : '';
-    btn.textContent = `⚡ Tự khớp nhịp (${sign}${stepMs}ms)`;
+    btn.textContent = `${tr("⚡ Tự khớp nhịp (")}${sign}${stepMs}ms)`;
   }
 
   function launchGameplay(matchCfg) {
@@ -1837,7 +1850,7 @@
   function renderStage(main, songObj = null) {
     $id('fashionBtn').hidden=true;
     $id('danceBtn').hidden=false;
-    $id('danceBtn').textContent=dance.enabled()?'Tắt 3D':'Bật 3D';
+    $id('danceBtn').textContent=dance.enabled()?tr('Tắt 3D'):tr('Bật 3D');
     const song = songObj || state.activeMatchSong || getActiveSong();
     const isDuet = false;
     const isVs = state.matchIds.length>1;
@@ -1865,13 +1878,13 @@
       <div id="stage" class="${beatUpOn() ? 'beatUp'+(state.spaceEvery?' withSpace':'') : ''}" style="--mine:${mineColor}">
         <div class="deckinfo">
           <strong>${escapeHtml(song?.title || '')}</strong>
-          <span style="color:${mineColor}">${beatUpOn() ? 'Beat Up · ' : ''}${state.keyMode} Phím · ${beatUpOn() && !song?.isMp3 ? (charts.has(song) ? 'Theo lời' : 'Theo giai điệu') : (song?.bpm || 120) + ' BPM'} · ${beatUpOn() && scoreMeta.id === 'audition' ? 'Classic' : scoreMeta.name}</span>
+          <span style="color:${mineColor}">${beatUpOn() ? 'Beat Up · ' : ''}${state.keyMode} ${tr("Phím ·")} ${beatUpOn() && !song?.isMp3 ? (charts.has(song) ? tr('Theo lời') : tr('Theo giai điệu')) : (song?.bpm || 120) + ' BPM'} · ${beatUpOn() && scoreMeta.id === 'audition' ? 'Classic' : scoreMeta.name}</span>
           <span class="clock" id="gclock">0:00 / ${Songs.formatDuration(song?.duration || 0)}</span>
         </div>
         <div class="track"><div id="gtrack" style="width:0%"></div></div>
         <div class="field">
           <div class="hud">
-            ${statHtml('Điểm', 'score')}
+            ${statHtml(tr('Điểm'), 'score')}
             ${chosenGoal()?statHtml(Game.challenges[chosenGoal()].split(' · ')[0],'challenge','#72f5ce'):''}
             ${statHtml('Combo', 'combo', mineColor)}
             ${statHtml('Max Perfect', 'max', 'var(--g)')}
@@ -1880,10 +1893,10 @@
           <div class="board">
             <div class="runway"></div><canvas id="gcanvas"></canvas>
           </div>
-          <aside class="liveRanks" aria-label="Xếp hạng trong trận">
-            <div class="liveTitle">${icon('trophy')} Xếp hạng ${isVs&&!beatUpOn()?reaction('me'):''} <span class="liveCount"></span></div>
+          <aside class="liveRanks" aria-label="${tr("Xếp hạng trong trận")}">
+            <div class="liveTitle">${icon('trophy')} ${tr("Xếp hạng")} ${isVs&&!beatUpOn()?reaction('me'):''} <span class="liveCount"></span></div>
             <div class="liveRows" role="list"></div>
-            <div class="liveMetrics"><span>Hạng <b id="ggrade">SSS</b></span><span>Accuracy <b id="gacc">—</b></span></div>
+            <div class="liveMetrics"><span>${tr("Hạng")} <b id="ggrade">SSS</b></span><span>Accuracy <b id="gacc">—</b></span></div>
           </aside>
         </div>
 
@@ -1895,24 +1908,24 @@
         ` : ''}
 
         <div id="timing">
-          <span>Sớm</span><div class="aim"><i id="gpin"></i></div><span>Muộn</span>
-          <b id="gdelta">${beatUpOn() ? (state.keyMode===6?'Chạm vòng đích':'Chạm vạch vàng') : 'Space ở nhịp 4'}</b>
-          <button id="btn-auto-sync" hidden title="Tự động bù độ trễ loa/tai nghe dựa trên các nhịp bạn vừa bấm"></button>
+          <span>${tr("Sớm")}</span><div class="aim"><i id="gpin"></i></div><span>${tr("Muộn")}</span>
+          <b id="gdelta">${beatUpOn() ? (state.keyMode===6?tr('Chạm vòng đích'):tr('Chạm vạch vàng')) : tr('Space ở nhịp 4')}</b>
+          <button id="btn-auto-sync" hidden title="${tr("Tự động bù độ trễ loa/tai nghe dựa trên các nhịp bạn vừa bấm")}"></button>
         </div>
         <div class="toolbar">
           <span class="hint">
             ${beatUpOn()
-              ? (state.allowHolds?'Giữ đến hết đuôi · ':'')+(state.spaceEvery?'Thanh vàng thay mũi tên · Bấm Space':'Bấm khi chạm vạch')
+              ? (state.allowHolds?`${tr("Giữ đến hết đuôi ·")} `:'')+(state.spaceEvery?tr('Thanh vàng thay mũi tên · Bấm Space'):tr('Bấm khi chạm vạch'))
               : state.keyMode === 8
-                ? '<b>8 Phím:</b> Numpad 1-4, 6-9 hoặc Q W E / A D / Z X C · <b>SPACE</b> đúng nhịp Beat 4'
-                : '<b>4 Phím:</b> Mũi tên ← ↓ ↑ → hoặc W A S D · <b>SPACE</b> đúng nhịp Beat 4'}
+                ? `<b>${tr("8 Phím:")}</b> ${tr("Numpad 1-4, 6-9 hoặc Q W E / A D / Z X C ·")} <b>SPACE</b> ${tr("đúng nhịp Beat 4")}`
+                : `<b>${tr("4 Phím:")}</b> ${tr("Mũi tên ← ↓ ↑ → hoặc W A S D ·")} <b>SPACE</b> ${tr("đúng nhịp Beat 4")}`}
           </span>
           <span class="push"></span>
-          ${beatUpOn()?'':'<button id="gdel" aria-pressed="false" title="Từ cấp 6, đảo 3 mũi tên đỏ để nhận thêm 30%. Finish Move luôn có 1 phím đỏ.">DEL · Tắt</button>'}
-          <button id="btn-beat-guide"  class="${state.beatGuide ? 'on' : ''}" title="${beatUpOn() ? 'Gõ khi mũi tên đến vạch' : 'Gõ nhịp 1-2-3-4'}">${icon('volume-2')} ${beatUpOn() ? 'Gõ theo nốt' : 'Nhịp 1-2-3-4'}: ${state.beatGuide ? 'Bật' : 'Tắt'}</button>
-          <button id="btn-toggle-pad">${state.showTouchPad ? 'Ẩn phím ảo' : 'Hiện phím ảo'}</button>
+          ${beatUpOn()?'':`<button id="gdel" aria-pressed="false" title="${tr("Từ cấp 6, đảo 3 mũi tên đỏ để nhận thêm 30%. Finish Move luôn có 1 phím đỏ.")}">${tr("DEL · Tắt")}</button>`}
+          <button id="btn-beat-guide"  class="${state.beatGuide ? 'on' : ''}" title="${beatUpOn() ? tr('Gõ khi mũi tên đến vạch') : tr('Gõ nhịp 1-2-3-4')}">${icon('volume-2')} ${beatUpOn() ? tr('Gõ theo nốt') : tr('Nhịp 1-2-3-4')}: ${state.beatGuide ? tr('Bật') : tr('Tắt')}</button>
+          <button id="btn-toggle-pad">${state.showTouchPad ? tr('Ẩn phím ảo') : tr('Hiện phím ảo')}</button>
           <button id="btn-stage-cal">${icon('settings')} Loa (${profile.settings.audioOffset}ms)</button>
-          <button class="end" id="btn-stage-finish">${icon('flag')} Kết thúc</button>
+          <button class="end" id="btn-stage-finish">${icon('flag')} ${tr("Kết thúc")}</button>
         </div>
       </div>
     `;
@@ -1924,12 +1937,12 @@
       players:()=>[{id:me,look:dance.look()},...state.matchIds.filter(id=>id!==me&&state.peers.has(id)).map(id=>({id,look:dance.clean(state.peers.get(id)?.look)}))],
       name:id=>bridge.getProfileElement('name',id,{width:'86px',height:'20px',fontSize:'11px',color:'#ffffff'})
     });
-    if(dance.enabled() && !danceHit) toast("Không thể hiện nhân vật. Kiểm tra WebGL trên trình duyệt.");
+    if(dance.enabled() && !danceHit) toast(tr("Không thể hiện nhân vật. Kiểm tra WebGL trên trình duyệt."));
     if(beatUpOn())queueMicrotask(()=>{
       if(state.page==='play'&&state.session&&!state.session.getBars().some(a=>a.space&&a.mine)){
         $id('stage')?.classList.remove('withSpace');
         const hint=main.querySelector('.toolbar .hint');
-        if(hint)hint.textContent=(state.keyMode===6?'Bấm khi vào vòng':'Bấm khi chạm vạch')+(state.allowHolds?' · Giữ đến hết đuôi':'');
+        if(hint)hint.textContent=(state.keyMode===6?tr('Bấm khi vào vòng'):tr('Bấm khi chạm vạch'))+(state.allowHolds?` ${tr("· Giữ đến hết đuôi")}`:'');
       }
     });
     main.querySelectorAll('#stage-touch-pad [data-dir]').forEach((btn) => {
@@ -1954,7 +1967,7 @@
       Storage.saveProfile(profile);
       const calBtn = $id('btn-stage-cal');
       if (calBtn) calBtn.innerHTML = `${icon('settings')} Loa (${nextOff}ms)`;
-      toast(`⚡ Đã tự khớp nhịp loa/tai nghe: ${nextOff > 0 ? '+' : ''}${nextOff} ms!`);
+      toast(`${tr("⚡ Đã tự khớp nhịp loa/tai nghe:")} ${nextOff > 0 ? '+' : ''}${nextOff} ms!`);
     });
 
     $id('gdel')?.addEventListener('click',()=>state.session?.toggleDel());
@@ -1963,8 +1976,8 @@
       if (state.session && state.session.setBeatGuide) state.session.setBeatGuide(state.beatGuide);
       const btn = e.currentTarget;
       btn.classList.toggle('on', state.beatGuide);
-      btn.innerHTML = `${icon('volume-2')} ${beatUpOn() ? 'Gõ theo nốt' : 'Nhịp 1-2-3-4'}: ${state.beatGuide ? 'Bật' : 'Tắt'}`;
-      toast(state.beatGuide ? (beatUpOn() ? 'Bật tiếng gõ theo mũi tên' : 'Bật tiếng gõ theo phách') : 'Tắt tiếng gõ');
+      btn.innerHTML = `${icon('volume-2')} ${beatUpOn() ? tr('Gõ theo nốt') : tr('Nhịp 1-2-3-4')}: ${state.beatGuide ? tr('Bật') : tr('Tắt')}`;
+      toast(state.beatGuide ? (beatUpOn() ? tr('Bật tiếng gõ theo mũi tên') : tr('Bật tiếng gõ theo phách')) : tr('Tắt tiếng gõ'));
     });
     $id('btn-toggle-pad')?.addEventListener('click', () => {
       state.showTouchPad = !state.showTouchPad;
@@ -2038,29 +2051,29 @@
     main.innerHTML = `
       <div class="results scoreSheet">
         <div class="scoreTitle">
-          <div><small>${res.beatUp?'BEAT UP':'AUDITION'} &nbsp; / &nbsp; Sảnh nhảy · ${res.keyMode||4}K · ${res.difficulty}</small>
+          <div><small>${res.beatUp?'BEAT UP':'AUDITION'} ${tr("&nbsp; / &nbsp; Sảnh nhảy ·")} ${res.keyMode||4}K · ${res.difficulty}</small>
           <h2>${escapeHtml(res.songTitle)}</h2></div>
           <div class="runway podium"></div><b id="res-status"></b>
         </div>
         <section class="scoreHero">
           <span class="scoreGrade" style="color:${gradeInfo.color}">${gradeInfo.grade}</span>
-          <div class="scoreTotal"><small>Điểm của bạn · +${res.cash} xu</small><strong>${Math.round(stats.score).toLocaleString('en-US')}</strong></div>
-          <div><small>Chính xác</small><b>${res.unplayed?'—':stats.accuracy.toFixed(1)+'%'}</b></div>
-          <div><small>Combo cao nhất</small><b class="cyan">${stats.maxCombo}</b></div>
-          <div><small>Chuỗi Perfect</small><b class="gold">${Game.perfectLabel(stats.maxPerfect,res.beatUp)}</b></div>
+          <div class="scoreTotal"><small>${tr("Điểm của bạn · +")}${res.cash} ${tr("xu")}</small><strong>${Math.round(stats.score).toLocaleString('en-US')}</strong></div>
+          <div><small>${tr("Chính xác")}</small><b>${res.unplayed?'—':stats.accuracy.toFixed(1)+'%'}</b></div>
+          <div><small>${tr("Combo cao nhất")}</small><b class="cyan">${stats.maxCombo}</b></div>
+          <div><small>${tr("Chuỗi Perfect")}</small><b class="gold">${Game.perfectLabel(stats.maxPerfect,res.beatUp)}</b></div>
         </section>
-        ${res.challenge?`<div class="scoreMeta" style="border-bottom:1px solid #ffffff22;padding-bottom:8px"><span>Mục tiêu · ${res.challenge.label} · ${res.challenge.text}</span><b style="color:${res.challenge.passed?'#72f5ce':'#ffc078'}">${res.challenge.passed?'✓ Hoàn thành':'Chưa đạt'}</b></div>`:''}
-        <div class="scoreCaption"><h3>Bảng xếp hạng</h3><span>${res.beatUp&&scoreMeta.id==='audition'?'Classic':scoreMeta.name}</span></div>
-        <section class="scoreTable" id="res-leaderboard" aria-label="Xếp hạng và kết quả từng người"></section>
+        ${res.challenge?`<div class="scoreMeta" style="border-bottom:1px solid #ffffff22;padding-bottom:8px"><span>${tr("Mục tiêu ·")} ${res.challenge.label} · ${res.challenge.text}</span><b style="color:${res.challenge.passed?'#72f5ce':'#ffc078'}">${res.challenge.passed?tr('✓ Hoàn thành'):tr('Chưa đạt')}</b></div>`:''}
+        <div class="scoreCaption"><h3>${tr("Bảng xếp hạng")}</h3><span>${res.beatUp&&scoreMeta.id==='audition'?'Classic':scoreMeta.name}</span></div>
+        <section class="scoreTable" id="res-leaderboard" aria-label="${tr("Xếp hạng và kết quả từng người")}"></section>
         <div class="scoreMeta">
           <span id="res-gap"></span>
-          <span>${rpDelta!==0 ? `${rankInfo.name} · ${rankInfo.rp.toLocaleString('en-US')} RP &nbsp; <b class="${rpDelta>0?'cyan':'pink'}">${rpDelta>0?'+':''}${rpDelta} RP</b>` : 'Không tính RP'}</span>
+          <span>${rpDelta!==0 ? `${rankInfo.name} · ${rankInfo.rp.toLocaleString('en-US')} RP &nbsp; <b class="${rpDelta>0?'cyan':'pink'}">${rpDelta>0?'+':''}${rpDelta} RP</b>` : tr('Không tính RP')}</span>
         </div>
         ${rpDelta!==0?`<div class="meter"><i style="width:${rankInfo.progressPct.toFixed(1)}%"></i></div>`:''}
         <div class="row actions">
 
-          <button id="res-lobby" class="${isHost?'primary':''}">Về sảnh</button>
-          ${isHost?'':`<button class="primary" id="res-rematch">${icon('rotate-ccw')} Sẵn sàng lại</button>`}
+          <button id="res-lobby" class="${isHost?'primary':''}">${tr("Về sảnh")}</button>
+          ${isHost?'':`<button class="primary" id="res-rematch">${icon('rotate-ccw')} ${tr("Sẵn sàng lại")}</button>`}
         </div>
       </div>
     `;
@@ -2096,7 +2109,7 @@
     lb.replaceChildren();
     const head=document.createElement('div');
     head.className='scoreRow scoreHead';
-    head.innerHTML=['Hạng','Người chơi','Điểm','Max combo',...labels,'Max P',...res.beatUp?[]:['Bỏ lượt']].map(v=>'<span>'+v+'</span>').join('');
+    head.innerHTML=[tr('Hạng'),tr('Người chơi'),tr('Điểm'),'Max combo',...labels,'Max P',...res.beatUp?[]:[tr('Bỏ lượt')]].map(v=>'<span>'+v+'</span>').join('');
     lb.append(head);
     const fmt=v=>Number.isFinite(v)?Math.round(v).toLocaleString('en-US'):'—';
     for(const [i,e] of entries.entries()){
@@ -2111,14 +2124,14 @@
         row.append(el);
         return el;
       };
-      cell('Hạng',d.score==null?'—':'#'+rank);
-      const who=cell('Người chơi','');
+      cell(tr('Hạng'),d.score==null?'—':'#'+rank);
+      const who=cell(tr('Người chơi'),'');
       who.append(createPersonNode(e.id,{small:true,hideRole:true}));
-      cell('Điểm',fmt(d.score));
+      cell(tr('Điểm'),fmt(d.score));
       cell('Max combo',fmt(d.maxCombo));
       labels.forEach((label,k)=>cell(label,fmt(d.counts?.[k])));
       cell('Max P',Game.perfectLabel(d.maxPerfect,res.beatUp));
-      if(!res.beatUp)cell('Bỏ lượt',fmt(d.skipped??(e.mine||e.id==='bot-partner'?0:null)));
+      if(!res.beatUp)cell(tr('Bỏ lượt'),fmt(d.skipped??(e.mine||e.id==='bot-partner'?0:null)));
       lb.append(row);
     }
     lb.classList.toggle('beatTable',res.beatUp);
@@ -2127,12 +2140,12 @@
     const top=entries[0].data.score===res.stats.score;
     const tie=top && entries.length>1 && !delta;
     const status=$id('res-status');
-    status.textContent=pending?'Tạm tính':state.mode===1?'Đồng điệu '+duetSynergy+'%':!vs?'Hoàn thành':tie?'Hòa':top?'Chiến thắng':'Về nhì';
-    if(vs && !top && entries.length>2)status.textContent='Hạng '+(1+entries.filter(e=>e.data.score>res.stats.score).length);
-    if(res.unplayed)status.textContent='Chưa có điểm';
+    status.textContent=pending?tr('Tạm tính'):state.mode===1?`${tr("Đồng điệu")} `+duetSynergy+'%':!vs?tr('Hoàn thành'):tie?tr('Hòa'):top?tr('Chiến thắng'):tr('Về nhì');
+    if(vs && !top && entries.length>2)status.textContent=`${tr("Hạng")} `+(1+entries.filter(e=>e.data.score>res.stats.score).length);
+    if(res.unplayed)status.textContent=tr('Chưa có điểm');
     status.className=vs&&!top?'pink':'gold';
-    $id('res-gap').textContent=pending?'Đang chờ điểm cuối trận':!vs?'Tổng số lần chấm · '+res.stats.counts.reduce((a,b)=>a+b,0):
-      tie?'Đồng hạng nhất':top?'Dẫn trước '+fmt(delta)+' điểm':'Cách hạng nhất '+fmt(entries[0].data.score-res.stats.score)+' điểm';
+    $id('res-gap').textContent=pending?tr('Đang chờ điểm cuối trận'):!vs?`${tr("Tổng số lần chấm ·")} `+res.stats.counts.reduce((a,b)=>a+b,0):
+      tie?tr('Đồng hạng nhất'):top?`${tr("Dẫn trước")} `+fmt(delta)+` ${tr("điểm")}`:`${tr("Cách hạng nhất")} `+fmt(entries[0].data.score-res.stats.score)+` ${tr("điểm")}`;
   }
 
   // ===========================================================================
@@ -2163,27 +2176,27 @@
       veil.innerHTML = `
         <section class="modal">
           <div class="row">
-            <h2>Mã thiết bị & Chuyển hồ sơ</h2>
+            <h2>${tr("Mã thiết bị & Chuyển hồ sơ")}</h2>
             <button class="push" id="mod-close">${icon('x')}</button>
           </div>
-          <p class="hint">Free4Talk không dùng tài khoản riêng. Hồ sơ Rank & kỷ lục lưu cục bộ theo Mã thiết bị trên trình duyệt này.</p>
+          <p class="hint">${tr("Free4Talk không dùng tài khoản riêng. Hồ sơ Rank & kỷ lục lưu cục bộ theo Mã thiết bị trên trình duyệt này.")}</p>
           <div class="row">
             <h2 class="cyan">${escapeHtml(profile.deviceId)}</h2>
-            <button class="push" id="btn-copy-transfer">${icon('copy')} Chép chuỗi chuyển máy</button>
+            <button class="push" id="btn-copy-transfer">${icon('copy')} ${tr("Chép chuỗi chuyển máy")}</button>
           </div>
-          <input type="text" id="input-sync-code" placeholder="Dán mã JAM-XXX-XXX hoặc chuỗi JH1:... từ máy cũ" />
-          <button class="primary" id="btn-do-sync">Khôi phục / Đồng bộ</button>
+          <input type="text" id="input-sync-code" placeholder="${tr("Dán mã JAM-XXX-XXX hoặc chuỗi JH1:... từ máy cũ")}" />
+          <button class="primary" id="btn-do-sync">${tr("Khôi phục / Đồng bộ")}</button>
         </section>`;
 
       $id('mod-close').addEventListener('click', closeModal);
       $id('btn-copy-transfer').addEventListener('click', async () => {
         try {
           await navigator.clipboard.writeText(exportStr);
-          toast('Đã sao chép chuỗi chuyển hồ sơ!');
+          toast(tr('Đã sao chép chuỗi chuyển hồ sơ!'));
         } catch (_) {
           $id('input-sync-code').value = exportStr;
           $id('input-sync-code').select();
-          toast('Hãy copy chuỗi trong ô bên dưới');
+          toast(tr('Hãy copy chuỗi trong ô bên dưới'));
         }
       });
       $id('btn-do-sync').addEventListener('click', () => {
@@ -2202,33 +2215,33 @@
     veil.innerHTML = `
       <section class="modal">
         <div class="row">
-          <h2>Cài đặt & Căn chỉnh nhịp</h2>
+          <h2>${tr("Cài đặt & Căn chỉnh nhịp")}</h2>
           <button class="push" id="mod-close">${icon('x')}</button>
         </div>
-        <div class="row hint">${icon('headphones')} Đeo tai nghe khi căn chỉnh độ trễ Bluetooth</div>
+        <div class="row hint">${icon('headphones')} ${tr("Đeo tai nghe khi căn chỉnh độ trễ Bluetooth")}</div>
 
         <label>
-          <span>Độ trễ âm thanh</span>
+          <span>${tr("Độ trễ âm thanh")}</span>
           <input id="set-offset" type="range" min="-200" max="200" step="5" value="${s.audioOffset}" />
           <b id="val-offset">${s.audioOffset} ms</b>
         </label>
-        <label><span>Âm phím</span><select id="keySound"><option value="snap">Tạch · Arcade</option><option value="soft" ${s.keySound==='soft'?'selected':''}>Gõ nhẹ</option></select><button id="listenKey">Thử</button></label>
-        <small>Âm chấm điểm · Audition</small>
-        <div class="judgePreview" aria-label="Nghe thử Audition">
+        <label><span>${tr("Âm phím")}</span><select id="keySound"><option value="snap">${tr("Tạch · Arcade")}</option><option value="soft" ${s.keySound==='soft'?'selected':''}>${tr("Gõ nhẹ")}</option></select><button id="listenKey">${tr("Thử")}</button></label>
+        <small>${tr("Âm chấm điểm · Audition")}</small>
+        <div class="judgePreview" aria-label="${tr("Nghe thử Audition")}">
           <button data-sfx="MISS">Miss</button><button data-sfx="BAD">Bad</button>
           <button data-sfx="COOL">Cool</button><button data-sfx="GREAT">Great</button>
           <button data-sfx="PERFECT">Perfect</button><button data-sfx="DOUBLE">Perfect ×1</button>
           <button data-sfx="CHAIN">Perfect ×4</button><button data-sfx="PK">PK</button>
         </div>
-        <button id="listenSpace">Nghe thử Space · Trống và chũm chọe</button>
+        <button id="listenSpace">${tr("Nghe thử Space · Trống và chũm chọe")}</button>
         <label>
-          <span>Tiếng phím Beat Up</span><input id="keyVol" type="range" min="0" max="100" value="${s.keysVolume??0}"/>
-          <b id="keyVolVal">${s.keysVolume?s.keysVolume+'%':'Tắt'}</b>
+          <span>${tr("Tiếng phím Beat Up")}</span><input id="keyVol" type="range" min="0" max="100" value="${s.keysVolume??0}"/>
+          <b id="keyVolVal">${s.keysVolume?s.keysVolume+'%':tr('Tắt')}</b>
         </label>
-        <button id="btn-calibrate">Tap theo tiếng bíp để tự đo độ trễ (0/4)</button>
+        <button id="btn-calibrate">${tr("Tap theo tiếng bíp để tự đo độ trễ (0/4)")}</button>
 
         <label>
-          <span>Nhạc nền / MP3</span>
+          <span>${tr("Nhạc nền / MP3")}</span>
           <input id="set-vback" type="range" min="0" max="100" value="${s.volBacking}" />
           <b id="val-vback">${s.volBacking}%</b>
         </label>
@@ -2238,17 +2251,17 @@
           <b id="val-vmine">${s.volMine}%</b>
         </label>
         <label>
-          <span>Âm thanh đồng đội</span>
+          <span>${tr("Âm thanh đồng đội")}</span>
           <input id="set-vpart" type="range" min="0" max="100" value="${s.volPartner}" />
           <b id="val-vpart">${s.volPartner}%</b>
         </label>
 
         <div class="bpm-note">
-          <b>Phím tắt 4K:</b> Mũi tên <code>← ↓ ↑ →</code> hoặc <code>W A S D</code> + <code>SPACE</code><br/>
-          <b>Beat Up 6K</b> · <code>Z A Q / E D C</code> hoặc <code>1 4 7 / 9 6 3</code> + SPACE<br/>
-          <b>Audition 8K:</b> Numpad <code>1 2 3 4 6 7 8 9</code> hoặc <code>Q W E / A D / Z X C</code> + <code>SPACE</code>
+          <b>${tr("Phím tắt 4K:")}</b> ${tr("Mũi tên")} <code>← ↓ ↑ →</code> ${tr("hoặc")} <code>W A S D</code> + <code>SPACE</code><br/>
+          <b>Beat Up 6K</b> · <code>Z A Q / E D C</code> ${tr("hoặc")} <code>1 4 7 / 9 6 3</code> + SPACE<br/>
+          <b>Audition 8K:</b> Numpad <code>1 2 3 4 6 7 8 9</code> ${tr("hoặc")} <code>Q W E / A D / Z X C</code> + <code>SPACE</code>
         </div>
-        <button class="primary" id="mod-done">Lưu & Đóng</button>
+        <button class="primary" id="mod-done">${tr("Lưu & Đóng")}</button>
       </section>`;
 
     $id('mod-close').addEventListener('click', closeModal);
@@ -2259,12 +2272,12 @@
       const chain = name==='CHAIN'?5:name==='DOUBLE'?2:1;
       audio.playJudgeSfx(chain>1?'PERFECT':name,chain);
     });
-    $id('listenSpace').onclick=()=>{audio.ensureContext();if(!s.keysVolume)return toast('Tăng âm lượng Tiếng phím để nghe thử');audio.playSpaceHit()};
-    $id('listenKey').onclick=()=>{audio.ensureContext();if(!s.keysVolume)return toast('Tăng âm lượng Tiếng phím để nghe thử');audio.playArrowTick()};
+    $id('listenSpace').onclick=()=>{audio.ensureContext();if(!s.keysVolume)return toast(tr('Tăng âm lượng Tiếng phím để nghe thử'));audio.playSpaceHit()};
+    $id('listenKey').onclick=()=>{audio.ensureContext();if(!s.keysVolume)return toast(tr('Tăng âm lượng Tiếng phím để nghe thử'));audio.playArrowTick()};
     $id('keySound').onchange=e=>{s.keySound=e.target.value;audio.setKeySound(s.keySound);Storage.saveProfile(profile);$id('listenKey').click()};
     $id('keyVol').oninput=e=>{
       s.keysVolume=+e.target.value;audio.setKeyVolume(s.keysVolume);
-      $id('keyVolVal').textContent=s.keysVolume?s.keysVolume+'%':'Tắt';
+      $id('keyVolVal').textContent=s.keysVolume?s.keysVolume+'%':tr('Tắt');
       Storage.saveProfile(profile);
     };
     $id('keyVol').onchange=()=>{audio.ensureContext();audio.playArrowTick()};
@@ -2303,7 +2316,7 @@
         audio.scheduleClickAt(baseNow, true);
         btn.style.background = '#067984';
         setTimeout(() => { if (btn) btn.style.background = ''; }, 140);
-        btn.textContent = 'Bấm đúng lúc nghe tiếng bíp · 0/4';
+        btn.textContent = tr('Bấm đúng lúc nghe tiếng bíp · 0/4');
         let beatStep = 0;
         state.calTimer = setInterval(() => {
           beatStep++;
@@ -2321,7 +2334,7 @@
       let diffSec = outNow - state.calBeatAt;
       diffSec -= Math.round(diffSec / 0.6) * 0.6;
       state.calTaps.push(diffSec * 1000);
-      btn.textContent = `Bấm đúng lúc nghe tiếng bíp · ${state.calTaps.length}/4`;
+      btn.textContent = `${tr("Bấm đúng lúc nghe tiếng bíp ·")} ${state.calTaps.length}/4`;
       if (state.calTaps.length >= 4) {
         const avg = Math.round(state.calTaps.reduce((a, b) => a + b, 0) / state.calTaps.length / 5) * 5;
         s.audioOffset = Math.max(-200, Math.min(200, avg));
@@ -2331,7 +2344,7 @@
         state.session?.setOffset(s.audioOffset);
         const calBtn = $id('btn-stage-cal');
         if (calBtn) calBtn.innerHTML = `${icon('settings')} Loa (${s.audioOffset}ms)`;
-        toast(`Đã căn chỉnh độ trễ âm thanh: ${s.audioOffset} ms`);
+        toast(`${tr("Đã căn chỉnh độ trễ âm thanh:")} ${s.audioOffset} ms`);
       }
     });
   }
@@ -2399,7 +2412,7 @@
       setTimeout(() => {
         if (bridge.getEffectiveHostId() === host &&
             !bridge.getState().participantList.some(p=>p.id===previous)) {
-          toast(bridge.isEffectiveHost() ? 'Bạn đã trở thành chủ phòng' : 'Phòng đã có chủ mới');
+          toast(bridge.isEffectiveHost() ? tr('Bạn đã trở thành chủ phòng') : tr('Phòng đã có chủ mới'));
         }
       }, 1200);
     }
@@ -2521,7 +2534,7 @@
             }
             syncedRoomBeatmap = parsed;
             applySyncedBeatmapToSong(parsed);
-            toast(`✓ Đã đồng bộ Beatmap "${parsed.title || ''}" từ chủ phòng`);
+            toast(`${tr("✓ Đã đồng bộ Beatmap \"")}${parsed.title || ''}${tr("\" từ chủ phòng")}`);
             if (state.page === 'lobby') renderCurrentView();
           } catch (_) {}
         }
@@ -2535,7 +2548,7 @@
         state.customSyncProgress = res.progress;
         if (res.done && res.song) {
           state.customSong = res.song;
-          toast(`Đã nhận bài MIDI "${res.song.title}" từ chủ phòng`);
+          toast(`${tr("Đã nhận bài MIDI \"")}${res.song.title}${tr("\" từ chủ phòng")}`);
           if (state.page === 'lobby') renderCurrentView();
         } else if (state.page === 'lobby') {
           updateLobbySyncBar();

@@ -10,6 +10,7 @@
  * - Full Perfect ×N expanding rings & starburst particle effects + `.jamhero.json` / `.lrc` editor.
  */
 (function (root) {
+  const tr = globalThis.JamHeroI18n?.text || (s => s);
   const J = (root.JamHero = root.JamHero || {});
 
   const stamp = (t) => {
@@ -104,22 +105,22 @@
 
     d.innerHTML =
       '<form method="dialog"><button style="float:right">✕</button></form>' +
-      '<b style="font-size:20px">Beat Up · Beatmap Thủ Công (.jamhero.json) & Lời Hát (.lrc)</b>' +
+      `<b style="font-size:20px">${tr("Beat Up · Beatmap Thủ Công (.jamhero.json) & Lời Hát (.lrc)")}</b>` +
       (masterSum
         ? `<p style="color:#ffd166;background:#261d0a;border:1px solid #b5852a88;padding:8px 10px;border-radius:8px">` +
-          `★ <b>Master Beatmap 4 cấp độ đang bật:</b> Easy ${masterSum.byDiff.Easy.total} · Normal ${masterSum.byDiff.Normal.total} (${masterSum.byDiff.Normal.vocal} chữ hát) · Hard ${masterSum.byDiff.Hard.total} · Expert ${masterSum.byDiff.Expert.total} mũi tên.</p>`
-        : '<p>Bạn có thể nạp tệp <b>.jamhero.json</b> (beatmap đa cấp độ Vocal + BGM), tệp <b>.lrc</b> Karaoke, hoặc gõ phím Space theo lời hát.</p>') +
+          `★ <b>${tr("Master Beatmap 4 cấp độ đang bật:")}</b> Easy ${masterSum.byDiff.Easy.total} · Normal ${masterSum.byDiff.Normal.total} (${masterSum.byDiff.Normal.vocal} ${tr("chữ hát) · Hard")} ${masterSum.byDiff.Hard.total} · Expert ${masterSum.byDiff.Expert.total} ${tr("mũi tên.")}</p>`
+        : `<p>${tr("Bạn có thể nạp tệp")} <b>.jamhero.json</b> ${tr("(beatmap đa cấp độ Vocal + BGM), tệp")} <b>.lrc</b> ${tr("Karaoke, hoặc gõ phím Space theo lời hát.")}</p>`) +
       '<input type="file" accept=".jamhero.json,.json,.lrc,.txt">' +
       '<textarea spellcheck="false" placeholder="[00:29.86]<00:29.864>Đôi <00:30.153>mắt <00:30.442>xanh <00:31.030>ngọc"></textarea>' +
       '<section></section>' +
-      '<label>Dịch lời và nốt (ms) <input type="number" step="10" min="-5000" max="5000" value="0"></label>' +
+      `<label>${tr("Dịch lời và nốt (ms)")} <input type="number" step="10" min="-5000" max="5000" value="0"></label>` +
       '<p class="cyan"></p>' +
       '<div class="row">' +
-      '<button id="clearChart">' + (song?.masterBeatmap ? 'Dùng Master Beatmap gốc' : 'Dùng Beatmap tự động') + '</button>' +
-      '<button id="sample">' + (activeMaster ? 'Xem lời Master (.lrc)' : 'Lời mẫu') + '</button>' +
-      '<button id="exportLrc">Xuất .lrc</button>' +
-      (activeMaster ? '<button id="exportJson">Xuất .jamhero.json</button>' : '') +
-      '<button class="primary push" id="applyChart">Áp dụng</button>' +
+      '<button id="clearChart">' + (song?.masterBeatmap ? tr('Dùng Master Beatmap gốc') : tr('Dùng Beatmap tự động')) + '</button>' +
+      '<button id="sample">' + (activeMaster ? tr('Xem lời Master (.lrc)') : tr('Lời mẫu')) + '</button>' +
+      `<button id="exportLrc">${tr("Xuất .lrc")}</button>` +
+      (activeMaster ? `<button id="exportJson">${tr("Xuất .jamhero.json")}</button>` : '') +
+      `<button class="primary push" id="applyChart">${tr("Áp dụng")}</button>` +
       '</div>';
     document.body.append(d);
     const q = (s) => d.querySelector(s);
@@ -136,24 +137,24 @@
     function read() {
       if (importedMaster && !area.value.trim()) {
         const s = J.Beatmaps.summarizeMasterBeatmap(importedMaster, 'Normal');
-        status.textContent = `★ Beatmap đa cấp độ "${importedMaster.title || song.title}": Easy ${s.byDiff.Easy.total} · Normal ${s.byDiff.Normal.total} · Hard ${s.byDiff.Hard.total} · Expert ${s.byDiff.Expert.total} nốt`;
+        status.textContent = `${tr("★ Beatmap đa cấp độ \"")}${importedMaster.title || song.title}": Easy ${s.byDiff.Easy.total} · Normal ${s.byDiff.Normal.total} · Hard ${s.byDiff.Hard.total} · Expert ${s.byDiff.Expert.total} ${tr("nốt")}`;
         return [];
       }
       const cues = parse(area.value, Number(delay.value) / 1000).filter((c) => c[0] < song.duration * 1000);
       status.textContent = cues.length
         ? cues.length +
-          ' mốc tùy chỉnh · ' +
-          (!cues[0][1] ? 'Beatmap · không lời' : cues.some((c) => /\s/.test(c[1])) ? 'Theo câu/cụm' : 'Từng tiếng')
+          ` ${tr("mốc tùy chỉnh ·")} ` +
+          (!cues[0][1] ? tr('Beatmap · không lời') : cues.some((c) => /\s/.test(c[1])) ? tr('Theo câu/cụm') : tr('Từng tiếng'))
         : song?.masterBeatmap
-          ? '★ Đang dùng Master Beatmap 4 cấp độ (Vocal + BGM)'
-          : 'Đang dùng Beatmap tự động khớp nhạc';
+          ? tr('★ Đang dùng Master Beatmap 4 cấp độ (Vocal + BGM)')
+          : tr('Đang dùng Beatmap tự động khớp nhạc');
       return cues;
     }
 
     q('[type=file]').onchange = async (e) => {
       const f = e.target.files[0];
       if (!f || f.size >= 1500000) {
-        status.textContent = 'Chọn tệp dưới 1.5 MB';
+        status.textContent = tr('Chọn tệp dưới 1.5 MB');
         return;
       }
       const txt = await f.text();
@@ -193,15 +194,15 @@
 
     if (song.objectUrl) {
       q('section').innerHTML =
-        '<small>Hoặc dán lời thô, bấm Tạo mốc và gõ Space theo từng chữ hát:</small>' +
+        `<small>${tr("Hoặc dán lời thô, bấm Tạo mốc và gõ Space theo từng chữ hát:")}</small>` +
         '<audio controls></audio>' +
-        '<div class="row"><button id="record">Tạo mốc</button><button id="tapWord" disabled>Gõ theo lời</button><button id="undoWord">Lùi 1</button></div>';
+        `<div class="row"><button id="record">${tr("Tạo mốc")}</button><button id="tapWord" disabled>${tr("Gõ theo lời")}</button><button id="undoWord">${tr("Lùi 1")}</button></div>`;
       player = q('audio');
       player.src = song.objectUrl;
       const tap = q('#tapWord');
       const sync = () => {
         tap.disabled = taps.length >= words.length;
-        tap.textContent = tap.disabled ? 'Đã gõ xong' : 'Gõ · ' + words[taps.length].w;
+        tap.textContent = tap.disabled ? tr('Đã gõ xong') : `${tr("Gõ ·")} ` + words[taps.length].w;
         let prev = -1;
         area.value = taps
           .map((t, i) => {
@@ -230,7 +231,7 @@
                 .map((w) => ({ w, row }))
             );
           if (!words.length) {
-            status.textContent = 'Dán lời trước khi tạo mốc';
+            status.textContent = tr('Dán lời trước khi tạo mốc');
             return;
           }
           taps = [];
@@ -238,9 +239,9 @@
           player.currentTime = 0;
         }
         tap.disabled = false;
-        tap.textContent = 'Gõ · ' + words[taps.length].w;
+        tap.textContent = `${tr("Gõ ·")} ` + words[taps.length].w;
         tap.focus();
-        player.play().catch(() => (status.textContent = 'Bấm Play để nghe bài'));
+        player.play().catch(() => (status.textContent = tr('Bấm Play để nghe bài')));
       };
       tap.onclick = () => {
         if (!player.paused && player.currentTime - (taps.at(-1) ?? -1) > 0.08) {
@@ -314,11 +315,11 @@
         return;
       }
       if (cues.length > 4000) {
-        status.textContent = 'Tối đa 4.000 mốc';
+        status.textContent = tr('Tối đa 4.000 mốc');
         return;
       }
       if (words.length > taps.length) {
-        status.textContent = 'Còn tiếng chưa gõ · tiếp tục tạo mốc';
+        status.textContent = tr('Còn tiếng chưa gõ · tiếp tục tạo mốc');
         return;
       }
       save({ text: area.value, delay: Number(delay.value), cues });
@@ -770,12 +771,12 @@
         const j = J.Game.classifyTimingDelta(Math.min(hitWindow, dist)) || 'BAD';
         if(best.hold){
           best.grade=j;best.holding=true;held.set(dir,best);beams[best.lane]=performance.now();
-          spawnBurst(best.lane,tone(best),false);flash='GIỮ';color=tone(best);press=performance.now();
+          spawnBurst(best.lane,tone(best),false);flash=tr('GIỮ');color=tone(best);press=performance.now();
         }else resolve(best, j);
         return;
       }
       if (duet && partnerNear && wrongColor) {
-        flash = 'ẤN NHẦM MÀU!';
+        flash = tr('ẤN NHẦM MÀU!');
         color = '#ff657b';
         press = performance.now();
         wrongColor();
@@ -1120,7 +1121,7 @@
               .join(' ')
           : '';
         text(
-          upcomingLine ? `Sắp hát · "${upcomingLine}…"` : 'Nhạc dạo · Bấm theo mũi tên vàng!',
+          upcomingLine ? `${tr("Sắp hát · \"")}${upcomingLine}…"` : tr('Nhạc dạo · Bấm theo mũi tên vàng!'),
           mid,
           h * 0.19,
           h * 0.038,
@@ -1147,9 +1148,9 @@
         );
         text(
           upcomingLine
-            ? `Sắp hát · "${upcomingLine}…"`
+            ? `${tr("Sắp hát · \"")}${upcomingLine}…"`
             : duet
-              ? 'Duet 2 màu · Chỉ bấm mũi tên màu đậm của bạn'
+              ? tr('Duet 2 màu · Chỉ bấm mũi tên màu đậm của bạn')
               : n===6?'Z   A   Q      /      E   D   C':'←    ↓    ↑    →',
           mid,
           h * 0.19,

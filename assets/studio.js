@@ -1,4 +1,5 @@
 (function(J){
+  const tr = globalThis.JamHeroI18n?.text || (s => s);
   const drafts=new WeakMap();
   const levels=['Easy','Normal','Hard','Expert'];
   const ms=t=>Math.round(t*1000);
@@ -72,14 +73,14 @@
   }
   function open({song,old,backing,audio,save,offset}){
     const d=document.createElement('dialog');d.className='studio';
-    d.innerHTML='<div class="recHead"><div><small>JAMHERO  /  BEAT UP</small><h2>Ghi nhịp lời hát</h2></div><button id="recClose" aria-label="Đóng">✕</button></div>'+
+    d.innerHTML=`<div class="recHead"><div><small>JAMHERO  /  BEAT UP</small><h2>${tr("Ghi nhịp lời hát")}</h2></div><button id="recClose" aria-label="${tr("Đóng")}">✕</button></div>`+
       '<div class="recHead"><b id="recTitle"></b><output id="recClock"></output></div>'+
-      '<canvas height="120" id="recWave" aria-label="Dòng thời gian"></canvas><input id="recSeek" aria-label="Vị trí phát" type="range" step=".001" min="0" value="0">'+
-      '<div class="recActions"><button id="recPlay">▶ Phát</button><select id="recRate" aria-label="Tốc độ"><option value="1">1×</option><option value=".75">0.75×</option><option value=".5">0.5×</option></select><button id="recBack">↶ 3 giây</button><button id="recUndo">Hoàn tác</button><button id="recClear">Xóa mốc</button></div>'+
-      '<div class="recPads"><button id="recPad">Gõ theo lời · Giữ khi ngân</button><button id="recAccent">Space<br>Shift</button></div><div class="recHint">Gõ từng tiếng bằng Space hoặc phím chữ. Giữ từ 0,32 giây để tạo nốt dài. Gõ Shift thay cho tiếng muốn chơi bằng Space. Nếu có mốc Shift, game chỉ dùng các mốc đó.</div>'+
-      '<textarea id="recWords" rows="2" placeholder="Dán lời nếu muốn hiện chữ. Không cần nhập hướng hay thời gian."></textarea>'+
-      '<div class="recHead"><label><input type="checkbox" id="recBG" checked> Tự thêm nốt nền</label><label title="Căn đầu nốt theo BPM và offset, giữ bản gõ gốc"><input type="checkbox" id="recSnap"> Căn 1/16</label><label>Dịch mốc <input id="recShift" type="number" min="-1500" max="1500" step="5"> ms</label></div>'+
-      '<div id="recLevels"></div><div id="recMsg" aria-live="polite"></div><div class="recActions"><button id="recLoad">Mở tệp</button><input id="recFile" hidden type="file" accept=".json"><button id="recExport">Lưu JSON</button><button class="primary push" id="recApply">Dùng beatmap</button></div>';
+      `<canvas height="120" id="recWave" aria-label="${tr("Dòng thời gian")}"></canvas><input id="recSeek" aria-label="${tr("Vị trí phát")}" type="range" step=".001" min="0" value="0">`+
+      `<div class="recActions"><button id="recPlay">${tr("▶ Phát")}</button><select id="recRate" aria-label="${tr("Tốc độ")}"><option value="1">1×</option><option value=".75">0.75×</option><option value=".5">0.5×</option></select><button id="recBack">${tr("↶ 3 giây")}</button><button id="recUndo">${tr("Hoàn tác")}</button><button id="recClear">${tr("Xóa mốc")}</button></div>`+
+      `<div class="recPads"><button id="recPad">${tr("Gõ theo lời · Giữ khi ngân")}</button><button id="recAccent">Space<br>Shift</button></div><div class="recHint">${tr("Gõ từng tiếng bằng Space hoặc phím chữ. Giữ từ 0,32 giây để tạo nốt dài. Gõ Shift thay cho tiếng muốn chơi bằng Space. Nếu có mốc Shift, game chỉ dùng các mốc đó.")}</div>`+
+      `<textarea id="recWords" rows="2" placeholder="${tr("Dán lời nếu muốn hiện chữ. Không cần nhập hướng hay thời gian.")}"></textarea>`+
+      `<div class="recHead"><label><input type="checkbox" id="recBG" checked> ${tr("Tự thêm nốt nền")}</label><label title="${tr("Căn đầu nốt theo BPM và offset, giữ bản gõ gốc")}"><input type="checkbox" id="recSnap"> ${tr("Căn 1/16")}</label><label>${tr("Dịch mốc")} <input id="recShift" type="number" min="-1500" max="1500" step="5"> ms</label></div>`+
+      `<div id="recLevels"></div><div id="recMsg" aria-live="polite"></div><div class="recActions"><button id="recLoad">${tr("Mở tệp")}</button><input id="recFile" hidden type="file" accept=".json"><button id="recExport">${tr("Lưu JSON")}</button><button class="primary push" id="recApply">${tr("Dùng beatmap")}</button></div>`;
     document.body.append(d);
     const q=id=>d.querySelector('#rec'+id),pad=q('Pad'),wave=q('Wave'),seek=q('Seek'),rate=q('Rate'),words=q('Words'),shift=q('Shift');
     const music=background(song,backing), src=song.objectUrl?new Audio(song.objectUrl):null;
@@ -115,7 +116,7 @@
       chart=build(song,raw,words.value,music,Math.round(+shift.value||0),q('BG').checked,q('Snap').checked);
       const v=chart.notes.filter(n=>['voice','voiceSpace'].includes(n[6])),tokens=words.value.trim().split(/\s+/).filter(Boolean);
       q('Levels').innerHTML=levels.map(l=>'<span>'+l+' <b>'+J.Beatmaps.compileForDifficulty(chart,l).length+'</b></span>').join('');
-      q('Msg').textContent=v.length+' tiếng · '+v.filter(n=>n[6]==='voiceSpace').length+' Space chỉ định · '+v.filter(n=>n[7]).length+' nốt giữ · '+(chart.notes.length-v.length)+' nốt nền'+(tokens.length?' · '+tokens.length+' chữ':'');
+      q('Msg').textContent=v.length+` ${tr("tiếng ·")} `+v.filter(n=>n[6]==='voiceSpace').length+` ${tr("Space chỉ định ·")} `+v.filter(n=>n[7]).length+` ${tr("nốt giữ ·")} `+(chart.notes.length-v.length)+` ${tr("nốt nền")}`+(tokens.length?' · '+tokens.length+` ${tr("chữ")}`:'');
       q('Apply').disabled=q('Export').disabled=!v.length;q('Undo').disabled=!undo.length;
       q('Clear').disabled=!raw.length;
     }
@@ -128,22 +129,22 @@
     }
     function down(key){
       if(active?.key===key)return;
-      if(!playing){q('Msg').textContent='Bấm Phát để bắt đầu ghi.';return}
+      if(!playing){q('Msg').textContent=tr('Bấm Phát để bắt đầu ghi.');return}
       up();active={key,t:ms(now()),accent:key.startsWith('Shift')};
       if(active.accent){audio.playSpaceHit();q('Accent').classList.add('lit')}
       else{audio.playArrowTick(true);pad.classList.add('lit')}
     }
     function pause(){
-      up();session++;base=now();playing=false;src?.pause();q('Play').textContent='▶ Phát';
+      up();session++;base=now();playing=false;src?.pause();q('Play').textContent=tr('▶ Phát');
     }
     async function play(){
       if(playing){pause();return}
       if(now()>=song.duration-.02)jump(0);
       audio.ensureContext();const id=++session;
-      if(src){src.playbackRate=speed;try{await src.play()}catch{q('Msg').textContent='Không phát được tệp âm thanh';return}}
+      if(src){src.playbackRate=speed;try{await src.play()}catch{q('Msg').textContent=tr('Không phát được tệp âm thanh');return}}
       else{audio.ensureContext();anchor=audio.getCurrentTime();next=clips.findIndex(a=>a.t>=base-.01);if(next<0)next=clips.length}
       if(id!==session||!d.open){src?.pause();return}
-      playing=true;q('Play').textContent='Ⅱ Dừng';
+      playing=true;q('Play').textContent=tr('Ⅱ Dừng');
     }
     function jump(t){
       const resume=playing;pause();base=Math.max(0,Math.min(song.duration,t));if(src)src.currentTime=base;
@@ -171,7 +172,7 @@
       }
       if(active){ctx.fillStyle='#ff2e93';ctx.fillRect(x(active.t/1000),41,Math.max(6,x(t)-x(active.t/1000)),38)}
       ctx.fillStyle='#ffd166';ctx.fillRect(x(t),0,4,120);
-      pad.textContent=active?'Đang giữ · '+Math.max(0,t-active.t/1000).toFixed(2)+' s':(words.value.trim().split(/\s+/)[raw.length]||'Gõ theo lời · Giữ khi ngân');
+      pad.textContent=active?`${tr("Đang giữ ·")} `+Math.max(0,t-active.t/1000).toFixed(2)+' s':(words.value.trim().split(/\s+/)[raw.length]||tr('Gõ theo lời · Giữ khi ngân'));
       raf=requestAnimationFrame(paint);
     }
     d.addEventListener('keydown',e=>{
@@ -203,7 +204,7 @@
       if(saved&&Array.isArray(saved.raw)&&saved.raw.length<20000&&saved.raw.every(a=>Array.isArray(a)&&(a.length===2||a.length===3)&&a.every(Number.isFinite))){
         raw=saved.raw.slice().sort(byTime);words.value=String(saved.words||'');shift.value=Number(saved.shift)||0;q('BG').checked=saved.bg!==false;q('Snap').checked=!!saved.snap;
         jump(Number(saved.time)||0);
-      }else if(!hydrate(J.Beatmaps.parseJamHeroJson(contents))){q('Msg').textContent='Chọn JSON đã lưu từ Ghi nhịp';return}
+      }else if(!hydrate(J.Beatmaps.parseJamHeroJson(contents))){q('Msg').textContent=tr('Chọn JSON đã lưu từ Ghi nhịp');return}
       undo=[];refresh();
     };
     q('Export').onclick=()=>{

@@ -1,5 +1,6 @@
 (function (J, T) {
   'use strict';
+  const tr = globalThis.JamHeroI18n?.text || (s => s);
   const pi = Math.PI, sin = Math.sin, cos = Math.cos;
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
   const lerp = (a, b, t) => a + (b - a) * t;
@@ -2171,7 +2172,7 @@
     try {
       if (!renderer) renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
     } catch {
-      if (shop) host.textContent = 'Cần bật WebGL để xem nhân vật';
+      if (shop) host.textContent = tr('Cần bật WebGL để xem nhân vật');
       return;
     }
     const canvas = renderer.domElement;
@@ -2395,24 +2396,24 @@
     dialog.dataset.gender = String(gender);
     dialog.innerHTML = `
       <div class="fashionTitle">
-        <div class="shopGenderTabs" role="tablist" aria-label="Chọn khu vực Shop">
-          <button type="button" class="genderTab fem" data-g="0">Shop nữ</button>
-          <button type="button" class="genderTab male" data-g="1">Shop nam</button>
+        <div class="shopGenderTabs" role="tablist" aria-label="${tr("Chọn khu vực Shop")}">
+          <button type="button" class="genderTab fem" data-g="0">${tr("Shop nữ")}</button>
+          <button type="button" class="genderTab male" data-g="1">${tr("Shop nam")}</button>
         </div>
         <strong></strong>
-        <button type="button" class="closeShop" aria-label="Đóng">✕</button>
+        <button type="button" class="closeShop" aria-label="${tr("Đóng")}">✕</button>
       </div>
       <div class="fashionBody">
         <div class="mirror">
           <div class="runway"></div>
-          <button type="button" class="tryDance">Ⅱ Tạm dừng</button>
-          <button type="button" class="zoomDance">Toàn thân</button>
+          <button type="button" class="tryDance">${tr("Ⅱ Tạm dừng")}</button>
+          <button type="button" class="zoomDance">${tr("Toàn thân")}</button>
           <div class="dancePreviewBar">
-            <button type="button" class="prevMove" title="Bước nhảy trước">◀</button>
-            <select class="movePick" aria-label="Chọn bước nhảy thử"></select>
-            <button type="button" class="nextMove" title="Bước nhảy tiếp">▶</button>
+            <button type="button" class="prevMove" title="${tr("Bước nhảy trước")}">◀</button>
+            <select class="movePick" aria-label="${tr("Chọn bước nhảy thử")}"></select>
+            <button type="button" class="nextMove" title="${tr("Bước nhảy tiếp")}">▶</button>
           </div>
-          <small class="dragHint">↔ Kéo chuột / chạm xoay 360°</small>
+          <small class="dragHint">${tr("↔ Kéo chuột / chạm xoay 360°")}</small>
         </div>
         <section>
           <div class="shopSubHdr">
@@ -2423,8 +2424,8 @@
           <div class="pieces"></div>
           <div class="looks"></div>
           <div class="buy">
-            <button type="button" class="resetBtn">Hoàn tác</button>
-            <button type="button" class="randomBtn" title="Phối thử ngẫu nhiên">Phối thử</button>
+            <button type="button" class="resetBtn">${tr("Hoàn tác")}</button>
+            <button type="button" class="randomBtn" title="${tr("Phối thử ngẫu nhiên")}">${tr("Phối thử")}</button>
             <button type="button" class="primary"></button>
           </div>
           <small role="status"></small>
@@ -2438,7 +2439,7 @@
     DANCE_MOVES.forEach((label, idx) => {
       const opt = document.createElement('option');
       opt.value = String(idx);
-      opt.textContent = label;
+      opt.textContent = tr(label);
       moveSel.append(opt);
     });
 
@@ -2446,7 +2447,7 @@
       moveSel.value = String(moveId);
       if (!demo) {
         demo = true;
-        q('.tryDance').textContent = 'Ⅱ Tạm dừng';
+        q('.tryDance').textContent = tr('Ⅱ Tạm dừng');
       }
     };
     moveSel.onchange = () => { moveId = Number(moveSel.value) || 0; syncMoveUi(); };
@@ -2455,11 +2456,11 @@
 
     q('.zoomDance').onclick = () => {
       focus = (focus + 1) % 3;
-      q('.zoomDance').textContent = ['Toàn thân', 'Cận mặt', 'Nửa người'][focus];
+      q('.zoomDance').textContent = [tr('Toàn thân'), tr('Cận mặt'), tr('Nửa người')][focus];
     };
     q('.tryDance').onclick = () => {
       demo = !demo;
-      q('.tryDance').textContent = demo ? 'Ⅱ Tạm dừng' : '▷ Thử nhảy';
+      q('.tryDance').textContent = demo ? tr('Ⅱ Tạm dừng') : tr('▷ Thử nhảy');
     };
 
     dialog.querySelectorAll('.genderTab').forEach((btn) => {
@@ -2470,7 +2471,7 @@
         dialog.dataset.gender = String(gender);
         look = clean(bag.looks[gender]);
         ownedOnly = false;
-        paint(`Đang xem ${CATALOG[gender].label} riêng biệt.`);
+        paint(`${tr("Đang xem")} ${tr(CATALOG[gender].label)} ${tr("riêng biệt.")}`);
       };
     });
 
@@ -2505,40 +2506,40 @@
       const isActiveGender = bag.look[0] === gender;
 
       dialog.querySelectorAll('.genderTab').forEach((b) => b.classList.toggle('active', Number(b.dataset.g) === gender));
-      q('strong').textContent = '◆ ' + bag.coins + ' xu';
-      q('.shopBadge').textContent = `Trang phục ${cat.short.toLowerCase()}`;
+      q('strong').textContent = '◆ ' + bag.coins + ` ${tr("xu")}`;
+      q('.shopBadge').textContent = `${tr("Trang phục")} ${tr(cat.short).toLowerCase()}`;
       q('.activeCharNote').textContent = isActiveGender
-        ? `✓ Đang ra sân với nhân vật ${cat.short}`
-        : `Đang ra sân: ${CATALOG[bag.look[0]].short} · Bấm Mặc để đổi sang ${cat.short}`;
-      q('[role=status]').textContent = note || 'Nhận 6 xu sau mỗi 3 lượt đạt từ Bad trở lên (tối đa 180 xu/trận).';
+        ? `${tr("✓ Đang ra sân với nhân vật")} ${tr(cat.short)}`
+        : `${tr("Đang ra sân:")} ${tr(CATALOG[bag.look[0]].short)} ${tr("· Bấm Mặc để đổi sang")} ${tr(cat.short)}`;
+      q('[role=status]').textContent = note || tr('Nhận 6 xu sau mỗi 3 lượt đạt từ Bad trở lên (tối đa 180 xu/trận).');
 
       for (const s of ['nav', '.pieces', '.looks']) q(s).replaceChildren();
 
-      cat.tabs.forEach((label, tIdx) => addBtn('nav', label, () => { tab = tIdx; paint(); }, tab === tIdx));
+      cat.tabs.forEach((label, tIdx) => addBtn('nav', tr(label), () => { tab = tIdx; paint(); }, tab === tIdx));
 
       const slot = TAB_TO_SLOT[tab];
       const items = listForSlot(gender, slot);
       const total = look.reduce((sum, idx, k) => sum + costOf(gender, k, idx), 0);
 
-      addBtn('.looks', ownedOnly ? `Tất cả ${cat.short}` : `Tủ đồ ${cat.short}`, () => { ownedOnly = !ownedOnly; paint(); }, ownedOnly);
+      addBtn('.looks', globalThis.JamHeroI18n?.lang === "en" ? (ownedOnly ? "All items" : "Closet") : ownedOnly ? `${tr("Tất cả")} ${tr(cat.short)}` : `${tr("Tủ đồ")} ${tr(cat.short)}`, () => { ownedOnly = !ownedOnly; paint(); }, ownedOnly);
       for (let i = 0; i < 4; i++) {
-        const tag = `${cat.short} ${i + 1}`;
-        addBtn('.looks', sets[i] ? `Bộ ${tag}` : `+ Lưu ${tag}`, () => {
+        const tag = globalThis.JamHeroI18n?.lang === "en" ? String(i + 1) : `${tr(cat.short)} ${i + 1}`;
+        addBtn('.looks', sets[i] ? `${tr("Bộ")} ${tag}` : `${tr("+ Lưu")} ${tag}`, () => {
           if (sets[i]) {
             look = clean([gender, ...sets[i].slice(1)]);
-            paint(`Đã mở Bộ ${tag}`);
+            paint(`${tr("Đã mở Bộ")} ${tag}`);
           } else if (total) {
-            paint('Hãy mua các món đang thử trước khi lưu vào tủ.');
+            paint(tr('Hãy mua các món đang thử trước khi lưu vào tủ.'));
           } else {
             sets[i] = look.slice();
             save();
-            paint(`Đã lưu Bộ ${tag}`);
+            paint(`${tr("Đã lưu Bộ")} ${tag}`);
           }
         });
       }
       const savedIdx = sets.findIndex((x) => x && String(clean(x)) === String(look));
       if (savedIdx >= 0) {
-        addBtn('.looks', 'Xóa bộ', () => { sets[savedIdx] = null; save(); paint('Đã xóa bộ lưu.'); });
+        addBtn('.looks', tr('Xóa bộ'), () => { sets[savedIdx] = null; save(); paint(tr('Đã xóa bộ lưu.')); });
       }
 
       let shown = 0;
@@ -2546,30 +2547,30 @@
         const price = costOf(gender, slot, idx);
         if (ownedOnly && price) return;
         shown++;
-        const btn = addBtn('.pieces', it.title, () => { look[slot] = idx; paint(); }, look[slot] === idx);
+        const btn = addBtn('.pieces', tr(it.title), () => { look[slot] = idx; paint(); }, look[slot] === idx);
         btn.style.setProperty('--swatch', it.c1);
         btn.style.setProperty('--swatch2', it.c2);
         const sub = document.createElement('small');
         const wornNow = isActiveGender ? bag.look[slot] === idx : savedGenderLook[slot] === idx;
-        sub.textContent = price ? `${price} xu` : wornNow ? (isActiveGender ? 'Đang mặc' : `Đã chọn (${cat.short})`) : 'Đã có';
+        sub.textContent = price ? `${price} ${tr("xu")}` : wornNow ? (isActiveGender ? tr('Đang mặc') : `${tr("Đã chọn (")}${tr(cat.short)})`) : tr('Đã có');
         btn.append(sub);
       });
       if (!shown) {
         const empty = document.createElement('small');
-        empty.textContent = 'Chưa có món mới trong mục này. Bấm xem tất cả để mua thêm!';
+        empty.textContent = tr('Chưa có món mới trong mục này. Bấm xem tất cả để mua thêm!');
         q('.pieces').append(empty);
       }
 
       const buy = q('.buy .primary');
       buy.disabled = total > bag.coins;
       if (buy.disabled) {
-        q('[role=status]').textContent = `Còn thiếu ${total - bag.coins} xu. Hãy nhảy thêm vài ván hoặc chọn món miễn phí!`;
+        q('[role=status]').textContent = `${tr("Còn thiếu")} ${total - bag.coins} ${tr("xu. Hãy nhảy thêm vài ván hoặc chọn món miễn phí!")}`;
       }
       buy.textContent = total
-        ? `Mua & Mặc (${cat.short}) · ${total} xu`
+        ? `${tr("Mua & Mặc (")}${tr(cat.short)}) · ${total} ${tr("xu")}`
         : isActiveGender && String(look) === String(bag.look)
-          ? `Đang mặc nhân vật ${cat.short}`
-          : `Mặc nhân vật ${cat.short} này`;
+          ? `${tr("Đang mặc nhân vật")} ${tr(cat.short)}`
+          : `${tr("Mặc nhân vật")} ${tr(cat.short)} ${tr("này")}`;
 
       buy.onclick = () => {
         if (total > bag.coins) return;
@@ -2580,13 +2581,13 @@
         bag.looks[gender] = look.slice();
         bag.look = look.slice();
         onChange?.();
-        paint(save() ? `Đã mặc trang phục ${cat.short} và đồng bộ phòng chơi!` : 'Chưa thể lưu trên thiết bị này.');
+        paint(save() ? `${tr("Đã mặc trang phục")} ${tr(cat.short)} ${tr("và đồng bộ phòng chơi!")}` : tr('Chưa thể lưu trên thiết bị này.'));
       };
     }
 
     q('.resetBtn').onclick = () => {
       look = clean(bag.looks[gender]);
-      paint('Đã khôi phục trang phục đã lưu.');
+      paint(tr('Đã khôi phục trang phục đã lưu.'));
     };
     q('.randomBtn').onclick = () => {
       const cat = CATALOG[gender];
@@ -2602,7 +2603,7 @@
         pick(cat.extra.length),
         pick(SHARED.hairColor.length),
       ]);
-      paint(`Đã phối ngẫu nhiên 1 bộ ${cat.short}!`);
+      paint(`${tr("Đã phối ngẫu nhiên 1 bộ")} ${tr(cat.short)}!`);
     };
     q('.closeShop').onclick = () => dialog.close();
     dialog.addEventListener('close', () => {

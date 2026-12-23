@@ -13,6 +13,7 @@
  * - Sample-accurate Beat Guide scheduling + Live Auto-Sync Offset Tracker (`getSuggestedOffsetDeltaMs`).
  */
 (function (root) {
+  const tr = globalThis.JamHeroI18n?.text || (s => s);
   const JH = (root.JamHero = root.JamHero || {});
 
   const WINDOWS = {
@@ -31,9 +32,9 @@
   };
 
   const SCORING_MODES = [
-    { id: 'audition', name: 'Audition Classic', desc: 'Perfect ×1 được 150%, ×2 được 200%. Mỗi nấc thêm 50% điểm gốc của cấp.' },
-    { id: 'combo', name: 'Combo Attack', desc: 'Nhân điểm theo mạch Combo (tối đa ×8)' },
-    { id: 'accuracy', name: 'Accuracy 1M', desc: 'Chuẩn thi đấu tối đa 1,000,000 điểm' },
+    { id: 'audition', name: 'Audition Classic', get desc() { return tr('Perfect ×1 được 150%, ×2 được 200%. Mỗi nấc thêm 50% điểm gốc của cấp.'); } },
+    { id: 'combo', name: 'Combo Attack', get desc() { return tr('Nhân điểm theo mạch Combo (tối đa ×8)'); } },
+    { id: 'accuracy', name: 'Accuracy 1M', get desc() { return tr('Chuẩn thi đấu tối đa 1,000,000 điểm'); } },
   ];
 
   // Arrow definitions (angle in radians, 0 = Right)
@@ -400,22 +401,22 @@
   }
 
   const challenges = {
-    combo: 'Combo liên tục · 20% số nốt',
-    streak: 'Chuỗi Perfect · tối đa 3',
-    perfect: 'Perfect · 30% số lượt',
-    clean: 'Hết bài không Miss',
+    get combo() { return tr('Combo liên tục · 20% số nốt'); },
+    get streak() { return tr('Chuỗi Perfect · tối đa 3'); },
+    get perfect() { return tr('Perfect · 30% số lượt'); },
+    get clean() { return tr('Hết bài không Miss'); },
   };
   function challengeProgress(id,stats,total,ended=false) {
     if (!challenges[id]) return null;
     const [perfect,,,,miss]=stats.counts;
     const [label,value,target]={
       combo:['Combo',stats.maxCombo,Math.ceil(total*.2)],
-      streak:['Chuỗi Perfect',stats.maxPerfect,Math.min(3,total)],
+      streak:[tr('Chuỗi Perfect'),stats.maxPerfect,Math.min(3,total)],
       perfect:['Perfect',perfect,Math.ceil(total*.3)],
-      clean:['Không Miss',stats.counts.reduce((a,b)=>a+b,0),total],
+      clean:[tr('Không Miss'),stats.counts.reduce((a,b)=>a+b,0),total],
     }[id];
     const passed=total>0 && value>=target && (id!=='clean'||(ended&&!miss));
-    const text=!total?'Không có nốt':id==='clean'&&miss?miss+' Miss':Math.min(value,target)+' / '+target;
+    const text=!total?tr('Không có nốt'):id==='clean'&&miss?miss+' Miss':Math.min(value,target)+' / '+target;
     return {label,text,passed};
   }
 
@@ -605,7 +606,7 @@
       const state=locked(side,other,Math.max(activeBarIdx,side.last+1))?'blocked':side.mood;
       if(el.dataset.mood===state)return;
       el.dataset.mood=state;
-      const msg={blocked:'Cần Perfect',gold:'Perfect',blue:'Ghi điểm',miss:'Miss',calm:'Sẵn sàng'}[state];
+      const msg={blocked:tr('Cần Perfect'),gold:'Perfect',blue:tr('Ghi điểm'),miss:'Miss',calm:tr('Sẵn sàng')}[state];
       el.title=msg;el.setAttribute('aria-label',msg);
       el.querySelector('small').textContent=msg;
     }
@@ -656,7 +657,7 @@
       if (delta === null) {
         pin.style.opacity = '0';
         label.style.color = '#ff94b5';
-        label.textContent = 'Bỏ lỡ';
+        label.textContent = tr('Bỏ lỡ');
         return;
       }
       pin.style.opacity = '1';
@@ -664,7 +665,7 @@
       const maxSpan = WINDOWS.BAD;
       pin.style.left = 50 + (Math.max(-maxSpan, Math.min(maxSpan, delta)) * 50) / maxSpan + '%';
       label.style.color = Math.abs(delta) <= (beatUp ? WINDOWS.PERFECT : AUDITION_PERFECT) + 1e-9 ? '#ffd166' : ms < 0 ? '#6deeff' : '#ff94b5';
-      label.textContent = ms === 0 ? 'Đúng nhịp · 0 ms' : (ms < 0 ? 'Sớm ' : 'Muộn ') + Math.abs(ms) + ' ms';
+      label.textContent = ms === 0 ? tr('Đúng nhịp · 0 ms') : (ms < 0 ? `${tr("Sớm")} ` : `${tr("Muộn")} `) + Math.abs(ms) + ' ms';
     }
 
     function sendCompactUdp(payload, force = false) {
@@ -786,7 +787,7 @@
           const now = performance.now();
           if (now - lastWrongPenaltyAt < 280) return;
           lastWrongPenaltyAt = now;
-          triggerMissPenalty('ẤN NHẦM MÀU ĐỒNG ĐỘI!');
+          triggerMissPenalty(tr('ẤN NHẦM MÀU ĐỒNG ĐỘI!'));
         },
         hit(i, j, total, partner = false) {
           const opts = { scoringMode, level: 2, totalBars: total, beatUp:true };
@@ -877,8 +878,8 @@
         resetSequence(bar);
         if (isDuet) sendCompactUdp({t:'A', b:bar.id, c:0, retry:bar.retry}, true);
         wrongFlashAt = performance.now();
-        judgeLabel = 'NHẬP LẠI!';
-        judgeSub = wrongOwner ? 'Nhầm màu · nhập lại từ đầu' : target.red ? 'Phím đỏ · bấm ngược chiều' : 'Sai hướng · nhập lại từ đầu';
+        judgeLabel = tr('NHẬP LẠI!');
+        judgeSub = wrongOwner ? tr('Nhầm màu · nhập lại từ đầu') : target.red ? tr('Phím đỏ · bấm ngược chiều') : tr('Sai hướng · nhập lại từ đầu');
         judgeColor = '#ff923c';
         lastPointsPopup = '';
         judgeFlashAt = performance.now();
@@ -945,7 +946,7 @@
         showJudgement(
           'PERFECT',
           deltaPts,
-          bar.isFinish ? `FINISH MOVE ×2! (${msTag})` : stats.perfect >= 5 ? `FEVER!! (${msTag})` : `ĐÚNG BEAT 4 · ${msTag}`
+          bar.isFinish ? `FINISH MOVE ×2! (${msTag})` : stats.perfect >= 5 ? `FEVER!! (${msTag})` : `${tr("ĐÚNG BEAT 4 ·")} ${msTag}`
         );
       } else if (judge === 'MISS') {
         wrongFlashAt = performance.now();
@@ -954,7 +955,7 @@
           duetTotal++;
           harmonyCombo = 0;
         }
-        showJudgement('MISS', 0, delta < 0 ? `QUÁ SỚM (${msTag})` : `QUÁ TRỄ (${msTag})`);
+        showJudgement('MISS', 0, delta < 0 ? `${tr("QUÁ SỚM (")}${msTag})` : `${tr("QUÁ TRỄ (")}${msTag})`);
       } else {
         if (isDuet) {
           duetTotal++;
@@ -964,9 +965,9 @@
         showJudgement(judge, deltaPts, msTag);
       }
 
-      if(denied)judgeSub='BỊ KHÓA · +0 · CẦN PERFECT';
-      else if(deltaPts>0)judgeSub=[escaped?'PHÁ KHÓA':'',bar.del?'DEL +30%':'',bar.isFinish?'FINISH ×2':'','+'+deltaPts.toLocaleString('en-US'),msTag].filter(Boolean).join(' · ');
-      if(battle&&stats.perfect===3)judgeSub='KHÓA ĐỐI THỦ · '+judgeSub;
+      if(denied)judgeSub=tr('BỊ KHÓA · +0 · CẦN PERFECT');
+      else if(deltaPts>0)judgeSub=[escaped?tr('PHÁ KHÓA'):'',bar.del?'DEL +30%':'',bar.isFinish?'FINISH ×2':'','+'+deltaPts.toLocaleString('en-US'),msTag].filter(Boolean).join(' · ');
+      if(battle&&stats.perfect===3)judgeSub=`${tr("KHÓA ĐỐI THỦ ·")} `+judgeSub;
       if (onSendUdp) {
         sendCompactUdp(
           {
@@ -1079,7 +1080,7 @@
           bar.resolved = true;
           bar.spaceJudge = 'MISS';
           timing(null);
-          triggerMissPenalty('BỎ LỠ NHỊP SPACE');
+          triggerMissPenalty(tr('BỎ LỠ NHỊP SPACE'));
         }
         if (bar.peerSkipped && !bar.peerSkipCounted && adjTime>=bar.startTime) {
           peerStats.skipped=(peerStats.skipped||0)+1;
@@ -1156,15 +1157,15 @@
           const current=bars[activeBarIdx],shown=current?.resolved?bars[activeBarIdx+1]:current;
           const pending=shown&&!shown.isFinish&&shown.level>=delLevel&&Boolean(shown.del)!==delEnabled;
           const waiting=delEnabled && shown && shown.level<delLevel;
-          const label=waiting?'DEL · Chờ cấp 6':pending?(delEnabled?'DEL · Bật lượt sau':'DEL · Tắt lượt sau'):delEnabled?'DEL · Bật':'DEL · Tắt';
+          const label=waiting?tr('DEL · Chờ cấp 6'):pending?(delEnabled?tr('DEL · Bật lượt sau'):tr('DEL · Tắt lượt sau')):delEnabled?tr('DEL · Bật'):tr('DEL · Tắt');
           if(btn.textContent!==label)btn.textContent=label;
           btn.setAttribute('aria-pressed',String(delEnabled));
         }
         if(battle){face('meFace',me,rival);face('peerFace',rival,me)}
       }
       if (isVs || isDuet) {
-        set('left', isDuet ? 'DUET HARMONY' : 'BẠN · ' + fmt(stats.score));
-        set('right', isDuet ? `${harmonyCombo} COMBO` : `${fmt(peerStats.score)} · ĐỐI THỦ`);
+        set('left', isDuet ? 'DUET HARMONY' : `${tr("BẠN ·")} ` + fmt(stats.score));
+        set('right', isDuet ? `${harmonyCombo} COMBO` : `${fmt(peerStats.score)} ${tr("· ĐỐI THỦ")}`);
         const bal = getHudEl('balance');
         if (bal) {
           const pct = isDuet
@@ -1313,9 +1314,9 @@
       ctx.textBaseline = 'middle';
       if (displayBar) {
         const stage = displayBar.isFinish ? '★ FINISH MOVE ×2' :
-          `CẤP ${displayBar.level} · LƯỢT ${displayBar.turn}/${displayBar.turns}`;
-        const hint = isDuet ? (myColorHex === '#00f0ff' ? 'PHÍM CYAN' : 'PHÍM HỒNG') : `${bpm} BPM`;
-        const status = displayBar.isFinish?'1 ĐỎ · ĐẢO CHIỀU':displayBar.del?'DEL · 3 ĐỎ · +30%':hint;
+          `${tr("CẤP")} ${displayBar.level} ${tr("· LƯỢT")} ${displayBar.turn}/${displayBar.turns}`;
+        const hint = isDuet ? (myColorHex === '#00f0ff' ? tr('PHÍM CYAN') : tr('PHÍM HỒNG')) : `${bpm} BPM`;
+        const status = displayBar.isFinish?tr('1 ĐỎ · ĐẢO CHIỀU'):displayBar.del?tr('DEL · 3 ĐỎ · +30%'):hint;
         ctx.fillStyle = inRest ? '#bc8aff' : displayBar.isFinish ? '#ffd166' : isDuet ? myColorHex : '#eceae1';
         ctx.fillText(`${stage} · ${status}`, w / 2, topY, panelW);
       }
@@ -1349,7 +1350,7 @@
           const ownerIsMe = !isDuet || a.owner === mySlot;
           const ownerColor=isDuet?(ownerIsMe?myColorHex:peerColorHex):null;
           drawArrowBadge(ctx,cx,stripY+(isDuet?-5:2),maxR,a,isCurrent,
-            isDuet?(ownerIsMe?'BẠN':maxR<24?'ĐỘI':'ĐỒNG ĐỘI'):'',ownerColor,now);
+            isDuet?(ownerIsMe?tr('BẠN'):maxR<24?tr('ĐỘI'):tr('ĐỒNG ĐỘI')):'',ownerColor,now);
         }
 
         if (!displayBar.resolved && displayBar.cursor >= displayBar.arrows.length) {
@@ -1359,7 +1360,7 @@
           ctx.shadowBlur = 14;
           ctx.textAlign = 'center';
           ctx.fillText(
-            '★ BẤM SPACE ĐÚNG NHỊP BEAT 4! ★',
+            tr('★ BẤM SPACE ĐÚNG NHỊP BEAT 4! ★'),
             w / 2,
             stripY - stripH / 2 - 16
           );
@@ -1369,21 +1370,21 @@
         ctx.textAlign='center';
         ctx.fillStyle='#ff96ae';
         ctx.font='italic 800 24px Display, sans-serif';
-        ctx.fillText('BỎ QUA 1 LƯỢT',w/2,stripY-10,panelW*.92);
+        ctx.fillText(tr('BỎ QUA 1 LƯỢT'),w/2,stripY-10,panelW*.92);
         ctx.font='bold 12px Be, sans-serif';
         ctx.fillStyle='#e4ddeb';
-        ctx.fillText('Sau Miss · Không cần bấm Space',w/2,stripY+16,panelW*.92);
+        ctx.fillText(tr('Sau Miss · Không cần bấm Space'),w/2,stripY+16,panelW*.92);
       } else if (inRest) {
         const frac = interpolatePiecewiseBeats(adjTime,bar.restBeatTimes) ?? (adjTime-bar.playEndTime)/barSec;
         ctx.font = 'bold 18px Be, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#d3b2ff';
-        ctx.fillText('NGHỈ  ·  '+(1+Math.min(3,Math.floor(frac*4)))+' / 4',w/2,stripY);
+        ctx.fillText(`${tr("NGHỈ  ·")}  `+(1+Math.min(3,Math.floor(frac*4)))+' / 4',w/2,stripY);
       } else {
         ctx.font = 'bold 16px Be, sans-serif';
         ctx.fillStyle = '#dddace';
         ctx.textAlign = 'center';
-        ctx.fillText('Đang đếm nhịp mở đầu… Chuẩn bị!', w / 2, stripY);
+        ctx.fillText(tr('Đang đếm nhịp mở đầu… Chuẩn bị!'), w / 2, stripY);
       }
 
       // 4. Iconic Audition Metronome Bar + Piecewise-Locked Gliding Beat Ball + BEAT 4 PERFECT ZONE!
@@ -1452,7 +1453,7 @@
         ctx.fillStyle = b === 3 && !inRest && !skipping ? '#ffd166' : isCurrentBeat ? '#ffffff' : '#b8b8ad';
         ctx.textAlign = 'center';
         ctx.fillText(
-          inRest ? `NGHỈ ${b + 1}` : skipping ? 'BỎ QUA '+(b+1) : b === 3 ? 'BEAT 4 · SPACE' : `BEAT ${b + 1}`,
+          inRest ? `${tr("NGHỈ")} ${b + 1}` : skipping ? `${tr("BỎ QUA")} `+(b+1) : b === 3 ? 'BEAT 4 · SPACE' : `BEAT ${b + 1}`,
           bx,
           barY + barH / 2 + 15
         );
@@ -1476,7 +1477,7 @@
         ctx.fillStyle = 'rgba(165, 182, 214, 0.58)';
         ctx.textAlign = 'center';
         const previewGlyphs = previewTarget.arrows.map((a) => (a.red?'!':'')+ARROWS[a.dir].glyph).join(' ');
-        ctx.fillText(`Tiếp theo · ${previewTarget.isFinish ? "Finish Move" : "Cấp "+previewTarget.level+" · "+previewTarget.turn+"/"+previewTarget.turns}   ${previewGlyphs}`, w / 2, h * 0.87, panelW);
+        ctx.fillText(`${tr("Tiếp theo ·")} ${previewTarget.isFinish ? "Finish Move" : `${tr("Cấp")} `+previewTarget.level+" · "+previewTarget.turn+"/"+previewTarget.turns}   ${previewGlyphs}`, w / 2, h * 0.87, panelW);
       }
 
       // 5. Explosive Shockwaves & Starburst Particles

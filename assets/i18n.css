@@ -1,0 +1,19 @@
+#jh-header #btn-language{font-weight:700;color:#ffac8d;min-width:38px;padding:0 9px}
+#jh-header #btn-language[hidden]{display:none}
+@media(max-width:540px){
+ #jh-header{gap:5px;padding:0 7px}
+ #jh-header #btn-language{padding:0 6px}
+ #jh-header #btn-device .hide{display:none}
+}
+@media(max-width:389px){
+ #jh-header .brand img{display:none}
+ #jh-header button:not(.brand){padding:0 5px}
+ #jh-header .brand{font-size:18px}
+ #jh-header{gap:3px;padding:0 4px}
+}
+
+@media(max-width:610px){
+ html[lang="en"] #jh-header .fashionWrap button{font-size:0}
+ html[lang="en"] #jh-header .fashionWrap button::after{font-size:11px;content:"Women"}
+ html[lang="en"] #jh-header .fashionWrap #shopMaleBtn::after{content:"Men"}
+}

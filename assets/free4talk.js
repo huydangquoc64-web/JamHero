@@ -10,6 +10,7 @@
  * - Falls back automatically to Local/BroadcastChannel Sandbox when opened outside Free4Talk
  */
 (function (root) {
+  const tr = globalThis.JamHeroI18n?.text || (s => s);
   const JH = (root.JamHero = root.JamHero || {});
 
   const COMMAND = {
@@ -356,7 +357,7 @@
 
       // Local sandbox placeholder matching the exact JamHero aesthetic
       const idx = id==='bot-partner'?1:Math.max(0, participantList.findIndex((p) => p.id === id));
-      const names = ['Kai (Bạn)', 'Mika (Tab 2)', 'Rin (Tab 3)', 'Sora', 'Leo'];
+      const names = [tr('Kai (Bạn)'), 'Mika (Tab 2)', 'Rin (Tab 3)', 'Sora', 'Leo'];
       const faces = ['9% 16%', '31% 20%', '57% 22%', '82% 20%'];
       if (type === 'avatar') {
         const div = document.createElement('div');
@@ -371,7 +372,7 @@
       span.textContent = id === 'bot-partner'
         ? 'Mika (AI)'
         : id === me.id
-          ? 'Bạn'
+          ? tr('Bạn')
           : names[idx % names.length] || id.slice(0, 10);
       return span;
     }

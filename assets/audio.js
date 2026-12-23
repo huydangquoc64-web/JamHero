@@ -13,6 +13,7 @@
  *   Electric Bass, Supersaw Synth, Studio Drums) for Built-in songs, MIDI files, Quick Jam & instrument previews!
  */
 (function (root) {
+  const tr = globalThis.JamHeroI18n?.text || (s => s);
   const JH = (root.JamHero = root.JamHero || {});
 
   function midiToFreq(midi) {
@@ -267,7 +268,7 @@
     // =========================================================================
     function decodeAudioFile(arrayBuffer) {
       const c = ensureContext();
-      if (!c) return Promise.reject(new Error('Trình duyệt không hỗ trợ Web Audio API.'));
+      if (!c) return Promise.reject(new Error(tr('Trình duyệt không hỗ trợ Web Audio API.')));
       const copy = arrayBuffer.slice(0);
       return new Promise((resolve, reject) => {
         try {
@@ -288,7 +289,7 @@
       return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(reader.error || new Error('Không thể đọc tệp'));
+        reader.onerror = () => reject(reader.error || new Error(tr('Không thể đọc tệp')));
         reader.readAsArrayBuffer(file);
       });
     }
@@ -298,7 +299,7 @@
         const el = new Audio();
         el.preload = 'metadata';
         el.onloadedmetadata = () => resolve(Number.isFinite(el.duration) && el.duration > 0 ? el.duration : 180);
-        el.onerror = () => reject(new Error('Trình duyệt không hỗ trợ định dạng âm thanh này.'));
+        el.onerror = () => reject(new Error(tr('Trình duyệt không hỗ trợ định dạng âm thanh này.')));
         el.src = objectUrl;
       });
     }
