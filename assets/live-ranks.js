@@ -68,7 +68,7 @@
         if(!Number.isSafeInteger(msg.q)||msg.q<=e.last)return false;
         e.last=msg.q;
       }else if(msg.s<e.score)return false;
-      const mult=Number.isInteger(msg.p)?msg.p-(beatUp?0:1):0;
+      const mult=!beatUp && Number.isInteger(msg.p) ? msg.p-1 : 0;
       e.score=msg.s;e.grade=grade;
       e.label=labels[grade]+(grade==='P'&&mult>0?' ×'+mult:'');
       refresh();

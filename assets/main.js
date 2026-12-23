@@ -992,7 +992,7 @@
             <div class="lbRow">
               <b>${tr("Tính điểm")}</b>
               ${Game.SCORING_MODES.map((sm) =>
-                `<button class="${state.scoringMode === sm.id ? 'on' : ''}" data-scoremode="${sm.id}" title="${sm.desc}" ${lock}>${sm.id==='audition'?'Classic':sm.name}</button>`
+                `<button class="${state.scoringMode === sm.id ? 'on' : ''}" data-scoremode="${sm.id}" title="${beatUpOn() ? (sm.id==='combo'?'Combo Attack · ×1–1.4 · ':sm.id==='accuracy'?'Accuracy 1M · ':'Perfect 500 · Great 400 · Cool 250 · Bad 100 · ')+'100 Combo ×1.3 · 400 Combo ×1.6' : sm.desc}" ${lock}>${sm.id==='audition'?'Classic':sm.name}</button>`
               ).join('')}
             </div>
 
@@ -1915,7 +1915,7 @@
         <div class="toolbar">
           <span class="hint">
             ${beatUpOn()
-              ? (state.allowHolds?`${tr("Giữ đến hết đuôi ·")} `:'')+(state.spaceEvery?tr('Thanh vàng thay mũi tên · Bấm Space'):tr('Bấm khi chạm vạch'))
+              ? (state.allowHolds?`${tr("Giữ đến hết đuôi ·")} `:'')+(state.spaceEvery?tr('Bấm Space khi hai vệt sáng gặp nhau ở giữa'):tr('Bấm khi chạm vạch'))
               : state.keyMode === 8
                 ? `<b>${tr("8 Phím:")}</b> ${tr("Numpad 1-4, 6-9 hoặc Q W E / A D / Z X C ·")} <b>SPACE</b> ${tr("đúng nhịp Beat 4")}`
                 : `<b>${tr("4 Phím:")}</b> ${tr("Mũi tên ← ↓ ↑ → hoặc W A S D ·")} <b>SPACE</b> ${tr("đúng nhịp Beat 4")}`}

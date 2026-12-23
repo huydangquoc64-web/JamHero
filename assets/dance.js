@@ -3752,7 +3752,7 @@
     const key = msg.t === 'M' ? 'M' : String(msg.j || '').charAt(0).toUpperCase();
     if (!headGrades[key]) return null;
     const beatUp = msg.bu !== undefined;
-    const count = key === 'P' && Number.isSafeInteger(msg.p) ? Math.max(0, msg.p - (beatUp ? 0 : 1)) : 0;
+    const count = !beatUp && key === 'P' && Number.isSafeInteger(msg.p) ? Math.max(0, msg.p - 1) : 0;
     return {key, count, start:now, duration:beatUp ? 540 : 1150};
   }
 
@@ -3935,7 +3935,7 @@
       return { g, coneMat, discMat, disc };
     }
 
-    const cast = [], effects = new Map();
+    const cast = [], effects = new Map(), beatCombos = new Map();
     let angle = -0.15, drag = false, startX = 0, prev = 0, raf, last = '', layout = '';
     let camZoomCur = 1, camPanX = 0, camAimY = 1.47;
     canvas.onpointerdown = shop ? (e) => { canvas.setPointerCapture(e.pointerId); drag = true; startX = e.clientX; } : null;
@@ -4069,14 +4069,16 @@
         const fAnchor = activeFx?.snapBeat ?? activeFx?.b ?? 0;
         const fEl = activeFx?.kind === 'F' ? Math.max(0, b - fAnchor) : isShopFin ? mod(b, 6) : 99;
         const inFin4 = fEl < 4.0;
-        const inPerf10 = !shop && !preview && (activeFx?.chain ?? (d.id === all[0]?.id ? state?.perfect : 0)) >= (state?.beatUp ? 10 : 11);
+        const combo = d.id === all[0]?.id ? state?.combo : beatCombos.get(d.id);
+        const aura = state?.beatUp && J.Game?.beatTier?.(combo).color;
+        const inPerf10 = !state?.beatUp && !shop && !preview && (activeFx?.chain ?? (d.id === all[0]?.id ? state?.perfect : 0)) >= 11;
 
         if (d.spot) {
-          if (inFin4 || inPerf10) {
+          if (inFin4 || inPerf10 || aura) {
             d.spot.g.visible = true;
             d.spot.g.position.x = d.root.position.x;
-            const col = inFin4 ? '#fff0a8' : '#56f6ff';
-            const dCol = inFin4 ? '#ffd166' : '#ff70e2';
+            const col = aura || (inFin4 ? '#fff0a8' : '#56f6ff');
+            const dCol = aura || (inFin4 ? '#ffd166' : '#ff70e2');
             d.spot.coneMat.color.set(col);
             d.spot.discMat.color.set(dCol);
             const pulse = 0.85 + 0.15 * sin(b * pi * 2);
@@ -4154,6 +4156,7 @@
         const hit = headJudgment(msg, performance.now());
         if (hit) judgments.set(id,hit);
       }
+      if (s.beatUp && Number.isInteger(msg.c)) beatCombos.set(id,msg.c);
       const grade = String(msg.j || '')[0];
       const prevFx = effects.get(id);
       if (msg.bu !== undefined && grade !== 'M' && msg.t !== 'M') {

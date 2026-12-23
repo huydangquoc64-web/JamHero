@@ -20,7 +20,7 @@ dialog.venuePicker{box-sizing:border-box;margin:auto;padding:20px 24px;max-width
 .venueList button{display:block;flex:1;min-width:0;text-align:left;padding:5px;background:#fffcf4}
 .venueList .venueArt{aspect-ratio:3;border-radius:5px}
 .venueList b{display:block;padding:7px 5px 3px}
-.venueList [aria-pressed=true]{outline:3px solid #ff663a;border-color:transparent}
+.venueList [aria-pressed=true]{outline:3px solid #ff663a;border-color:transparent;background:transparent}
 .venueList [aria-pressed=true] b:after{content:'✓';float:right;color:#e44616}
 .venueFoot{margin-top:16px;font-weight:700}
 .venueFoot .chooseVenue{background:#ff663a;border:0;min-width:190px;padding:11px 20px;font-size:15px}
@@ -44,29 +44,29 @@ dialog.venuePicker{box-sizing:border-box;margin:auto;padding:20px 24px;max-width
  #stage .runway.venueArt::before{width:max(100%,90cqh)}
 }
 
-/* Audition renders into two stacked canvases. Beat Up keeps its six lanes. */
-#stage:not(.beatUp) .runway.show3d,
-#stage:not(.beatUp) .runway.show3d + #gcanvas{position:absolute;inset:0;width:100%;height:100%}
-#stage:not(.beatUp) .runway.show3d + #gcanvas{z-index:3;background:transparent}
-#stage:not(.beatUp) .runway.show3d.venueArt::before{width:max(100%,221cqh)}
+/* Shared stage with a transparent input canvas. */
+#stage .board .runway.show3d,
+#stage .board .runway.show3d + #gcanvas{position:absolute;inset:0;width:100%;height:100%}
+#stage .board .runway.show3d + #gcanvas{z-index:3;background:transparent}
+#stage .board .runway.show3d.venueArt::before{width:max(100%,221cqh)}
 @media(min-width:761px){
- #stage:not(.beatUp) .field:has(.runway.show3d){isolation:isolate;overflow:hidden;container-type:size;--floor-y:0%}
- #stage:not(.beatUp) .field:has(.runway[data-venue="1"]){--floor-y:50%}
- #stage:not(.beatUp) .field:has(.runway[data-venue="2"]){--floor-y:100%}
- #stage:not(.beatUp) .field:has(.runway.show3d)::before{
+ #stage .field:has(.runway.show3d){isolation:isolate;overflow:hidden;container-type:size;--floor-y:0%}
+ #stage .field:has(.runway[data-venue="1"]){--floor-y:50%}
+ #stage .field:has(.runway[data-venue="2"]){--floor-y:100%}
+ #stage .field:has(.runway.show3d)::before{
    content:"";position:absolute;inset:0 auto 0 50%;width:max(100%,215cqh);transform:translateX(-50%);z-index:-2;
    background:url('./venues.png') center var(--floor-y)/100% 301% no-repeat
  }
- #stage:not(.beatUp) .field:has(.runway.show3d)::after{
+ #stage .field:has(.runway.show3d)::after{
    content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
    background:linear-gradient(90deg,#090810bb,transparent 24%,transparent 68%,#0908108c),linear-gradient(transparent 65%,#08061066)
  }
- #stage:not(.beatUp) .board:has(.runway.show3d){border-color:transparent}
- #stage:not(.beatUp) .runway.show3d{background:transparent}
- #stage:not(.beatUp) .runway.show3d::before{display:none}
- #stage:not(.beatUp) .field:has(.runway.show3d) .liveRanks{background:#100e16aa;border:1px solid #ffffff38;border-radius:13px;padding:10px 7px}
- #stage:not(.beatUp) .field:has(.runway.show3d) .liveEntry::before{background:#17151bc9;border-color:#ffffff38}
- #stage:not(.beatUp) .field:has(.runway.show3d) .liveEntry.mine::before{background:#382119ca;border-color:#ff9f67}
- #stage:not(.beatUp) .field:has(.runway.show3d) .hud{text-shadow:0 2px 3px #100916,0 0 9px #000}
- #stage:not(.beatUp) .field:has(.runway.show3d) :is(.hud small,.liveTitle,.liveMetrics){color:#fff7eb}
+ #stage .board:has(.runway.show3d){border-color:transparent;background:transparent}
+ #stage .board .runway.show3d{background:transparent}
+ #stage .board .runway.show3d::before{display:none}
+ #stage .field:has(.runway.show3d) .liveRanks{background:#100e16aa;border:1px solid #ffffff38;border-radius:13px;padding:10px 7px}
+ #stage .field:has(.runway.show3d) .liveEntry::before{background:#17151bc9;border-color:#ffffff38}
+ #stage .field:has(.runway.show3d) .liveEntry.mine::before{background:#382119ca;border-color:#ff9f67}
+ #stage .field:has(.runway.show3d) .hud{text-shadow:0 2px 3px #100916,0 0 9px #000}
+ #stage .field:has(.runway.show3d) :is(.hud small,.liveTitle,.liveMetrics){color:#fff7eb}
 }

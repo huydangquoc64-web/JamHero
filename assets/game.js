@@ -332,6 +332,19 @@
     return Math.trunc(Math.fround(base * multiplier * Math.fround(1.3)));
   }
 
+  const beatTiers = [
+    { multiplier:1, color:null },
+    { multiplier:1.3, color:'#ff8a24' },
+    { multiplier:1.6, color:'#269aff' },
+  ];
+  function beatTier(combo) {
+    return beatTiers[combo >= 400 ? 2 : combo >= 100 ? 1 : 0];
+  }
+  // Sum of multipliers on a full-combo chart. Accuracy still caps at 1M.
+  function maxBeatWeight(n) {
+    return n + Math.max(0,n-99)*.3 + Math.max(0,n-399)*.3;
+  }
+
   function applyJudgementToStats(stats, judge, {
     scoringMode = 'audition',
     level = 1,
@@ -357,7 +370,16 @@
     }
 
     let deltaPts = 0;
-    if (judge !== 'MISS') {
+    if (beatUp) {
+      const weight = meta.accWeight * beatTier(stats.combo).multiplier;
+      if (scoringMode === 'accuracy') {
+        stats.beatWeight = (stats.beatWeight || 0) + weight;
+        deltaPts = Math.round(1e6 * stats.beatWeight / maxBeatWeight(Math.max(1,totalBars))) - stats.score;
+      } else {
+        const boost = scoringMode === 'combo' ? 1 + Math.min(4,Math.floor(stats.combo / 20)) * .1 : 1;
+        deltaPts = Math.round(500 * weight * boost);
+      }
+    } else if (judge !== 'MISS') {
       if (scoringMode === 'accuracy') {
         const perBarMax = 1000000 / Math.max(1, totalBars);
         deltaPts = Math.round(perBarMax * meta.accWeight);
@@ -367,7 +389,6 @@
       } else {
         const base = meta.basePts * (1 + level * .18);
         const points = judge !== 'PERFECT' ? base
-          : beatUp ? base + (stats.perfect - 1) * 650
           : classicPerfectPoints(level,stats.perfect);
         deltaPts = Math.round(points * (isFinish ? 2 : 1));
       }
@@ -794,6 +815,7 @@
         slot: mySlot,
         pink: isDuet && myColorPink,
         peer: hasHumanPeer,
+        combo: () => stats.combo,
         clock: getAdjustedSongTime,
         timing,
         wrongColor() {
@@ -817,11 +839,6 @@
             return;
           }
           applyJudgementToStats(stats, j, opts);
-          if (scoringMode === 'accuracy') {
-            stats.score = Math.round(
-              (stats.counts.reduce((s, v, k) => s + v * [1, 0.8, 0.5, 0.2, 0][k], 0) * 1e6) / Math.max(1, total)
-            );
-          }
           if (isVs && !hasHumanPeer) {
             const botJudge=['PERFECT', 'GREAT', 'PERFECT', 'COOL', 'PERFECT'][i % 5];
             applyJudgementToStats(peerStats,botJudge,opts);
@@ -833,7 +850,7 @@
               true
             );
           }
-          return j === 'PERFECT' ? 'PERFECT ×' + stats.perfect : j;
+          return j;
         },
       });
 
@@ -1150,6 +1167,8 @@
       }
       set('score', fmt(stats.score));
       set('combo', stats.combo);
+      const comboEl = beatUp && getHudEl('combo');
+      if (comboEl) comboEl.style.color = beatTier(stats.combo).color || '';
       set('max', perfectLabel(stats.maxPerfect,beatUp));
       const judged=stats.counts.some(Boolean);
       set('acc', judged?stats.accuracy.toFixed(1) + '%':'—');
@@ -1761,7 +1780,7 @@
     classifyTimingDelta,
     computeAccuracy,
     generateBeatRushBars, auditionSchedule,
-    applyJudgementToStats,
+    applyJudgementToStats, beatTier,
     createBeatRushSession,
   };
 
