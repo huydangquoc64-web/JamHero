@@ -729,14 +729,7 @@
 
     const indices = Songs.BUILTIN_SONGS.map((_, i) => i);
     const start = Songs.libraryStart || 0;
-    const builtInHtml = `
-      <div id="catalogRows" style="display:grid;gap:6px;flex:none"></div>
-      <details style="flex:none;border:1px solid #3c5978;border-radius:10px;padding:10px;background:#101d34">
-        <summary style="cursor:pointer;color:#89eaff;font-weight:bold">Beat Up · <span id="catalogCount"></span></summary>
-        <p style="font-size:12px;line-height:1.5">Danh mục tham khảo. File đã lưu trùng tên hoặc mã bài sẽ tự hiện trong danh sách chơi.</p>
-        <input hidden type="file" accept=".mp3,.wav,.ogg,.m4a,.flac,.aac" id="catalogPick">
-        <div id="catalogMissing"></div>
-      </details>` + indices.slice(start).concat(indices.slice(0,start)).map(i => {
+    const builtInHtml = indices.slice(start).concat(indices.slice(0,start)).map(i => {
       const s = Songs.BUILTIN_SONGS[i];
       const rec = profile.records[s.id];
       const gradeTxt = rec ? rec.grade : '—';
@@ -751,7 +744,14 @@
           <span class="lbAvail"><em>${s.masterBeatmap?(s.masterBeatmap.notes.some(n=>n[1])?'LYRICS':'BEATMAP'):s.isMp3?'MP3':s.artist?'MIDI':'RANKED'}</em></span>
           <strong>${gradeTxt}</strong>
         </button>`;
-    }).join('');
+    }).join('') + `
+      <div id="catalogRows" style="display:grid;gap:6px;flex:none"></div>
+      <details style="flex:none;border:1px solid #3c5978;border-radius:10px;padding:10px;background:#101d34">
+        <summary style="cursor:pointer;color:#89eaff;font-weight:bold">Beat Up · <span id="catalogCount"></span></summary>
+        <p style="font-size:12px;line-height:1.5">Danh mục tham khảo. File đã lưu trùng tên hoặc mã bài sẽ tự hiện trong danh sách chơi.</p>
+        <input hidden type="file" accept=".mp3,.wav,.ogg,.m4a,.flac,.aac" id="catalogPick">
+        <div id="catalogMissing"></div>
+      </details>`;
 
     // Tab 2: Bulletproof MP3 (Web Audio + HTML5 Audio fallback + Master Beatmap / Auto-BPM) OR MIDI .mid uploader
     const cs = state.customSong;
