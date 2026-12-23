@@ -438,11 +438,57 @@
       return rng / 4294967296;
     }
 
+    // Six-key auto charts add attacks in layers. Keep onset timestamps intact.
+    const beatMs=60000/Math.max(40,Math.min(300,Number(song.bpm)||120));
+    function sixAuto(source){
+      const chosen=new Set();
+      const sorted=source.filter(a=>Number.isFinite(a.t)&&a.t>=.4&&a.t<song.duration-.25)
+        .sort((a,b)=>a.t-b.t);
+      const strongest=sorted.reduce((max,a)=>Math.max(max,a.tier),1);
+      const layers=[[1,3],[.5,2],[.5,1],[.25,1]];
+      const rank=['Easy','Normal','Hard','Expert'].indexOf(difficulty);
+      const limit=rank<0?1:rank;
+      for(let level=0;level<=limit;level++){
+        const [fraction,tier]=layers[level];
+        const gap=Math.max(85,beatMs*fraction-Math.min(32,beatMs*fraction*.13));
+        let next=Infinity,prev=-Infinity;
+        for(let i=sorted.length-1;i>=0;i--){
+          const a=sorted[i];
+          a.next=next;
+          if(chosen.has(a))next=a.t*1000;
+        }
+        for(const a of sorted){
+          const at=a.t*1000;
+          if(chosen.has(a)){prev=at;continue}
+          if(a.tier<Math.min(tier,strongest)||at-prev<gap||a.next-at<gap)continue;
+          // Leave breathing room between short runs on Normal.
+          if(level===1&&at-prev<beatMs*.8&&a.next-at<beatMs*.8&&Math.floor(at/(beatMs*2))%2)continue;
+          chosen.add(a);prev=at;
+        }
+      }
+      for(const a of sorted)if(chosen.has(a))add(a.t,'',-1,{holdMs:a.d>=.55?a.d*1000:0});
+    }
+    const busyUntil=Array(n).fill(-Infinity);
+    function sixLane(time){
+      const last=notes[notes.length-1];
+      const quick=last&&time-last.time<=Math.min(.22,beatMs*.0004);
+      const preferRight=quick ? last.lane<3 : nextRand()<.5;
+      let pool=[];
+      for(let lane=0;lane<6;lane++)
+        if(busyUntil[lane]<=time&&lane!==lastLane)pool.push(lane);
+      if(!pool.length)return busyUntil.indexOf(Math.min(...busyUntil));
+      const side=pool.filter(l=>(l>=3)===preferRight);
+      if(side.length)pool=side;
+      return pool[Math.floor(nextRand()*pool.length)];
+    }
+
     function add(time, word = '', row = -1, meta = null) {
       const i = notes.length;
       let lane = -1;
       if (meta && Number.isInteger(meta.lane) && meta.lane >= 0 && meta.lane < n) {
         lane = meta.lane;
+      } else if(n===6){
+        lane=sixLane(time);
       } else if (lastLane < 0 || nextRand() < 0.35) {
         lane = Math.floor(nextRand() * n);
         if (lane === lastLane) lane = (lane + 1) % n;
@@ -450,6 +496,7 @@
         if (nextRand() < 0.25) patternDir = -patternDir;
         lane = (lastLane + patternDir + n) % n;
       }
+      if(n===6)busyUntil[lane]=time+(allowHolds?(meta?.holdMs||0)/1000:0)+.12;
       lastLane = lane;
 
       // In Duet 2-Color mode, alternate cleanly by musical phrase (or every 4 notes) so turns feel natural!
@@ -503,20 +550,24 @@
         });
       }
     } else if (song.isMp3 && Array.isArray(song.autoCues) && song.autoCues.length > 0 && !song.manualBpmOverride) {
-      // 3. Automatic Real-Audio Beatmap (`autoCues` extracted from MP3 Kick/Snare/Vocal transients!)
-      let prevMs = -Infinity;
-      for (const [ms, tier] of song.autoCues) {
-        if (tier < minTier) continue;
-        if (ms < 500 || ms >= song.duration * 1000 - 250) continue;
-        if (ms - prevMs < minGapMs) continue;
-        add(ms / 1000);
-        prevMs = ms;
+      if(n===6)sixAuto(song.autoCues.map(([ms,tier])=>({t:ms/1000,tier})));
+      else {
+        // 3. Automatic Real-Audio Beatmap (`autoCues` extracted from MP3 Kick/Snare/Vocal transients!)
+        let prevMs = -Infinity;
+        for (const [ms, tier] of song.autoCues) {
+          if (tier < minTier) continue;
+          if (ms < 500 || ms >= song.duration * 1000 - 250) continue;
+          if (ms - prevMs < minGapMs) continue;
+          add(ms / 1000);
+          prevMs = ms;
+        }
       }
     } else if (!song.isMp3) {
       // 4. Musical Lead-Melody-First MIDI / Built-in / Quick Jam Beatmap!
       const onsets = extractMusicalMidiOnsets(song, backing, myInstrument);
       let prevMs = -Infinity;
-      for (const item of onsets) {
+      if(n===6)sixAuto(onsets);
+      else for (const item of onsets) {
         if (item.tier < minTier && difficulty === 'Easy') continue;
         const ms = Math.round(item.t * 1000);
         if (!Number.isFinite(ms) || ms < 400 || item.t >= song.duration - 0.25) continue;
@@ -527,7 +578,7 @@
     }
 
     // Fallback if track had very few onsets or HTML5 <audio> fallback mode
-    if (notes.length < 4 && !resolvedMaster && !cues?.length && song.isMp3) {
+    if ((n===6 ? !notes.length : notes.length < 4) && !resolvedMaster && !cues?.length && song.isMp3) {
       notes.length = 0;
       const grid = Array.isArray(song.beatGrid) && song.beatGrid.length >= 4 && !song.manualBpmOverride
         ? song.beatGrid
@@ -538,7 +589,7 @@
         for (let k = 0; k < grid.length; k += stride) {
           const t = grid[k];
           const ms = Math.round(t * 1000);
-          if (t >= 0.5 && t < song.duration - 0.25 && ms - prevMs >= minGapMs) {
+          if (t >= 0.5 && t < song.duration - 0.25 && ms - prevMs >= (n===6?85:minGapMs)) {
             add(t);
             prevMs = ms;
           }
@@ -547,7 +598,8 @@
         const beat = 60 / Math.max(55, song.bpm || 120);
         const step = beat * ({ Easy: 2, Normal: 1, Hard: 0.5, Expert: 0.5 }[difficulty] || 1);
         // Skip dense subdivisions without shifting notes off the selected beat grid.
-        const stride = step * Math.max(1, Math.ceil((minGapMs - .01) / (1000 * step)));
+        const sixStep=difficulty==='Expert' && beat*.25>=.085 ? beat*.25 : step;
+        const stride=n===6 ? sixStep : step*Math.max(1,Math.ceil((minGapMs-.01)/(1000*step)));
         let startT = Math.max(0, Number(song.beatOffsetSec) || 0);
         while (startT < .8) startT += beat;
         for (let t=startT; t<song.duration-.25 && notes.length<4000; t+=stride) {
