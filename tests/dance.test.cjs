@@ -125,8 +125,8 @@ test('all Female (Shop Đồ Nữ) and Male (Shop Đồ Nam) 3D hairstyles, tops
   }
 });
 
-test('all 14 dance moves + Finish spin + Miss stumble + Typing groove + Podium poses animate smoothly without NaN', () => {
-  assert.ok(Dance.DANCE_MOVES.length >= 14, 'Should expose 14+ dance modes including Auto Mix');
+test('all 18+ dance moves + Finish spin + Miss stumble + Typing groove + Podium poses animate smoothly without NaN', () => {
+  assert.equal(Dance.DANCE_MOVES.length, 19, 'Should expose Auto Mix + 18 distinct dance moves');
   const scene = new THREE.Scene();
   const fem = Dance.model(scene, [0, 1, 2, 0, 1, 0, 2, 6, 1]); // Female with wings + skirt + twintails
   const male = Dance.model(scene, [1, 2, 0, 6, 6, 0, 1, 7, 6]); // Male with samurai bun + cyber armor + halo

@@ -3,9 +3,15 @@
   const pi = Math.PI, sin = Math.sin, cos = Math.cos;
   const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
   const lerp = (a, b, t) => a + (b - a) * t;
+  const mod = (x, m) => ((x % m) + m) % m;
   const smooth = (t) => {
     const x = clamp(t, 0, 1);
     return x * x * (3 - 2 * x);
+  };
+  // Snappy dance beat curve: accelerates briskly into the beat and holds with subtle groove
+  const snapWave = (ph) => {
+    const s = sin(ph);
+    return Math.sign(s) * Math.pow(Math.abs(s), 0.68);
   };
 
   // ============================================================================
@@ -14,29 +20,29 @@
   // ============================================================================
   const SHARED = {
     skin: [
-      ['Trắng sứ', '#ffd8c2', 0],
-      ['Hồng đào', '#ffc5a6', 0],
-      ['Mật ong', '#dca07a', 0],
-      ['Nâu ấm', '#b87856', 0],
-      ['Ca cao', '#8f553f', 0],
+      ['Trắng sứ', '#ffe0ce', 0],
+      ['Hồng đào', '#ffcbb2', 0],
+      ['Mật ong', '#e3aa84', 0],
+      ['Nâu ấm', '#be805e', 0],
+      ['Ca cao', '#935943', 0],
     ],
     iris: [
-      ['Biển xanh', '#26a4de', 0],
-      ['Hổ phách', '#d97a2b', 0],
-      ['Thạch anh tím', '#9b5de5', 0],
-      ['Ngọc lục bảo', '#1dd3b0', 0],
-      ['Hồng Ruby', '#ff4d8d', 40],
-      ['Bạc Ngân hà', '#8fa8d6', 40],
+      ['Biển xanh', '#24a8e8', 0],
+      ['Hổ phách', '#e0822d', 0],
+      ['Thạch anh tím', '#9d5ce8', 0],
+      ['Ngọc lục bảo', '#1ad6b2', 0],
+      ['Hồng Ruby', '#ff4d94', 40],
+      ['Bạc Ngân hà', '#7e9ce0', 40],
     ],
     hairColor: [
-      ['Đêm tím', '#352d58', '#7c72bd', '#211a3a', 0],
-      ['Hồng anh đào', '#ff6b95', '#ffd0df', '#9c2d5c', 0],
-      ['Bạc hà Cyber', '#2ecfc6', '#a8fff7', '#156d72', 0],
-      ['Bạch kim', '#e4e1ff', '#ffffff', '#948fb8', 0],
-      ['Đỏ Ruby', '#d62949', '#ff8fa3', '#6e1228', 60],
-      ['Nâu Trà sữa', '#8a5a44', '#cfa07e', '#4d2e22', 60],
-      ['Xanh Tinh vân', '#2b59ff', '#80bfff', '#16287a', 60],
-      ['Vàng Ánh kim', '#f5bd33', '#fff0a6', '#9e6b14', 60],
+      ['Đêm tím', '#342e5c', '#8e84d6', '#211c3d', 0],
+      ['Hồng anh đào', '#ff6b98', '#ffd6e4', '#b8396a', 0],
+      ['Bạc hà Cyber', '#28d1c8', '#b8fff9', '#16787d', 0],
+      ['Bạch kim', '#dcd8ff', '#ffffff', '#948ec2', 0],
+      ['Đỏ Ruby', '#dc2b4e', '#ff9ebb', '#7d1630', 60],
+      ['Nâu Trà sữa', '#8f5f49', '#deb292', '#543426', 60],
+      ['Xanh Tinh vân', '#2f62ff', '#94c8ff', '#1a328a', 60],
+      ['Vàng Ánh kim', '#f5be36', '#fff3b8', '#a87318', 60],
     ],
   };
 
@@ -58,32 +64,32 @@
         ['Tết bím đôi', '#ffd166', 100],
       ],
       top: [
-        ['Khoác Racing Crop', '#16d6eb', '#ffffff', 0],
-        ['Áo Thủy thủ Idol', '#fff6fb', '#ff6495', 110],
-        ['Len trễ vai Đào', '#ff85a9', '#ffe3ec', 120],
-        ['Corset Cyber Neon', '#252042', '#3bf4fb', 150],
+        ['Khoác Racing Crop', '#24d8ec', '#ffffff', 0],
+        ['Áo Thủy thủ Idol', '#fff5fa', '#ff5c92', 110],
+        ['Len trễ vai Đào', '#ff85a9', '#ffe5ee', 120],
+        ['Corset Cyber Neon', '#312b54', '#3ef6fc', 150],
         ['Hoodie Tai thỏ Crop', '#b983ff', '#fff5ff', 130],
-        ['Blazer Nữ sinh', '#2a3356', '#ff5c8a', 140],
-        ['Áo ống Sao đêm', '#ff3868', '#ffd166', 130],
-        ['Gile Da Đỏ Diva', '#d82348', '#e5ecf8', 150],
-        ['Yếm Lễ hội Ánh kim', '#ffc442', '#9363ff', 160],
-        ['Phao ngắn Y2K', '#80ed99', '#ffffff', 140],
+        ['Blazer Nữ sinh', '#2f3b66', '#ff5c8a', 140],
+        ['Áo ống Sao đêm', '#ff3b6b', '#ffd166', 130],
+        ['Gile Da Đỏ Diva', '#dc264c', '#eef3ff', 150],
+        ['Yếm Lễ hội Ánh kim', '#ffc442', '#9b6bff', 160],
+        ['Phao ngắn Y2K', '#7bf1a8', '#ffffff', 140],
       ],
       bottom: [
-        ['Chân váy Xếp ly', '#49476e', '#ff6495', 0],
+        ['Chân váy Xếp ly', '#3c3b64', '#ff6495', 0],
         ['Váy xòe Tầng Idol', '#ff6b9d', '#fff5fb', 120],
-        ['Cargo Túi hộp Nữ', '#252842', '#3bf4fb', 110],
-        ['Short Jeans + Tất đùi', '#3d6cb9', '#1c1d33', 110],
-        ['Quần ống loe Y2K', '#2d264c', '#ff99c8', 130],
-        ['Váy chữ A Khóa kéo', '#1d1e30', '#d8e2ff', 120],
-        ['Jogger Phản quang', '#e9edff', '#16d6eb', 100],
+        ['Cargo Túi hộp Nữ', '#313659', '#3bf4fb', 110],
+        ['Short Jeans + Tất đùi', '#4676c4', '#272946', 110],
+        ['Quần ống loe Y2K', '#362e5c', '#ff99c8', 130],
+        ['Váy chữ A Khóa kéo', '#2a2c48', '#d8e2ff', 120],
+        ['Jogger Phản quang', '#eaeeff', '#16d6eb', 100],
         ['Váy Bút chì Xẻ tà', '#7b2cbf', '#ffd166', 130],
       ],
       shoe: [
-        ['Sneaker Đế xuồng Cloud', '#e5efff', '#72efdd', 0],
-        ['Bốt Chiến binh Cao cổ', '#1c1d30', '#ff5d8f', 110],
-        ['Giày Mary Jane Idol', '#23192d', '#ff85a9', 90],
-        ['Sneaker Laser Neon', '#1d2440', '#80ff95', 120],
+        ['Sneaker Đế xuồng Cloud', '#eef4ff', '#64f2e0', 0],
+        ['Bốt Chiến binh Cao cổ', '#292b45', '#ff5d8f', 110],
+        ['Giày Mary Jane Idol', '#2e223d', '#ff85a9', 90],
+        ['Sneaker Laser Neon', '#283258', '#80ff95', 120],
         ['Bốt Cổ ngắn Y2K', '#fff5fb', '#ff6b9d', 100],
         ['Cao gót Pha lê', '#b8c0ff', '#ffffff', 130],
         ['Giày Skate Kẹo dâu', '#fe749c', '#fff6fb', 90],
@@ -95,7 +101,7 @@
         ['Kính Cyber Hologram', '#3bf4fb', 110],
         ['Tai mèo Phát sáng', '#ff65b3', 100],
         ['Nơ Đại Idol', '#ff477e', 90],
-        ['Cánh Thiên thần Pha lê', '#b8f2ff', 220],
+        ['Cánh Thiên thần Pha lê', '#a8f0ff', 220],
         ['Vòng Hào quang Sao', '#ffe066', 180],
         ['Vương miện Công chúa', '#ffd166', 160],
         ['Balo Ngôi sao Mini', '#c77dff', 140],
@@ -109,7 +115,7 @@
       tabs: ['Kiểu tóc', 'Màu tóc', 'Áo Nam', 'Quần Nam', 'Giày Nam', 'Phụ kiện Nam', 'Màu mắt', 'Làn da'],
       hair: [
         ['Two-Block Hàn Quốc', '#5ea8ff', 0],
-        ['Tóc dựng Streetwear', '#3bf4fb', 0],
+        ['Tóc dựng Anime Street', '#3bf4fb', 0],
         ['Undercut Vuốt ngược', '#8d99ae', 90],
         ['Xoăn Layer Lãng tử', '#c77dff', 100],
         ['Mullet Hiện đại', '#ff6b6b', 110],
@@ -118,40 +124,40 @@
         ['Buzz Cut Phá cách', '#4cc9f0', 80],
       ],
       top: [
-        ['Khoác Techwear Cyan', '#1b243b', '#2ef2ff', 0],
-        ['Áo Bomber Varsity', '#284b9e', '#f8f9ff', 120],
-        ['Hoodie Oversize + Xích', '#302b4f', '#c77dff', 120],
-        ['Áo Khoác Da Biker', '#191a26', '#ef233c', 150],
-        ['Suit Tổng tài Lịch lãm', '#1b2038', '#e5ecf8', 160],
-        ['Áo Bóng rổ Street', '#ef233c', '#ffd166', 110],
-        ['Giáp vai Cyber Neon', '#19223c', '#56cfe1', 170],
-        ['Sơ mi Khoác Layer', '#3a7ca5', '#ffffff', 120],
-        ['Áo Đua xe Pro Moto', '#d90429', '#edf2f4', 150],
-        ['Gile Phao Streetwear', '#ff9f1c', '#22263d', 140],
+        ['Khoác Techwear Cyan', '#283352', '#36f4ff', 0],
+        ['Áo Bomber Varsity', '#2d54b0', '#f6f8ff', 120],
+        ['Hoodie Oversize + Xích', '#3a3460', '#c77dff', 120],
+        ['Áo Khoác Da Biker', '#2a2c42', '#ff3355', 150],
+        ['Suit Tổng tài Lịch lãm', '#283050', '#eef3ff', 160],
+        ['Áo Bóng rổ Street', '#e62e4d', '#ffd166', 110],
+        ['Giáp vai Cyber Neon', '#263358', '#56cfe1', 170],
+        ['Sơ mi Khoác Layer', '#3d82ab', '#ffffff', 120],
+        ['Áo Đua xe Pro Moto', '#dc1f3c', '#edf2f4', 150],
+        ['Gile Phao Streetwear', '#ff9f1c', '#2e3454', 140],
       ],
       bottom: [
-        ['Cargo Dây đai Tech', '#20243a', '#2ef2ff', 0],
-        ['Jogger Phản quang Nam', '#1c2033', '#72efdd', 100],
-        ['Jeans Ống rộng Skater', '#345995', '#dce6f7', 110],
-        ['Quần Âu + Xích bạc', '#1a1c2c', '#c6d1eb', 120],
-        ['Short Bóng rổ Layer', '#262944', '#ef233c', 100],
-        ['Quần Da Moto Biker', '#171824', '#adb5bd', 130],
+        ['Cargo Dây đai Tech', '#2d3350', '#36f4ff', 0],
+        ['Jogger Phản quang Nam', '#292f4a', '#72efdd', 100],
+        ['Jeans Ống rộng Skater', '#3d68ad', '#dce6f7', 110],
+        ['Quần Âu + Xích bạc', '#282c46', '#cdd7f0', 120],
+        ['Short Bóng rổ Layer', '#313758', '#ff3b5c', 100],
+        ['Quần Da Moto Biker', '#272a40', '#bcc6dc', 130],
         ['Quần Dù B-Boy Rộng', '#dce2f0', '#3a86ff', 120],
-        ['Quần Punk Đai chéo', '#4a1525', '#e5ecf8', 140],
+        ['Quần Punk Đai chéo', '#5c1f35', '#eef3ff', 140],
       ],
       shoe: [
         ['High-Top Street Đỏ Đen', '#e63946', '#f8f9ff', 0],
-        ['Sneaker Đế khí Neon', '#1d2642', '#3bf4fb', 110],
-        ['Bốt Chiến thuật Cổ cao', '#191b28', '#6c757d', 120],
-        ['Giày Tây Chelsea', '#181622', '#d4a373', 110],
-        ['Giày Skate Chunky', '#2b2d42', '#ffd166', 90],
-        ['Giày Cyber Mecha', '#222a48', '#80ff95', 130],
+        ['Sneaker Đế khí Neon', '#29355c', '#3bf4fb', 110],
+        ['Bốt Chiến thuật Cổ cao', '#282c42', '#8d99ae', 120],
+        ['Giày Tây Chelsea', '#2a2538', '#e0b084', 110],
+        ['Giày Skate Chunky', '#353856', '#ffd166', 90],
+        ['Giày Cyber Mecha', '#2c365e', '#80ff95', 130],
         ['Sneaker Trắng Minimal', '#f4f7ff', '#3a86ff', 90],
       ],
       extra: [
         ['Tai nghe Studio Pro', '#3bf4fb', 0],
         ['Không dùng', '#31374e', 0],
-        ['Kính Đen Ngầu', '#16192b', 80],
+        ['Kính Đen Ngầu', '#252942', 80],
         ['Kính Cyber Visor', '#00f5d4', 110],
         ['Tai Sói Đêm Neon', '#4ea8de', 100],
         ['Mũ Snapback Ngược', '#e63946', 90],
@@ -163,24 +169,28 @@
     },
   ];
 
-  // Tab index -> slot index in look array [gender, skin, iris, hairStyle, top, bottom, shoe, extra, hairColor]
   const TAB_TO_SLOT = [3, 8, 4, 5, 6, 7, 2, 1];
 
   const DANCE_MOVES = [
-    '🔀 Tự động Mix',
-    '🔥 Nhún Hip-Hop',
-    '🌊 Sóng Cơ Thể',
-    '✨ K-Pop Point',
-    '🌙 Moonwalk Trượt',
-    '⚡ Shuffle Đường Phố',
-    '🤖 Pop & Lock',
-    '🕺 Disco Ánh Sao',
-    '✖ Criss-Cross',
-    '🌪 Xoay Vũ Đạo',
-    '👟 House Skate',
-    '💖 Thả Tim Idol',
-    '💥 B-Boy Toprock',
-    '👑 Fever Bùng Nổ',
+    '🔀 Tự động Mix (18 điệu)',
+    '✨ Idol Groove Bounce',
+    '🔥 Hip-Hop Street Rock',
+    '☁ Slickback Trượt Không',
+    '🌙 Moonwalk Cổ Điển',
+    '🌊 Sóng Cơ Thể (Body Wave)',
+    '👉 K-Pop Point & Whip',
+    '⚡ Melbourne Shuffle',
+    '🤖 Pop & Lock Tutting',
+    '🐰 Y2K Hype Hop',
+    '🌟 Waacking Disco Star',
+    '✖ Criss-Cross Jump',
+    '🌪 Xoay Pirouette & Kick',
+    '👟 House Footwork',
+    '💖 Thả Tim Idol ♡',
+    '🕶 Cyber Matrix Lean',
+    '💥 B-Boy Toprock & Drop',
+    '🎵 Kick-Ball-Change',
+    '👑 Super Fever Encore',
   ];
 
   const validIdx = (v, len) => (Number.isInteger(v) && v >= 0 && v < len ? v : 0);
@@ -272,10 +282,44 @@
   }
 
   // ============================================================================
-  // 2. THREE.JS GEOMETRY, PHONG STUDIO MATERIALS, FACE CANVAS & JOINT BATCHING
+  // 2. ANIME CEL/TOON SHADING, INVERTED-HULL OUTLINE & GEOMETRY SCULPTORS
   // ============================================================================
-  let renderer;
+  let renderer, toonRamp, skinRamp;
   const geometries = {}, materials = new Map();
+
+  function makeRamp(stops) {
+    if (!T.DataTexture) return null;
+    const data = new Uint8Array(stops.length * 4);
+    stops.forEach(([r, g, b], i) => {
+      data[i * 4] = r;
+      data[i * 4 + 1] = g;
+      data[i * 4 + 2] = b;
+      data[i * 4 + 3] = 255;
+    });
+    const tex = new T.DataTexture(data, stops.length, 1);
+    if (T.NearestFilter) {
+      tex.minFilter = T.NearestFilter;
+      tex.magFilter = T.NearestFilter;
+    }
+    tex.needsUpdate = true;
+    return tex;
+  }
+
+  function ensureRamps() {
+    if (!toonRamp) {
+      toonRamp = makeRamp([
+        [176, 158, 212],
+        [218, 206, 238],
+        [247, 245, 253],
+        [255, 255, 255],
+      ]);
+      skinRamp = makeRamp([
+        [228, 198, 210],
+        [248, 238, 244],
+        [255, 255, 255],
+      ]);
+    }
+  }
 
   function group(p, x = 0, y = 0, z = 0) {
     const a = new T.Group();
@@ -284,17 +328,23 @@
     return a;
   }
 
-  function mesh(p, g, c, x, y, z, w, h, d, lit = true) {
-    const mKey = c + ':' + lit;
+  function toonMat(c, lit = true) {
+    const mKey = 'toon:' + c + ':' + lit;
     if (!materials.has(mKey)) {
-      materials.set(
-        mKey,
-        lit
-          ? new T.MeshPhongMaterial({ color: c, shininess: 28, specular: 0x2a2548 })
-          : new T.MeshBasicMaterial({ color: c })
-      );
+      ensureRamps();
+      const mat = !lit
+        ? new T.MeshBasicMaterial({ color: c })
+        : T.MeshToonMaterial
+          ? new T.MeshToonMaterial({ color: c, gradientMap: toonRamp })
+          : new T.MeshPhongMaterial({ color: c, shininess: 24 });
+      mat.userData = { batchable: lit };
+      materials.set(mKey, mat);
     }
-    const a = new T.Mesh(g, materials.get(mKey));
+    return materials.get(mKey);
+  }
+
+  function mesh(p, g, c, x, y, z, w, h, d, lit = true) {
+    const a = new T.Mesh(g, toonMat(c, lit));
     a.position.set(x, y, z);
     a.scale.set(w, h, d);
     p.add(a);
@@ -302,36 +352,38 @@
   }
 
   function oval(p, c, ...v) {
-    return mesh(p, (geometries.ball ??= new T.SphereGeometry(1, 22, 16)), c, ...v);
+    return mesh(p, (geometries.ball ??= new T.SphereGeometry(1, 24, 18)), c, ...v);
   }
   function box(p, c, ...v) {
     return mesh(p, (geometries.box ??= new T.BoxGeometry()), c, ...v);
   }
   function tube(p, c, x, y, z, r, h, d = r, ratio = 1, lit = true) {
-    return mesh(p, (geometries['tube' + ratio] ??= new T.CylinderGeometry(ratio, 1, 1, 20)), c, x, y, z, r, h, d, lit);
+    return mesh(p, (geometries['tube' + ratio] ??= new T.CylinderGeometry(ratio, 1, 1, 24)), c, x, y, z, r, h, d, lit);
   }
   function cone(p, c, x, y, z, r, h, d = r, lit = true) {
-    return mesh(p, (geometries.cone ??= new T.ConeGeometry(1, 1, 18)), c, x, y, z, r, h, d, lit);
+    return mesh(p, (geometries.cone ??= new T.ConeGeometry(1, 1, 20)), c, x, y, z, r, h, d, lit);
   }
   function ring(p, c, r, y, width = 0.013, lit = false) {
-    const a = mesh(p, (geometries['ring' + width] ??= new T.TorusGeometry(1, width, 8, 56)), c, 0, y, 0, r, r, r, lit);
+    const a = mesh(p, (geometries['ring' + width] ??= new T.TorusGeometry(1, width, 10, 60)), c, 0, y, 0, r, r, r, lit);
     a.rotation.x = pi / 2;
     return a;
   }
   function torus(p, c, x, y, z, r, tubeR = 0.08, lit = true) {
-    return mesh(p, (geometries['tor' + tubeR] ??= new T.TorusGeometry(1, tubeR, 8, 28)), c, x, y, z, r, r, r, lit);
+    return mesh(p, (geometries['tor' + tubeR] ??= new T.TorusGeometry(1, tubeR, 10, 32)), c, x, y, z, r, r, r, lit);
   }
 
-  // Smooth elliptical cross-section lofting from bottom to top (+Z front UV center).
-  function shape(parent, col, rows, segments = 22, pleats = 0, lit = true) {
-    const gKey = JSON.stringify([rows, segments, pleats]);
+  // Closed elliptical loft with optional smooth pleats or integrated anime nose peak (nose > 0).
+  function shape(parent, col, rows, segments = 28, pleats = 0, lit = true, nose = 0) {
+    const gKey = JSON.stringify(['s', rows, segments, pleats, nose]);
     if (!geometries[gKey]) {
       const g = new T.BufferGeometry(), pos = [], uv = [], indices = [];
       const spanY = Math.max(1e-4, rows.at(-1)[0] - rows[0][0]);
-      rows.forEach(([y, w, d, x = 0, z = 0], i) => {
+      rows.forEach(([y, w, d, x = 0, z = 0, nPeak = 0], i) => {
         for (let j = 0; j <= segments; j++) {
-          const u = j / segments, t = (u - 0.5) * 2 * pi, k = 1 + pleats * cos(16 * t);
-          pos.push(x + sin(t) * w * k, y, z + cos(t) * d * k);
+          const u = j / segments, t = (u - 0.5) * 2 * pi;
+          const k = 1 + pleats * cos(14 * t);
+          const frontNose = (nose || nPeak) ? (nPeak || 0) * Math.pow(Math.max(0, cos(t)), 26) : 0;
+          pos.push(x + sin(t) * w * k, y, z + cos(t) * d * k + frontNose);
           uv.push(u, (y - rows[0][0]) / spanY);
           if (i && j) {
             const b = i * (segments + 1) + j, a = b - segments - 1;
@@ -341,6 +393,105 @@
       });
       g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
       g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
+      g.setIndex(indices);
+      g.computeVertexNormals();
+      geometries[gKey] = g;
+    }
+    return mesh(parent, geometries[gKey], col, 0, 0, 0, 1, 1, 1, lit);
+  }
+
+  // Open-front C-arc garment shell (for open jackets, blazers, overshirts, vests with real thickness!).
+  // t runs around the sides & back from +gapAngle to (2*pi - gapAngle), where 0 is +Z (front chest).
+  function openGarment(parent, col, rows, gapHalfAngle = 0.42, thick = 0.015, segments = 26) {
+    const gKey = JSON.stringify(['og', rows, gapHalfAngle, thick, segments]);
+    if (!geometries[gKey]) {
+      const g = new T.BufferGeometry(), pos = [], indices = [];
+      const ringLen = (segments + 1) * 2;
+      rows.forEach(([y, w, d, x = 0, z = 0], i) => {
+        // Outer arc from +gapHalfAngle around pi (back) to 2*pi - gapHalfAngle
+        for (let j = 0; j <= segments; j++) {
+          const t = gapHalfAngle + (j / segments) * (2 * pi - 2 * gapHalfAngle);
+          pos.push(x + sin(t) * w, y, z + cos(t) * d);
+        }
+        // Inner lining arc (slightly smaller by thick)
+        for (let j = 0; j <= segments; j++) {
+          const t = gapHalfAngle + (j / segments) * (2 * pi - 2 * gapHalfAngle);
+          pos.push(x + sin(t) * Math.max(0.01, w - thick), y, z + cos(t) * Math.max(0.01, d - thick));
+        }
+        if (i > 0) {
+          const cur = i * ringLen, prv = (i - 1) * ringLen;
+          for (let j = 0; j < segments; j++) {
+            // Outer wall
+            const a0 = prv + j, a1 = prv + j + 1, b0 = cur + j, b1 = cur + j + 1;
+            indices.push(a0, a1, b1, b1, b0, a0);
+            // Inner wall (reversed winding)
+            const ia0 = prv + segments + 1 + j, ia1 = ia0 + 1, ib0 = cur + segments + 1 + j, ib1 = ib0 + 1;
+            indices.push(ia0, ib1, ia1, ib1, ia0, ib0);
+          }
+          // Left & right front lapel edge caps!
+          const lOut0 = prv, lIn0 = prv + segments + 1, lOut1 = cur, lIn1 = cur + segments + 1;
+          indices.push(lIn0, lOut0, lOut1, lOut1, lIn1, lIn0);
+          const rOut0 = prv + segments, rIn0 = prv + ringLen - 1, rOut1 = cur + segments, rIn1 = cur + ringLen - 1;
+          indices.push(rOut0, rIn0, rIn1, rIn1, rOut1, rOut0);
+        }
+      });
+      // Top & bottom hem caps
+      const topBase = (rows.length - 1) * ringLen;
+      for (let j = 0; j < segments; j++) {
+        indices.push(j, j + 1, segments + 1 + j + 1, segments + 1 + j + 1, segments + 1 + j, j);
+        const to0 = topBase + j, to1 = topBase + j + 1, ti0 = topBase + segments + 1 + j, ti1 = ti0 + 1;
+        indices.push(to0, ti1, to1, ti1, to0, ti0);
+      }
+      g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      g.setIndex(indices);
+      g.computeVertexNormals();
+      geometries[gKey] = g;
+    }
+    return mesh(parent, geometries[gKey], col, 0, 0, 0, 1, 1, 1, true);
+  }
+
+  // Curved diamond-blade 3D anime hair / wing feather lock along a smooth CatmullRomCurve3!
+  function hairLock(parent, col, points, wRoot = 0.032, wMid = 0.045, thick = 0.018, steps = 14, lit = true) {
+    const gKey = JSON.stringify(['hl', points, wRoot, wMid, thick, steps]);
+    if (!geometries[gKey]) {
+      const curve = new T.CatmullRomCurve3(points.map((v) => new T.Vector3(...v)));
+      const pts = curve.getPoints(steps);
+      const frames = curve.computeFrenetFrames(steps, false);
+      const g = new T.BufferGeometry(), pos = [], indices = [];
+      const upRef = new T.Vector3(0, 0, 1);
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        // Swell softly in the middle and taper cleanly to a fine anime tip at u=1
+        const env = u < 0.35
+          ? lerp(wRoot, wMid, smooth(u / 0.35))
+          : lerp(wMid, 0.002, Math.pow((u - 0.35) / 0.65, 1.15));
+        const th = thick * (1 - 0.85 * u * u);
+        const p = pts[i];
+        const tang = frames.tangents[i];
+        // Stable outward normal facing away from head center (0, 0.08, 0)
+        let outDir = p.clone().sub(new T.Vector3(0, 0.06, -0.02));
+        outDir.addScaledVector(tang, -outDir.dot(tang));
+        if (outDir.lengthSq() < 1e-5) outDir.copy(upRef);
+        outDir.normalize();
+        const sideDir = new T.Vector3().crossVectors(tang, outDir).normalize();
+
+        // 4-point diamond blade cross-section: [outer ridge, +side, inner back, -side]
+        const ring = [
+          p.clone().addScaledVector(outDir, th * 0.72),
+          p.clone().addScaledVector(sideDir, env),
+          p.clone().addScaledVector(outDir, -th * 0.45),
+          p.clone().addScaledVector(sideDir, -env),
+        ];
+        for (const rv of ring) pos.push(rv.x, rv.y, rv.z);
+        if (i > 0) {
+          const cur = i * 4, prv = (i - 1) * 4;
+          for (let k = 0; k < 4; k++) {
+            const kn = (k + 1) % 4;
+            indices.push(prv + k, prv + kn, cur + kn, cur + kn, cur + k, prv + k);
+          }
+        }
+      }
+      g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
       g.setIndex(indices);
       g.computeVertexNormals();
       geometries[gKey] = g;
@@ -359,9 +510,11 @@
     return mesh(p, line, c, 0, 0, 0, 1, 1, 1, lit);
   }
 
-  function makeup(skin, iris, male) {
-    const mKey = 'face_v2_' + skin + iris + male;
+  // High-appeal 1024x512 Anime/Idol Face Canvas with 4 live expressions ('open', 'blink', 'happy', 'miss')
+  function makeup(skin, iris, male, expr = 'open') {
+    const mKey = `face_v3_${skin}_${iris}_${male}_${expr}`;
     if (materials.has(mKey)) return materials.get(mKey);
+    ensureRamps();
     const cv = document.createElement('canvas');
     cv.width = 1024;
     cv.height = 512;
@@ -369,12 +522,13 @@
     if (c) {
       c.fillStyle = skin;
       c.fillRect(0, 0, 1024, 512);
-      // Subtle forehead & chin contour warmth
-      const crown = c.createLinearGradient(0, 0, 0, 512);
-      crown.addColorStop(0, 'rgba(180,75,85,0.10)');
-      crown.addColorStop(0.45, 'rgba(255,255,255,0)');
-      crown.addColorStop(1, 'rgba(155,65,75,0.13)');
-      c.fillStyle = crown;
+
+      // Soft warm forehead & jawline subsurface tint
+      const amb = c.createLinearGradient(0, 0, 0, 512);
+      amb.addColorStop(0, 'rgba(195,88,100,0.09)');
+      amb.addColorStop(0.45, 'rgba(255,255,255,0)');
+      amb.addColorStop(1, 'rgba(180,75,90,0.11)');
+      c.fillStyle = amb;
       c.fillRect(0, 0, 1024, 512);
 
       c.translate(512, 0);
@@ -382,6 +536,14 @@
         if (typeof Path2D !== 'undefined') {
           c.fillStyle = col;
           c.fill(new Path2D(d));
+        }
+      };
+      const strokePath = (d, col, lw = 4) => {
+        if (typeof Path2D !== 'undefined') {
+          c.strokeStyle = col;
+          c.lineWidth = lw;
+          c.lineCap = 'round';
+          c.stroke(new Path2D(d));
         }
       };
       const ellipse = (x, y, w, h, fill) => {
@@ -400,96 +562,146 @@
       for (const side of [-1, 1]) {
         c.save();
         c.scale(side, 1);
-        // Cheek blush / warm contour
-        haze(108, 342, male ? 54 : 68, male ? '#d96b5526' : '#ff527768');
-        haze(80, 256, 62, '#9e3e483c');
-        // Eyebrows: arched idol brow for Female, sharp charismatic K-Pop brow for Male
-        if (male) {
-          path('M22 232 L82 212 L136 220 L130 231 L79 224 L26 242 Z', '#2a1f33');
-          c.translate(0, 48);
-          c.scale(1, 0.83);
-        } else {
-          path('M26 236 Q76 198 132 220 Q88 210 31 246 Z', '#432842');
-        }
-        // Double eyelid crease
-        path('M30 264 Q72 236 118 258 Q74 244 30 268 Z', '#7d435288');
-        // Crisp sclera
-        const eyeOutline = 'M25 303 Q55 247 118 272 Q102 340 25 303';
-        path(eyeOutline, '#fffbfc');
-        c.save();
-        if (typeof Path2D !== 'undefined') c.clip(new Path2D(eyeOutline));
-        // Upper sclera lash shadow
-        ellipse(72, 263, 56, 18, 'rgba(52,35,84,0.22)');
-        // Multi-layer jewel iris
-        const grad = c.createLinearGradient(0, 255, 0, 324);
-        grad.addColorStop(0, '#0b0e29');
-        grad.addColorStop(0.45, iris);
-        grad.addColorStop(0.86, iris);
-        grad.addColorStop(1, '#c4fbff');
-        ellipse(70, 289, 30, 35, '#1e1430');
-        ellipse(70, 290, 26, 31, grad);
-        // Lower luminous iris crescent
-        ellipse(70, 304, 17, 11, 'rgba(210,252,255,0.52)');
-        // Deep pupil
-        ellipse(70, 283, 13.5, 20, '#141126');
-        // Dual starlight catchlights
-        ellipse(58, 275, 8.5, 10.5, '#ffffff');
-        ellipse(82, 303, 4.5, 4.5, '#ffffff');
-        ellipse(63, 298, 2.5, 2.5, 'rgba(255,255,255,0.85)');
-        c.restore();
 
-        // Eyeliner & winged lashes
+        // Warm idol cheek blush (stronger rosy glow for Female & Happy)
+        haze(94, 336, male ? 46 : 64, male ? '#dc6c5826' : expr === 'happy' ? '#ff4d7d78' : '#ff598358');
+
+        // Eyebrows: gentle expressive arch for Female, sleek confident K-Pop sword brow for Male
+        const browDrop = expr === 'happy' ? -5 : expr === 'miss' ? 6 : 0;
         if (male) {
-          path('M22 303 Q52 252 114 266 L132 260 L118 276 Q66 259 22 303', '#1f1324');
-          path('M58 317 Q98 318 114 292 Q103 321 58 317', '#5a3346');
+          path(`M25 ${228 + browDrop} Q68 ${214 + browDrop} 128 ${218 + browDrop} L123 ${228 + browDrop} Q68 ${224 + browDrop} 27 ${236 + browDrop} Z`, '#271e33');
         } else {
-          path('M22 303 Q50 250 110 261 L137 246 L121 269 L136 264 L112 282 Q66 256 22 303', '#241226');
-          path('M58 318 Q98 320 114 292 Q103 323 58 318', '#68354e');
-          path('M103 264 L120 241 L113 272 M91 260 L102 244 L100 266', '#2c1428');
-          // Delicate lower lashes & aegyo-sal glow
-          ellipse(74, 326, 26, 4, 'rgba(255,235,238,0.42)');
+          path(`M28 ${226 + browDrop} Q74 ${202 + browDrop} 126 ${219 + browDrop} Q80 ${211 + browDrop} 31 ${234 + browDrop} Z`, '#3d253d');
+        }
+
+        if (expr === 'blink') {
+          // Graceful curved closed lash line
+          const yB = male ? 292 : 294;
+          path(`M28 ${yB} Q72 ${yB + 22} 118 ${yB - 2} L128 ${yB - 8} Q72 ${yB + 31} 26 ${yB + 5} Z`, '#241328');
+        } else if (expr === 'happy') {
+          // Joyful idol ^ ^ crescent smile eyes!
+          const yH = male ? 290 : 288;
+          path(`M28 ${yH + 8} Q72 ${yH - 28} 118 ${yH + 6} L125 ${yH + 2} Q72 ${yH - 40} 25 ${yH + 2} Z`, '#241328');
+          if (!male) strokePath('M96 322 L104 314 M110 324 L118 316', '#ff6492', 3.2);
+        } else if (expr === 'miss') {
+          // Cute > < wince eyes
+          path('M32 272 L106 292 L32 312 L36 302 L84 292 L36 282 Z', '#28152c');
+        } else {
+          // OPEN EXPRESSIVE ANIME / K-POP EYES
+          if (male) {
+            // Handsome sharp K-Pop gaze (clear, bright, horizontally balanced—not tiny slits!)
+            strokePath('M34 252 Q74 238 114 254', 'rgba(110,58,72,0.48)', 2.8);
+            const mEye = 'M26 290 Q58 252 118 269 Q104 317 26 290 Z';
+            path(mEye, '#ffffff');
+            c.save();
+            if (typeof Path2D !== 'undefined') c.clip(new Path2D(mEye));
+            ellipse(73, 262, 54, 15, 'rgba(42,30,74,0.22)');
+            const grad = c.createLinearGradient(0, 255, 0, 314);
+            grad.addColorStop(0, '#0d112c');
+            grad.addColorStop(0.45, iris);
+            grad.addColorStop(1, '#befaff');
+            ellipse(72, 283, 26, 28, '#1b142e');
+            ellipse(72, 284, 22.5, 25, grad);
+            ellipse(72, 297, 14, 8, 'rgba(215,253,255,0.55)');
+            ellipse(72, 281, 11, 14, '#131024');
+            ellipse(61, 273, 7.5, 8.5, '#ffffff');
+            ellipse(83, 294, 3.8, 3.8, '#ffffff');
+            c.restore();
+            // Crisp upper lash line
+            path('M23 291 Q56 248 118 266 L131 261 L120 274 Q66 258 23 291 Z', '#1e1224');
+            path('M56 306 Q95 308 114 289 Q102 311 56 306 Z', '#5c3648');
+          } else {
+            // Big, round-arched, heartwarming Anime Idol eyes for Female!
+            strokePath('M34 244 Q74 226 114 246', 'rgba(120,58,76,0.46)', 3);
+            const fEye = 'M26 296 Q48 240 116 260 Q112 329 52 320 Q32 314 26 296 Z';
+            path(fEye, '#ffffff');
+            c.save();
+            if (typeof Path2D !== 'undefined') c.clip(new Path2D(fEye));
+            ellipse(72, 256, 56, 17, 'rgba(54,34,90,0.20)');
+            const grad = c.createLinearGradient(0, 246, 0, 322);
+            grad.addColorStop(0, '#111338');
+            grad.addColorStop(0.42, iris);
+            grad.addColorStop(0.82, iris);
+            grad.addColorStop(1, '#d1fcff');
+            ellipse(72, 286, 33, 37, '#221536');
+            ellipse(72, 287, 29, 33, grad);
+            // Luminous lower jewel crescent
+            ellipse(72, 304, 19, 11, 'rgba(225,254,255,0.62)');
+            // Deep pupil
+            ellipse(72, 284, 14, 18, '#16112b');
+            // Sparkling main catchlight + secondary droplet catchlights
+            ellipse(57, 271, 10, 11.5, '#ffffff');
+            ellipse(86, 301, 5, 5, '#ffffff');
+            ellipse(61, 303, 3, 3, 'rgba(255,255,255,0.88)');
+            c.restore();
+            // Lush curved idol upper eyelashes + winged tips
+            path('M23 297 Q46 235 115 256 L134 245 L121 264 L133 261 L116 274 Q62 248 23 297 Z', '#231128');
+            path('M98 250 L112 234 L107 256 M82 246 L91 233 L90 250', '#2b1430');
+            // Soft lower lid line + warm aegyo-sal shimmer
+            path('M48 319 Q88 324 112 298 Q94 326 48 319 Z', '#6d3954');
+            ellipse(74, 329, 25, 3.8, 'rgba(255,238,244,0.45)');
+          }
         }
         c.restore();
       }
-      // Sculpted nose bridge & warm tip highlight
-      haze(0, 358, 21, '#c4554455');
-      ellipse(-5, 340, 3, 16, 'rgba(180,85,75,0.18)');
-      ellipse(0, 353, 4.5, 5.5, '#fff7e8e6');
-      path('M-12 364 Q-3 372 11 364 Q0 368 -12 364', '#ad554c');
 
-      // Lips: tinted glossy rose for Female, clean natural smirk for Male
-      if (!male) {
-        haze(0, 407, 29, '#ff457158');
-        path('M-34 399 Q-8 393 0 399 Q8 393 34 398 Q0 429 -34 399', '#e05772');
-        path('M-34 398 Q0 407 35 395 Q0 413 -34 398', '#782840');
-        ellipse(-4, 411, 10, 2.2, '#ffe4ec');
+      // Minimal delicate anime nose accent (subtle 2px shadow & tiny warm highlight — NO dark blob!)
+      path('M-4 344 L-8 358 L2 361 Z', 'rgba(175,82,78,0.34)');
+      ellipse(2, 355, 3.2, 4, 'rgba(255,250,244,0.75)');
+
+      // Expressive Mouth / Lips
+      if (expr === 'happy') {
+        // Cheerful open idol cat/star smile!
+        path('M-30 395 Q0 391 30 395 Q24 426 0 426 Q-24 426 -30 395 Z', '#9e2c4c');
+        path('M-20 409 Q0 402 20 409 Q14 424 0 424 Q-14 424 -20 409 Z', '#ff7aa2');
+        path('M-24 396 Q0 393 24 396 L20 402 Q0 400 -20 402 Z', '#ffffff');
+      } else if (expr === 'miss') {
+        strokePath('M-22 408 Q-10 399 0 407 Q10 399 22 408', '#7d3348', 4.2);
+      } else if (!male) {
+        // Sweet upturned glossy idol smile
+        haze(0, 404, 22, '#ff558042');
+        path('M-27 397 Q-7 392 0 396 Q7 392 27 397 Q0 419 -27 397 Z', '#e86482');
+        strokePath('M-29 396 Q0 405 29 396', '#7a2b44', 3.4);
+        ellipse(-4, 406, 8.5, 2, 'rgba(255,238,245,0.85)');
       } else {
-        haze(0, 404, 22, '#c9625d33');
-        path('M-31 399 Q0 405 33 396 Q0 410 -31 399', '#7d3b49');
-        ellipse(-3, 406, 8, 1.5, '#ffdcd2aa');
+        // Confident subtle K-Pop half-smirk
+        strokePath('M-26 399 Q2 406 28 396', '#7a3b4b', 3.4);
+        ellipse(0, 407, 9, 2.2, 'rgba(190,92,98,0.22)');
       }
     }
     const map = new T.CanvasTexture(cv);
     if (T.SRGBColorSpace) map.colorSpace = T.SRGBColorSpace;
     map.anisotropy = 4;
-    const mat = new T.MeshPhongMaterial({ map, shininess: 14, specular: 0x1d1628 });
+    const mat = T.MeshToonMaterial
+      ? new T.MeshToonMaterial({ map, gradientMap: skinRamp })
+      : new T.MeshLambertMaterial({ map });
     materials.set(mKey, mat);
     return mat;
   }
 
-  // Merge rigid Phong parts per joint into 1 vertex-colored draw call while preserving animated pivots.
+  // Merge rigid Toon parts per joint into 1 vertex-colored draw call + 1 crisp BackSide Anime Outline mesh!
   function batchJoints(root) {
+    ensureRamps();
     const groups = [];
     root.traverse((node) => { if (node.isGroup) groups.push(node); });
     if (!materials.has('cloth')) {
-      materials.set('cloth', new T.MeshPhongMaterial({ vertexColors: true, shininess: 28, specular: 0x2a2548 }));
+      materials.set(
+        'cloth',
+        T.MeshToonMaterial
+          ? new T.MeshToonMaterial({ vertexColors: true, gradientMap: toonRamp })
+          : new T.MeshPhongMaterial({ vertexColors: true, shininess: 24 })
+      );
+    }
+    if (!materials.has('outline')) {
+      materials.set('outline', new T.MeshBasicMaterial({ color: '#141028', side: T.BackSide }));
     }
     for (const joint of groups) {
-      const parts = joint.children.filter((o) => o.isMesh && o.material.isMeshPhongMaterial && !o.material.map);
+      const parts = joint.children.filter((o) => o.isMesh && o.material.userData?.batchable && !o.material.map);
       if (parts.length < 2) continue;
       const count = parts.reduce((n, o) => n + o.geometry.attributes.position.count, 0);
-      const xyz = new Float32Array(count * 3), normal = new Float32Array(count * 3), rgb = new Float32Array(count * 3), indices = [];
-      const v = new T.Vector3(), mat = new T.Matrix3();
+      const xyz = new Float32Array(count * 3), outXyz = new Float32Array(count * 3), normal = new Float32Array(count * 3), rgb = new Float32Array(count * 3), indices = [];
+      const v = new T.Vector3(), nrm = new T.Vector3(), mat = new T.Matrix3();
+      const outThick = joint.userData?.thinOutline ? 0.0028 : 0.0042;
       let offset = 0;
       for (const part of parts) {
         part.updateMatrix();
@@ -497,8 +709,13 @@
         const { attributes, index } = part.geometry;
         for (let i = 0; i < attributes.position.count; i++) {
           const k = (i + offset) * 3;
-          v.fromBufferAttribute(attributes.position, i).applyMatrix4(part.matrix).toArray(xyz, k);
-          v.fromBufferAttribute(attributes.normal, i).applyNormalMatrix(mat).toArray(normal, k);
+          v.fromBufferAttribute(attributes.position, i).applyMatrix4(part.matrix);
+          nrm.fromBufferAttribute(attributes.normal, i).applyNormalMatrix(mat).normalize();
+          v.toArray(xyz, k);
+          nrm.toArray(normal, k);
+          outXyz[k] = v.x + nrm.x * outThick;
+          outXyz[k + 1] = v.y + nrm.y * outThick;
+          outXyz[k + 2] = v.z + nrm.z * outThick;
           part.material.color.toArray(rgb, k);
         }
         for (let i = 0; i < index.count; i++) indices.push(index.getX(i) + offset);
@@ -512,6 +729,14 @@
       g.setIndex(indices);
       g.userData.batch = true;
       joint.add(new T.Mesh(g, materials.get('cloth')));
+
+      // Inverted-hull anime ink outline
+      const go = new T.BufferGeometry();
+      go.setAttribute('position', new T.BufferAttribute(outXyz, 3));
+      go.setAttribute('normal', new T.BufferAttribute(normal, 3));
+      go.setIndex(indices);
+      go.userData.batch = true;
+      joint.add(new T.Mesh(go, materials.get('outline')));
     }
   }
 
@@ -520,292 +745,342 @@
   }
 
   // ============================================================================
-  // 3. POLISHED FEMALE & MALE 3D CHARACTER BUILDER + RICH SEPARATED OUTFITS
+  // 3. CURVED RIBBON-BLADE ANIME HAIRSTYLES & FEATHERED/MECHA ACCESSORIES
   // ============================================================================
   function buildHair(head, tails, male, style, hair, streak, shade, accent) {
-    // Base cranial volume
-    oval(head, shade, 0, 0.045, -0.058, 0.206, 0.224, 0.184);
-    oval(head, hair, 0, 0.148, -0.02, 0.208, 0.15, 0.21);
+    // Smooth cranial base cap recessed slightly on +Z so forehead skin never gets a flat horizontal cut!
+    oval(head, shade, 0, 0.055, -0.058, 0.198, 0.215, 0.18);
+    oval(head, hair, 0, 0.145, -0.028, 0.201, 0.148, 0.188);
+
+    // Signature Anime "Angel-Ring" crown highlight arc across upper bangs!
+    piping(head, streak, [[-0.12, 0.168, 0.152], [-0.055, 0.185, 0.18], [0, 0.178, 0.186], [0.06, 0.186, 0.178], [0.12, 0.166, 0.152]], 0.005, false);
 
     if (!male) {
-      // ---------------- FEMALE HAIRSTYLES (0..7) ----------------
-      // Soft idol bangs + side face-framing locks
-      for (let j = 0; j < 4; j++) {
-        const dx = (j - 1.5) * 0.068;
-        const y0 = style === 2 ? 0.025 : 0.032 + 0.014 * Math.abs(j - 1.5);
-        shape(head, hair, [
-          [y0, 0.002, 0.002, dx, 0.175],
-          [y0 + 0.05, 0.032, 0.016, dx * 0.96, 0.184],
-          [0.155, 0.048, 0.03, dx * 0.88, 0.162],
-          [0.23, 0.052, 0.042, dx * 0.65, 0.11],
-          [0.275, 0.024, 0.02, dx * 0.25, 0.03],
-        ], 14);
-      }
+      // ---------------- FEMALE CURVED RIBBON-BLADE HAIRSTYLES (0..7) ----------------
+      const bangCurves = style === 2
+        ? [ // Blunt Hime fringe
+            [[-0.105, 0.235, 0.06], [-0.115, 0.155, 0.174], [-0.11, 0.032, 0.176]],
+            [[-0.052, 0.245, 0.07], [-0.055, 0.162, 0.184], [-0.05, 0.026, 0.183]],
+            [[0.004, 0.25, 0.07], [0.004, 0.165, 0.188], [0.003, 0.024, 0.185]],
+            [[0.056, 0.245, 0.07], [0.06, 0.162, 0.184], [0.055, 0.028, 0.182]],
+            [[0.108, 0.235, 0.06], [0.116, 0.155, 0.173], [0.11, 0.035, 0.175]],
+          ]
+        : [ // Soft parted K-Pop idol bangs sweeping naturally down to eyebrow height
+            [[-0.04, 0.245, 0.06], [-0.108, 0.168, 0.174], [-0.148, 0.032, 0.152]],
+            [[-0.02, 0.25, 0.07], [-0.058, 0.166, 0.185], [-0.078, 0.022, 0.178]],
+            [[0.01, 0.252, 0.07], [0.006, 0.166, 0.188], [-0.008, 0.018, 0.182]],
+            [[0.03, 0.25, 0.07], [0.064, 0.168, 0.185], [0.088, 0.024, 0.176]],
+            [[0.048, 0.245, 0.06], [0.116, 0.168, 0.172], [0.152, 0.032, 0.148]],
+          ];
+      bangCurves.forEach((pts, idx) => {
+        hairLock(head, idx === 3 ? streak : hair, pts, 0.046, 0.054, 0.018, 14);
+      });
+
+      // Cheek-framing sidelocks (hug jawline gracefully!)
       for (const s of [-1, 1]) {
-        const sideLen = style === 2 ? -0.34 : style === 3 ? -0.18 : -0.26;
-        shape(head, hair, [
-          [sideLen, 0.005, 0.005, 0.168 * s, 0.105],
-          [sideLen * 0.62, 0.026, 0.028, 0.162 * s, 0.092],
-          [-0.01, 0.038, 0.052, 0.16 * s, 0.085],
-          [0.13, 0.048, 0.076, 0.148 * s, 0.07],
-          [0.23, 0.052, 0.058, 0.095 * s, 0.055],
-        ], 14);
-        piping(head, streak, [[s * 0.035, 0.268, 0.072], [s * 0.1, 0.21, 0.155], [s * 0.15, 0.13, 0.168]], 0.0045);
+        const yTip = style === 2 ? -0.34 : style === 3 ? -0.19 : -0.28;
+        hairLock(
+          head,
+          hair,
+          [
+            [s * 0.11, 0.22, 0.07],
+            [s * 0.168, 0.11, 0.095],
+            [s * 0.172, -0.03, 0.098],
+            [s * 0.148, yTip * 0.62, 0.102],
+            [s * (style === 3 ? 0.115 : 0.135), yTip, 0.095],
+          ],
+          0.032,
+          0.042,
+          0.02,
+          14
+        );
+        // Secondary temple lock
+        hairLock(
+          head,
+          shade,
+          [
+            [s * 0.14, 0.19, 0.01],
+            [s * 0.19, 0.06, 0.015],
+            [s * 0.182, -0.11, 0.02],
+          ],
+          0.028,
+          0.034,
+          0.018,
+          10
+        );
       }
 
       if (style === 0) {
-        // 0: Tóc đôi Ánh sao (Long Twin-tails)
+        // 0: Tóc đôi Ánh sao (Multi-Ribbon Flowing S-Curve Twin-tails!)
         for (const s of [-1, 1]) {
-          const t = group(head, s * 0.155, 0.17, -0.12);
+          const t = group(head, s * 0.155, 0.165, -0.095);
+          t.userData.thinOutline = true;
           tails.push(t);
-          oval(t, accent, 0, 0.025, 0, 0.072, 0.038, 0.068);
-          shape(t, hair, [
-            [-0.86, 0.004, 0.004, 0.1 * s, -0.11],
-            [-0.68, 0.068, 0.052, 0.14 * s, -0.13],
-            [-0.42, 0.105, 0.08, 0.11 * s, -0.12],
-            [-0.18, 0.096, 0.078, 0.06 * s, -0.07],
-            [0, 0.072, 0.072],
-            [0.06, 0.02, 0.02],
-          ]);
-          piping(t, streak, [[0.04 * s, 0, -0.02], [0.13 * s, -0.28, -0.08], [0.14 * s, -0.64, -0.09]], 0.005);
+          torus(t, accent, 0, 0.01, 0, 0.048, 0.018);
+          for (const bs of [-1, 1]) box(t, accent, bs * 0.042, 0.028, 0.015, 0.052, 0.024, 0.014).rotation.z = -bs * 0.35;
+          // 3 layered ribbon locks per twin-tail for lush anime silhouette
+          hairLock(t, hair, [[0, 0.02, 0], [s * 0.09, -0.18, -0.05], [s * 0.14, -0.48, -0.08], [s * 0.09, -0.82, -0.04]], 0.042, 0.068, 0.034, 16);
+          hairLock(t, shade, [[0, 0.01, -0.02], [s * 0.04, -0.22, -0.1], [s * 0.06, -0.52, -0.12], [s * 0.03, -0.76, -0.08]], 0.036, 0.054, 0.028, 14);
+          hairLock(t, streak, [[s * 0.02, 0.01, 0.02], [s * 0.12, -0.2, -0.02], [s * 0.16, -0.46, -0.04], [s * 0.13, -0.72, -0.01]], 0.018, 0.026, 0.015, 14);
         }
       } else if (style === 1) {
-        // 1: Đuôi ngựa Idol (High Ponytail + Satin Ribbon)
-        const t = group(head, 0, 0.2, -0.155);
+        // 1: Đuôi ngựa Idol (High Bouncy Multi-Blade Ponytail + Satin Ribbon)
+        const t = group(head, 0, 0.195, -0.145);
+        t.userData.thinOutline = true;
         tails.push(t);
-        torus(t, accent, 0, 0.01, 0, 0.062, 0.022);
-        for (const s of [-1, 1]) box(t, accent, s * 0.065, 0.02, 0.02, 0.075, 0.036, 0.018).rotation.z = -s * 0.32;
-        shape(t, hair, [
-          [-0.78, 0.005, 0.005, 0, -0.16],
-          [-0.58, 0.085, 0.065, 0, -0.18],
-          [-0.32, 0.125, 0.095, 0, -0.14],
-          [-0.1, 0.105, 0.09, 0, -0.06],
-          [0.04, 0.055, 0.055],
-        ]);
-        piping(t, streak, [[0.03, 0, -0.04], [0.05, -0.32, -0.15], [0.02, -0.65, -0.16]], 0.006);
-      } else if (style === 2 || style === 5) {
-        // 2: Hime thẳng mượt / 5: Xoăn sóng Hàn
-        const wavy = style === 5;
+        torus(t, accent, 0, 0.01, 0, 0.054, 0.02);
+        for (const s of [-1, 1]) box(t, accent, s * 0.062, 0.025, 0.015, 0.072, 0.032, 0.016).rotation.z = -s * 0.3;
+        hairLock(t, hair, [[0, 0.03, 0], [0, -0.14, -0.12], [0, -0.44, -0.15], [0, -0.76, -0.09]], 0.05, 0.082, 0.04, 16);
         for (const s of [-1, 1]) {
-          const t = group(head, s * 0.085, 0.12, -0.14);
-          tails.push(t);
-          shape(t, hair, [
-            [-0.82, 0.02, 0.015, s * (wavy ? 0.09 : 0.03), -0.1],
-            [-0.62, 0.115, 0.065, s * (wavy ? 0.13 : 0.04), -0.13],
-            [-0.38, 0.135, 0.075, s * (wavy ? 0.06 : 0.05), -0.11],
-            [-0.16, 0.125, 0.08, s * 0.04, -0.07],
-            [0.03, 0.07, 0.06],
-          ], 20, wavy ? 0.06 : 0);
+          hairLock(t, s > 0 ? streak : shade, [[0, 0.02, 0], [s * 0.07, -0.18, -0.1], [s * 0.09, -0.46, -0.12], [s * 0.05, -0.7, -0.07]], 0.032, 0.048, 0.026, 14);
+        }
+      } else if (style === 2 || style === 5) {
+        // 2: Hime thẳng mượt / 5: Xoăn sóng Hàn (Multi-blade flowing back sheet)
+        const wavy = style === 5;
+        const t = group(head, 0, 0.11, -0.13);
+        t.userData.thinOutline = true;
+        tails.push(t);
+        for (let k = -2; k <= 2; k++) {
+          const sx = k * 0.062;
+          const waveX = wavy ? (k % 2 ? 0.045 : -0.045) : 0;
+          hairLock(
+            t,
+            Math.abs(k) === 2 ? streak : k % 2 ? shade : hair,
+            [
+              [sx * 0.8, 0.06, 0],
+              [sx + waveX, -0.18, -0.07],
+              [sx - waveX, -0.48, -0.09],
+              [sx * 1.1 + waveX, -0.78, -0.05],
+            ],
+            0.045,
+            0.064,
+            0.03,
+            16
+          );
         }
       } else if (style === 3) {
-        // 3: Bob ngắn năng động (Curved Idol Bob + Hairclips)
-        for (const s of [-1, 1]) {
-          oval(head, hair, s * 0.145, -0.018, -0.065, 0.088, 0.215, 0.145);
+        // 3: Bob ngắn năng động (Curved Inward C-Curl Blades + Pastel Hairclips)
+        for (let k = -3; k <= 3; k++) {
+          const ang = (k / 3) * 1.35 + pi;
+          const rx = sin(ang) * 0.185, rz = cos(ang) * 0.175;
+          hairLock(head, Math.abs(k) === 2 ? streak : hair, [[rx * 0.7, 0.18, rz * 0.7], [rx * 1.04, 0.02, rz * 1.04], [rx * 0.84, -0.185, rz * 0.84]], 0.042, 0.056, 0.026, 12);
         }
-        oval(head, hair, 0, -0.03, -0.135, 0.195, 0.19, 0.095);
         for (let i = 0; i < 2; i++) {
-          box(head, i ? accent : '#ffffff', 0.158, 0.082 + i * 0.028, 0.158, 0.065, 0.011, 0.008, false).rotation.set(0, 0.55, -0.3);
+          box(head, i ? accent : '#ffffff', 0.152, 0.095 + i * 0.026, 0.148, 0.055, 0.01, 0.008, false).rotation.set(0, 0.58, -0.28);
         }
       } else if (style === 4) {
-        // 4: Búi đôi Na Tra (Space Buns + Ribbons)
+        // 4: Búi đôi Na Tra (Sculpted Space Buns + Curled Ribbons)
         for (const s of [-1, 1]) {
-          const b = group(head, s * 0.165, 0.225, -0.05);
+          const b = group(head, s * 0.158, 0.215, -0.045);
+          b.userData.thinOutline = true;
           tails.push(b);
-          oval(b, hair, 0, 0.035, 0, 0.098, 0.092, 0.095);
-          torus(b, accent, 0, 0.005, 0, 0.078, 0.018);
-          piping(b, accent, [[0, -0.01, 0.04], [s * 0.04, -0.18, 0.05], [s * 0.06, -0.32, 0.03]], 0.007);
+          oval(b, hair, 0, 0.032, 0, 0.088, 0.084, 0.086);
+          torus(b, accent, 0, 0.004, 0, 0.072, 0.016);
+          hairLock(b, streak, [[0, 0, 0.03], [s * 0.05, -0.16, 0.05], [s * 0.03, -0.34, 0.02]], 0.016, 0.024, 0.012, 12);
         }
       } else if (style === 6) {
-        // 6: Wolf Cut cá tính (Layered Feathered Mullet)
-        const t = group(head, 0, 0.05, -0.15);
+        // 6: Wolf Cut cá tính (Feathered Outward-Flipped Layers)
+        const t = group(head, 0, 0.06, -0.14);
+        t.userData.thinOutline = true;
         tails.push(t);
-        for (const s of [-1, 0, 1]) {
-          shape(t, hair, [
-            [-0.42, 0.008, 0.008, s * 0.12, -0.09],
-            [-0.26, 0.075, 0.045, s * 0.09, -0.07],
-            [-0.08, 0.11, 0.065, s * 0.06, -0.03],
-            [0.08, 0.06, 0.05, s * 0.03, 0],
-          ], 14);
+        for (let k = -2; k <= 2; k++) {
+          const sx = k * 0.065;
+          hairLock(t, Math.abs(k) === 2 ? streak : hair, [[sx * 0.7, 0.08, 0], [sx, -0.14, -0.05], [sx * 1.45, -0.38, -0.09]], 0.038, 0.052, 0.024, 12);
         }
       } else {
-        // 7: Tết bím đôi (Twin Braids over Shoulders)
+        // 7: Tết bím đôi (Woven Twin Shoulder Braids)
         for (const s of [-1, 1]) {
-          const t = group(head, s * 0.145, 0.02, -0.06);
+          const t = group(head, s * 0.145, 0.01, -0.05);
+          t.userData.thinOutline = true;
           tails.push(t);
           for (let k = 0; k < 6; k++) {
-            oval(t, k % 2 ? hair : shade, s * 0.015, -0.065 * k, 0.025 * k, 0.048 - k * 0.004, 0.052, 0.044);
+            oval(t, k % 2 ? hair : shade, s * 0.014, -0.062 * k, 0.024 * k, 0.045 - k * 0.0035, 0.048, 0.04);
           }
-          oval(t, accent, s * 0.015, -0.39, 0.15, 0.038, 0.024, 0.034);
-          cone(t, hair, s * 0.015, -0.45, 0.16, 0.034, 0.1, 0.03);
+          torus(t, accent, s * 0.014, -0.37, 0.145, 0.03, 0.012);
+          hairLock(t, hair, [[s * 0.014, -0.37, 0.145], [s * 0.02, -0.46, 0.16], [s * 0.01, -0.54, 0.15]], 0.028, 0.034, 0.02, 10);
         }
       }
     } else {
-      // ---------------- MALE HAIRSTYLES (0..7) ----------------
+      // ---------------- MALE CURVED RIBBON-BLADE HAIRSTYLES (0..7) ----------------
+      // Clean tapered undercut sides & back nape blades
       for (const s of [-1, 1]) {
-        shape(head, shade, [
-          [-0.08, 0.004, 0.004, 0.174 * s, 0.092],
-          [-0.01, 0.028, 0.044, 0.166 * s, 0.078],
-          [0.12, 0.042, 0.072, 0.155 * s, 0.062],
-          [0.22, 0.048, 0.058, 0.105 * s, 0.045],
-        ], 12);
+        hairLock(head, shade, [[s * 0.13, 0.2, 0.04], [s * 0.182, 0.08, 0.055], [s * 0.172, -0.065, 0.072]], 0.028, 0.036, 0.018, 10);
       }
+      for (let k = -2; k <= 2; k++) {
+        hairLock(head, shade, [[k * 0.055, 0.16, -0.14], [k * 0.06, 0.02, -0.185], [k * 0.05, -0.11, -0.165]], 0.036, 0.044, 0.02, 10);
+      }
+
       if (style === 0) {
-        // 0: Two-Block Hàn Quốc (7/3 Parted Curtain)
-        for (const s of [-1, 1]) {
-          const partShift = s === 1 ? 0.02 : -0.035;
-          for (let j = 0; j < 3; j++) {
-            const dx = s * (0.035 + j * 0.048) + partShift;
-            shape(head, hair, [
-              [0.015 + j * 0.012, 0.003, 0.003, dx * 1.15, 0.176 - j * 0.018],
-              [0.09, 0.042, 0.024, dx, 0.186 - j * 0.015],
-              [0.19, 0.062, 0.045, dx * 0.78, 0.155],
-              [0.275, 0.048, 0.04, dx * 0.35, 0.06],
-            ], 14);
-          }
-        }
+        // 0: Two-Block Hàn Quốc (Lush 7/3 Swept K-Pop Curtain Locks)
+        const locks = [
+          [[-0.05, 0.245, 0.05], [-0.135, 0.165, 0.165], [-0.168, 0.015, 0.138]],
+          [[-0.035, 0.25, 0.06], [-0.095, 0.168, 0.182], [-0.115, 0.018, 0.17]],
+          [[-0.015, 0.255, 0.07], [-0.045, 0.168, 0.188], [-0.052, 0.026, 0.182]],
+          [[0.02, 0.255, 0.07], [0.048, 0.17, 0.188], [0.052, 0.024, 0.182]],
+          [[0.04, 0.25, 0.06], [0.102, 0.17, 0.18], [0.125, 0.018, 0.166]],
+          [[0.055, 0.245, 0.05], [0.152, 0.158, 0.142], [0.172, 0.012, 0.115]],
+        ];
+        locks.forEach((pts, i) => hairLock(head, i === 3 ? streak : hair, pts, 0.048, 0.058, 0.022, 14));
       } else if (style === 1) {
-        // 1: Tóc dựng Streetwear (Spiky Dynamic)
-        for (let i = -3; i <= 3; i++) {
-          const sp = cone(head, i % 2 ? hair : streak, i * 0.046, 0.255 - Math.abs(i) * 0.014, 0.055 - Math.abs(i) * 0.012, 0.048, 0.165, 0.055);
-          sp.rotation.set(0.42, 0, -i * 0.19);
-        }
-        for (let i = -2; i <= 2; i++) {
-          const fr = cone(head, hair, i * 0.05, 0.12, 0.175, 0.032, 0.11, 0.026);
-          fr.rotation.x = 2.55;
-        }
+        // 1: Tóc dựng Anime Street (Sculpted Swept Curved Blades — NOT cones!)
+        const spikes = [
+          [[0, 0.22, 0.05], [-0.02, 0.31, 0.12], [-0.04, 0.37, 0.17]],
+          [[-0.05, 0.21, 0.04], [-0.12, 0.29, 0.09], [-0.18, 0.34, 0.12]],
+          [[0.05, 0.21, 0.04], [0.12, 0.29, 0.09], [0.18, 0.34, 0.12]],
+          [[-0.08, 0.19, -0.02], [-0.18, 0.25, -0.01], [-0.24, 0.28, 0.01]],
+          [[0.08, 0.19, -0.02], [0.18, 0.25, -0.01], [0.24, 0.28, 0.01]],
+          [[-0.05, 0.24, 0.08], [-0.085, 0.155, 0.182], [-0.095, 0.03, 0.172]],
+          [[0, 0.245, 0.09], [-0.01, 0.155, 0.188], [-0.01, 0.025, 0.182]],
+          [[0.05, 0.24, 0.08], [0.085, 0.155, 0.182], [0.095, 0.03, 0.172]],
+        ];
+        spikes.forEach((pts, i) => hairLock(head, i % 3 === 0 ? streak : hair, pts, 0.048, 0.06, 0.026, 12));
       } else if (style === 2) {
-        // 2: Undercut Vuốt ngược (Slicked Pompadour)
-        oval(head, hair, 0, 0.205, 0.045, 0.165, 0.098, 0.195);
-        oval(head, streak, 0.045, 0.235, 0.075, 0.075, 0.055, 0.135);
+        // 2: Undercut Vuốt ngược + Loose Front Strand
+        for (let k = -2; k <= 2; k++) {
+          hairLock(head, k === 1 ? streak : hair, [[k * 0.045, 0.19, 0.155], [k * 0.052, 0.285, 0.04], [k * 0.04, 0.24, -0.11]], 0.048, 0.058, 0.026, 12);
+        }
+        hairLock(head, streak, [[0.03, 0.24, 0.12], [0.075, 0.155, 0.188], [0.062, 0.022, 0.182]], 0.026, 0.034, 0.016, 12);
       } else if (style === 3) {
-        // 3: Xoăn Layer Lãng tử (Wavy Textured Curls)
-        for (let i = 0; i < 9; i++) {
-          const ang = (i / 8 - 0.5) * 2.1;
-          oval(head, i % 3 === 0 ? streak : hair, sin(ang) * 0.155, 0.145 + (i % 2) * 0.032, cos(ang) * 0.155 + 0.02, 0.068, 0.064, 0.062);
+        // 3: Xoăn Layer Lãng tử (S-Curved Wavy Locks)
+        for (let k = -2; k <= 2; k++) {
+          const sx = k * 0.056;
+          hairLock(head, k === -1 ? streak : hair, [[sx * 0.6, 0.25, 0.06], [sx + 0.022, 0.165, 0.184], [sx - 0.018, 0.025, 0.178]], 0.046, 0.056, 0.022, 14);
         }
       } else if (style === 4) {
-        // 4: Mullet Hiện đại (Textured Front + Wolf Back Tail)
-        for (let i = -2; i <= 2; i++) {
-          oval(head, hair, i * 0.055, 0.15, 0.145 - Math.abs(i) * 0.015, 0.056, 0.072, 0.045);
+        // 4: Mullet Hiện đại (Parted Front + Wolf Mullet Tail)
+        for (let k = -2; k <= 2; k++) {
+          const sx = k * 0.052;
+          hairLock(head, k === 1 ? streak : hair, [[sx * 0.5, 0.25, 0.06], [sx * 1.1, 0.165, 0.182], [sx * 1.25, 0.028, 0.17]], 0.044, 0.052, 0.02, 12);
         }
-        const t = group(head, 0, 0.02, -0.155);
+        const t = group(head, 0, 0.02, -0.15);
+        t.userData.thinOutline = true;
         tails.push(t);
-        shape(t, hair, [
-          [-0.28, 0.02, 0.015, 0, -0.07],
-          [-0.14, 0.115, 0.05, 0, -0.05],
-          [0.04, 0.13, 0.06, 0, -0.01],
-        ], 16);
+        for (let k = -1; k <= 1; k++) {
+          hairLock(t, k === 1 ? streak : hair, [[k * 0.055, 0.06, 0], [k * 0.075, -0.12, -0.05], [k * 0.11, -0.29, -0.08]], 0.042, 0.056, 0.024, 12);
+        }
       } else if (style === 5) {
-        // 5: Anime Bất đối xứng (Diagonal Slash Fringe)
+        // 5: Anime Bất đối xứng (Diagonal Swept Fringe)
         for (let j = 0; j < 5; j++) {
-          const dx = -0.11 + j * 0.055;
-          shape(head, j === 1 ? streak : hair, [
-            [-0.05 + j * 0.022, 0.003, 0.003, dx + 0.04, 0.182],
-            [0.08, 0.044, 0.022, dx + 0.02, 0.188],
-            [0.2, 0.056, 0.042, dx, 0.145],
-            [0.28, 0.03, 0.03, dx * 0.4, 0.04],
-          ], 12);
+          const x0 = -0.095 + j * 0.046;
+          hairLock(head, j === 1 ? streak : hair, [[x0, 0.25, 0.06], [x0 + 0.035, 0.16, 0.186], [x0 + 0.065, 0.005 + j * 0.018, 0.175]], 0.046, 0.056, 0.02, 12);
         }
       } else if (style === 6) {
-        // 6: Samurai Buộc nửa (High Man-Bun + Loose Strand)
-        const b = group(head, 0, 0.245, -0.095);
+        // 6: Samurai Buộc nửa (High Topknot Blade Bundle + Loose Locks)
+        const b = group(head, 0, 0.235, -0.09);
+        b.userData.thinOutline = true;
         tails.push(b);
-        torus(b, accent, 0, 0, 0, 0.048, 0.015);
-        oval(b, hair, 0, 0.055, -0.02, 0.072, 0.068, 0.075);
-        piping(head, streak, [[0.06, 0.22, 0.12], [0.11, 0.11, 0.175], [0.12, -0.01, 0.155]], 0.005);
+        torus(b, accent, 0, 0, 0, 0.044, 0.014);
+        hairLock(b, hair, [[0, 0.01, 0], [0, 0.11, -0.06], [0, 0.04, -0.18]], 0.044, 0.058, 0.03, 12);
+        for (let k = -2; k <= 2; k++) {
+          const sx = k * 0.052;
+          hairLock(head, k === 1 ? streak : hair, [[sx * 0.5, 0.245, 0.06], [sx * 1.1, 0.16, 0.182], [sx * 1.2, 0.025, 0.168]], 0.042, 0.05, 0.018, 12);
+        }
       } else {
-        // 7: Buzz Cut Phá cách (Close Street Crop + Brow Slit)
-        oval(head, hair, 0, 0.125, -0.008, 0.211, 0.158, 0.205);
-        box(head, shade, 0.125, 0.14, 0.165, 0.012, 0.065, 0.02).rotation.z = 0.25;
+        // 7: Buzz Cut Phá cách (Clean Street Crop + Razor Brow Slits)
+        oval(head, hair, 0, 0.135, -0.012, 0.205, 0.152, 0.198);
+        box(head, shade, 0.12, 0.145, 0.168, 0.01, 0.06, 0.02).rotation.z = 0.24;
+        box(head, shade, 0.138, 0.14, 0.158, 0.01, 0.055, 0.02).rotation.z = 0.24;
       }
     }
   }
 
   function buildAccessories(head, chest, wings, male, extra, access, accent, ink, silver, white) {
-    if (extra === 1) return null; // Không dùng
+    if (extra === 1) return null;
     let halo = null;
     if (extra === 0) {
       // Tai nghe DJ / Studio Pro
-      piping(head, ink, [[-0.216, 0.012, -0.032], [-0.195, 0.175, -0.015], [0, 0.292, -0.015], [0.195, 0.175, -0.015], [0.216, 0.012, -0.032]], 0.015);
+      piping(head, ink, [[-0.21, 0.01, -0.025], [-0.192, 0.175, -0.01], [0, 0.286, -0.01], [0.192, 0.175, -0.01], [0.21, 0.01, -0.025]], 0.014);
       for (const s of [-1, 1]) {
-        oval(head, ink, s * 0.204, -0.012, -0.003, 0.048, 0.078, 0.076);
-        oval(head, silver, s * 0.234, -0.012, -0.003, 0.026, 0.062, 0.062);
-        oval(head, access, s * 0.25, -0.012, -0.003, 0.02, 0.048, 0.048, false);
+        oval(head, ink, s * 0.2, -0.015, 0, 0.044, 0.074, 0.072);
+        oval(head, silver, s * 0.228, -0.015, 0, 0.024, 0.058, 0.058);
+        torus(head, access, s * 0.238, -0.015, 0, 0.038, 0.008, false).rotation.y = pi / 2;
       }
     } else if (extra === 2) {
-      // Kính râm Y2K / Kính Đen Ngầu
+      // Kính râm Y2K / Kính Đen Ngầu (aligned cleanly with anime eye height!)
       for (const s of [-1, 1]) {
-        oval(head, male ? ink : access, s * 0.076, -0.024, 0.162, 0.082, male ? 0.052 : 0.044, 0.03);
-        oval(head, '#121324', s * 0.076, -0.024, 0.168, 0.072, male ? 0.044 : 0.036, 0.026);
+        oval(head, male ? ink : access, s * 0.074, -0.018, 0.168, 0.074, male ? 0.044 : 0.038, 0.024);
+        oval(head, '#14162b', s * 0.074, -0.018, 0.174, 0.065, male ? 0.037 : 0.031, 0.02);
       }
-      box(head, silver, 0, -0.016, 0.188, 0.052, 0.012, 0.012);
+      box(head, silver, 0, -0.012, 0.19, 0.046, 0.01, 0.01);
     } else if (extra === 3) {
       // Kính Cyber Hologram / Visor
-      shape(head, access, [
-        [-0.058, 0.178, 0.178, 0, 0.02],
-        [-0.004, 0.184, 0.184, 0, 0.022],
-      ], 24, 0, false);
-      for (const s of [-1, 1]) box(head, ink, s * 0.178, -0.028, 0.06, 0.018, 0.032, 0.14);
+      openGarment(head, access, [[-0.048, 0.184, 0.184, 0, 0.012], [-0.002, 0.188, 0.188, 0, 0.014]], 2.15, 0.008, 18);
+      piping(head, white, [[-0.145, -0.005, 0.125], [0, 0.004, 0.202], [0.145, -0.005, 0.125]], 0.0045, false);
     } else if (extra === 4) {
       // Tai mèo Phát sáng (Nữ) / Tai Sói Đêm (Nam)
-      piping(head, ink, [[-0.17, 0.12, 0], [0, 0.275, 0], [0.17, 0.12, 0]], 0.009);
+      piping(head, ink, [[-0.165, 0.12, 0], [0, 0.268, 0], [0.165, 0.12, 0]], 0.008);
       for (const s of [-1, 1]) {
-        const ear = cone(head, ink, s * 0.135, 0.255, 0.01, 0.075, male ? 0.19 : 0.155, 0.048);
-        ear.rotation.z = -s * 0.36;
-        const inner = cone(head, access, s * 0.132, 0.248, 0.026, 0.046, male ? 0.13 : 0.105, 0.028, false);
-        inner.rotation.z = -s * 0.36;
+        const ear = cone(head, ink, s * 0.132, 0.252, 0.012, 0.068, male ? 0.175 : 0.145, 0.042);
+        ear.rotation.z = -s * 0.34;
+        const inner = cone(head, access, s * 0.13, 0.246, 0.026, 0.042, male ? 0.12 : 0.098, 0.024, false);
+        inner.rotation.z = -s * 0.34;
       }
     } else if (extra === 5) {
       if (!male) {
         // Nơ Đại Idol (Nữ)
-        oval(head, access, 0, 0.255, -0.04, 0.042, 0.036, 0.038);
+        oval(head, access, 0, 0.252, -0.035, 0.036, 0.032, 0.034);
         for (const s of [-1, 1]) {
-          const wing = box(head, access, s * 0.098, 0.265, -0.045, 0.125, 0.078, 0.028);
-          wing.rotation.z = -s * 0.24;
+          hairLock(head, access, [[0, 0.252, -0.035], [s * 0.095, 0.285, -0.045], [s * 0.165, 0.245, -0.055]], 0.028, 0.056, 0.022, 10);
         }
       } else {
         // Mũ Snapback Ngược (Nam)
-        oval(head, access, 0, 0.165, -0.01, 0.214, 0.135, 0.214);
-        tube(head, ink, 0, 0.115, -0.01, 0.216, 0.028, 0.216);
-        box(head, ink, 0, 0.112, -0.245, 0.155, 0.016, 0.14).rotation.x = -0.14;
+        oval(head, access, 0, 0.162, -0.01, 0.21, 0.13, 0.21);
+        tube(head, ink, 0, 0.112, -0.01, 0.212, 0.026, 0.212);
+        box(head, ink, 0, 0.11, -0.24, 0.145, 0.014, 0.13).rotation.x = -0.12;
       }
     } else if (extra === 6) {
-      // Cánh Thiên thần Pha lê (Nữ) / Cánh Điện tử Mecha (Nam)
+      // Sculpted Upward-Sweeping Feather Angel Wings (Nữ) / Cyber Mecha Thruster Wings (Nam)!
       for (const s of [-1, 1]) {
-        const w = group(chest, s * 0.08, 0.52, -0.155);
+        const w = group(chest, s * 0.075, 0.52, -0.155);
+        w.userData.thinOutline = true;
         wings.push({ g: w, s });
-        for (let k = 0; k < 4; k++) {
-          const len = 0.46 - k * 0.075;
-          const blade = box(w, k === 0 ? white : access, s * (0.18 + k * 0.045), 0.12 - k * 0.095, -0.02, len, male ? 0.046 : 0.068, 0.016, k > 1 ? false : true);
-          blade.rotation.z = s * (0.38 - k * 0.22);
-          blade.rotation.y = -s * 0.24;
+        for (let k = 0; k < 5; k++) {
+          const yTip = 0.34 - k * 0.115;
+          const span = 0.66 - k * 0.075;
+          hairLock(
+            w,
+            k % 2 === 0 ? white : access,
+            [
+              [0, 0.02 - k * 0.022, 0],
+              [s * span * 0.46, yTip * 0.65 + 0.12, -0.03],
+              [s * span, yTip, -0.07 - k * 0.012],
+            ],
+            0.042,
+            male ? 0.052 : 0.068,
+            0.018,
+            14,
+            k < 3
+          );
         }
       }
     } else if (extra === 7) {
       // Vòng Hào quang Sao (Floating Halo)
-      halo = group(head, 0, 0.365, 0);
-      ring(halo, access, 0.19, 0, 0.022, false);
-      ring(halo, white, 0.15, 0, 0.009, false);
-      box(halo, access, 0, 0.03, 0.19, 0.042, 0.042, 0.014, false).rotation.z = 0.785;
+      halo = group(head, 0, 0.355, 0);
+      ring(halo, access, 0.185, 0, 0.018, false);
+      ring(halo, white, 0.15, 0, 0.007, false);
+      box(halo, access, 0, 0.025, 0.185, 0.036, 0.036, 0.012, false).rotation.z = 0.785;
     } else if (extra === 8) {
       // Vương miện Ánh kim
-      tube(head, access, 0, 0.265, 0.02, 0.115, 0.042, 0.115, 1.08);
+      tube(head, access, 0, 0.26, 0.02, 0.108, 0.038, 0.108, 1.08);
       for (let i = -2; i <= 2; i++) {
-        cone(head, access, i * 0.042, 0.31, 0.095 - Math.abs(i) * 0.022, 0.022, 0.062, 0.018);
+        cone(head, access, i * 0.038, 0.302, 0.09 - Math.abs(i) * 0.02, 0.019, 0.056, 0.016);
       }
-      oval(head, accent, 0, 0.275, 0.132, 0.02, 0.026, 0.015, false);
+      oval(head, accent, 0, 0.268, 0.124, 0.018, 0.024, 0.014, false);
     } else if (extra === 9) {
       // Balo Ngôi sao Mini (Nữ) / Beat-Pack Đeo lưng (Nam)
-      box(chest, access, 0, 0.44, -0.21, male ? 0.24 : 0.21, male ? 0.29 : 0.24, 0.11);
-      box(chest, ink, 0, 0.41, -0.268, male ? 0.18 : 0.15, 0.13, 0.025);
-      oval(chest, accent, 0, 0.51, -0.27, 0.036, 0.036, 0.014, false);
+      box(chest, access, 0, 0.43, -0.205, male ? 0.23 : 0.2, male ? 0.27 : 0.22, 0.1);
+      box(chest, ink, 0, 0.4, -0.258, male ? 0.17 : 0.14, 0.11, 0.022);
+      oval(chest, accent, 0, 0.49, -0.26, 0.032, 0.032, 0.012, false);
       for (const s of [-1, 1]) {
-        piping(chest, ink, [[s * 0.09, 0.58, -0.15], [s * 0.13, 0.64, 0.04], [s * 0.14, 0.42, 0.13]], 0.009);
+        piping(chest, ink, [[s * 0.085, 0.56, -0.15], [s * 0.125, 0.63, 0.04], [s * 0.135, 0.41, 0.13]], 0.008);
       }
     }
     return halo;
   }
 
+  // ============================================================================
+  // 4. FULL ANATOMICAL & OPEN-GARMENT LAYERED CHARACTER BUILDER
+  // ============================================================================
   function model(scene, input) {
     const v = clean(input);
     const [male, skinIdx, irisIdx, hairStyle, topIdx, botIdx, shoeIdx, extraIdx, hairColIdx] = v;
@@ -818,464 +1093,567 @@
     const [, shoeCol, shoeAcc] = cat.shoe[shoeIdx];
     const [, accessCol] = cat.extra[extraIdx];
 
-    const ink = '#18192c', white = '#fffaff', silver = '#cdd7f0';
-    const root = group(scene), hip = group(root, 0, 1.34), chest = group(hip), head = group(chest, 0, 0.96, 0.008);
+    const ink = '#20223b', darkInner = '#252844', white = '#f9fbff', silver = '#d4def5';
+    const root = group(scene), hip = group(root, 0, 1.34), chest = group(hip), head = group(chest, 0, male ? 0.92 : 0.895, 0.012);
+    head.userData.thinOutline = true;
     const limbs = [], tails = [], wings = [], skirt = group(hip);
     const worn = group(chest);
-    worn.scale.x = male ? 1.15 : 1;
+    worn.scale.x = male ? 1.13 : 1;
 
-    // Ground soft contact shadow
-    oval(root, '#0d0a22', 0, 0.006, 0, 0.47, 0.009, 0.22, false);
+    // Ground stage shadow
+    oval(root, '#0d0a22', 0, 0.006, 0, 0.46, 0.009, 0.22, false);
 
-    // -------------------- SCULPTED TORSO & NECK --------------------
-    const bareMidriff = !male && [0, 1, 2, 4, 6, 8, 9].includes(topIdx);
-    const offShoulder = !male && [2, 3, 6, 8].includes(topIdx);
-    const innerBase = bareMidriff ? skin : ink;
+    // -------------------- ANATOMICAL BASE & STRICT NON-CLIPPING TORSO --------------------
+    shape(hip, botCol, [[-0.13, 0.128, 0.084], [-0.065, 0.204, 0.134], [0.05, 0.19, 0.125], [0.145, 0.148, 0.098]]);
+    // Sculpted neck & clavicle base
+    shape(worn, skin, [[0.605, 0.094, 0.082], [0.7, male ? 0.062 : 0.049, 0.055], [0.825, 0.072, 0.07]]);
 
-    // Pelvis base
-    shape(hip, botCol, [[-0.13, 0.13, 0.084], [-0.065, 0.206, 0.136], [0.05, 0.194, 0.128], [0.145, 0.152, 0.102]]);
-    // Torso anatomical S-curve (Female) or V-taper (Male)
-    shape(worn, innerBase, male
-      ? [[0.014, 0.195, 0.132], [0.18, 0.168, 0.118], [0.32, 0.182, 0.125], [0.48, 0.218, 0.145], [0.58, 0.232, 0.134], [0.65, 0.18, 0.088], [0.69, 0.072, 0.064]]
-      : [[0.014, 0.194, 0.13], [0.175, 0.134, 0.098], [0.295, 0.128, 0.096], [0.43, 0.182, 0.132, 0, 0.014], [0.495, 0.206, 0.15, 0, 0.018], [0.56, 0.208, 0.124], [0.625, 0.175, 0.082], [0.682, 0.062, 0.058]]
-    );
-    // Neck & collarbones
-    shape(worn, skin, [[0.615, 0.088, 0.078], [0.73, male ? 0.064 : 0.053, 0.058], [0.855, 0.078, 0.074]]);
-
-    // -------------------- GENDER-SPECIFIC TOPS (0..9) --------------------
     if (!male) {
-      // FEMALE TOPS
-      const hem = [0.30, 0.29, 0.27, 0.19, 0.28, 0.21, 0.31, 0.26, 0.29, 0.28][topIdx];
+      // FEMALE TORSO: Skin waist + inner crop/bodice strictly inside r <= 0.194, z <= 0.010
+      const bareMid = [0, 1, 2, 4, 6, 7, 8, 9].includes(topIdx);
+      shape(worn, bareMid ? skin : darkInner, [
+        [0.014, 0.186, 0.124],
+        [0.18, 0.13, 0.094],
+        [0.295, 0.126, 0.094],
+      ]);
+      // Inner top / bust (strictly smaller than outer jackets so ZERO poke-through!)
+      const innerCol = topIdx === 1 ? topCol : topIdx === 5 ? white : [0, 7, 9].includes(topIdx) ? darkInner : topCol;
+      shape(worn, innerCol, [
+        [0.285, 0.134, 0.098],
+        [0.42, 0.176, 0.128, 0, 0.008],
+        [0.495, 0.194, 0.14, 0, 0.01],
+        [0.565, 0.188, 0.118],
+        [0.625, 0.145, 0.082],
+      ]);
+
+      // Outer Female Tops (all outer shells >= 0.214 width, >= 0.158 depth -> 100% clean clearance!)
       if (topIdx === 0 || topIdx === 9) {
-        // 0: Khoác Racing Crop / 9: Phao ngắn Y2K
-        shape(worn, ink, [[0.28, 0.148, 0.108], [0.52, 0.212, 0.152, 0, 0.014], [0.62, 0.17, 0.09]]);
-        shape(worn, topCol, [[hem, 0.188, 0.142], [0.46, 0.228, 0.168, 0, 0.008], [0.58, 0.248, 0.148], [0.655, 0.15, 0.106]], 24, topIdx === 9 ? 0.04 : 0);
-        tube(worn, topAcc, 0, 0.655, 0, 0.122, 0.072, 0.115, 1.06);
-        ring(worn, silver, 0.095, 0.685, 0.022, true);
-        for (let j = -2; j <= 2; j++) {
-          const x = j * 0.038;
-          box(worn, j % 2 ? topAcc : ink, x, 0.49, -0.162 + x * x * 1.5, 0.022, 0.15 - 0.04 * Math.abs(j), 0.012);
-        }
+        // 0: Open Cropped Racing Jacket / 9: Open Y2K Cropped Puffer over dark crop tank!
+        piping(worn, topAcc, [[-0.12, 0.49, 0.135], [0, 0.505, 0.154], [0.12, 0.49, 0.135]], 0.006, false);
+        openGarment(worn, topCol, [
+          [0.31, 0.196, 0.146],
+          [0.45, 0.226, 0.168, 0, 0.008],
+          [0.56, 0.242, 0.154],
+          [0.64, 0.165, 0.112],
+        ], 0.44, 0.016);
+        openGarment(worn, topAcc, [[0.625, 0.138, 0.105], [0.695, 0.122, 0.096]], 0.52, 0.014);
+        for (const s of [-1, 1]) piping(worn, topAcc, [[s * 0.092, 0.63, 0.092], [s * 0.102, 0.46, 0.156], [s * 0.088, 0.315, 0.138]], 0.0055);
       } else if (topIdx === 1) {
-        // 1: Áo Thủy thủ Idol (Sailor Crop + Wide Collar + Ribbon Bow)
-        shape(worn, topCol, [[hem, 0.162, 0.12], [0.46, 0.214, 0.156, 0, 0.014], [0.62, 0.21, 0.115]]);
-        shape(worn, topAcc, [[0.56, 0.235, 0.148], [0.645, 0.22, 0.13]]);
-        box(worn, topAcc, 0, 0.54, -0.145, 0.34, 0.19, 0.018);
-        for (const s of [-1, 1]) box(worn, topAcc, s * 0.048, 0.51, 0.162, 0.075, 0.044, 0.018).rotation.z = -s * 0.28;
-        oval(worn, white, 0, 0.51, 0.168, 0.022, 0.022, 0.016);
+        // 1: Sailor Idol Crop Top (clean outer sailor collar + satin bow outside bodice!)
+        shape(worn, topAcc, [[0.545, 0.222, 0.154, 0, 0.006], [0.635, 0.214, 0.134]]);
+        shape(worn, white, [[0.285, 0.142, 0.104], [0.315, 0.148, 0.108]]);
+        box(worn, topAcc, 0, 0.535, -0.148, 0.32, 0.18, 0.016);
+        for (const s of [-1, 1]) box(worn, topAcc, s * 0.048, 0.515, 0.164, 0.072, 0.04, 0.016).rotation.z = -s * 0.28;
+        oval(worn, white, 0, 0.515, 0.172, 0.02, 0.02, 0.014);
       } else if (topIdx === 2) {
-        // 2: Len trễ vai Đào (Off-shoulder Folded Knit)
-        shape(worn, topCol, [[hem, 0.158, 0.116], [0.45, 0.212, 0.154, 0, 0.015], [0.555, 0.218, 0.132]], 24, 0.025);
-        shape(worn, topAcc, [[0.515, 0.245, 0.152], [0.575, 0.242, 0.145]], 24, 0.02);
-        tube(worn, ink, 0, 0.705, 0, 0.06, 0.022);
+        // 2: Off-shoulder Knit Sweater (wide folded off-shoulder collar + bare shoulders)
+        shape(worn, skin, [[0.555, 0.19, 0.12], [0.635, 0.155, 0.086]]);
+        shape(worn, topAcc, [[0.505, 0.238, 0.162, 0, 0.008], [0.568, 0.236, 0.154, 0, 0.006]], 32, 0.018);
+        tube(worn, ink, 0, 0.705, 0, 0.056, 0.02);
       } else if (topIdx === 3) {
-        // 3: Corset Cyber Neon (Bustier + Neon Boning)
-        shape(worn, topCol, [[0.17, 0.152, 0.112], [0.3, 0.138, 0.102], [0.47, 0.212, 0.156, 0, 0.016], [0.55, 0.195, 0.13]]);
+        // 3: Cyber Neon Corset
+        shape(worn, topCol, [[0.18, 0.148, 0.108], [0.3, 0.138, 0.102], [0.47, 0.208, 0.152, 0, 0.01], [0.545, 0.198, 0.132]]);
         for (const s of [-1, 0, 1]) {
-          piping(worn, topAcc, [[s * 0.075, 0.18, 0.112], [s * 0.088, 0.35, 0.126], [s * 0.095, 0.52, 0.152]], 0.005, false);
+          piping(worn, topAcc, [[s * 0.074, 0.19, 0.112], [s * 0.088, 0.36, 0.132], [s * 0.094, 0.52, 0.156]], 0.005, false);
         }
-        tube(worn, topAcc, 0, 0.705, 0, 0.061, 0.022, 0.061, 1, false);
+        tube(worn, topAcc, 0, 0.705, 0, 0.058, 0.02, 0.058, 1, false);
       } else if (topIdx === 4) {
-        // 4: Hoodie Tai thỏ Crop
-        shape(worn, topCol, [[hem, 0.192, 0.145], [0.46, 0.232, 0.168, 0, 0.01], [0.62, 0.235, 0.138], [0.665, 0.14, 0.11]]);
-        oval(worn, topCol, 0, 0.635, -0.11, 0.165, 0.085, 0.11);
-        for (const s of [-1, 1]) piping(worn, topAcc, [[s * 0.045, 0.63, 0.115], [s * 0.05, 0.45, 0.168]], 0.0055);
+        // 4: Bunny Crop Hoodie
+        shape(worn, topCol, [[0.29, 0.184, 0.138], [0.46, 0.224, 0.164, 0, 0.008], [0.61, 0.228, 0.138], [0.66, 0.138, 0.106]]);
+        oval(worn, topCol, 0, 0.635, -0.11, 0.16, 0.082, 0.108);
+        for (const s of [-1, 1]) piping(worn, topAcc, [[s * 0.044, 0.625, 0.115], [s * 0.05, 0.45, 0.168]], 0.0055);
       } else if (topIdx === 5) {
-        // 5: Blazer Nữ sinh + Cà vạt
-        shape(worn, white, [[0.2, 0.15, 0.11], [0.48, 0.205, 0.148, 0, 0.012], [0.65, 0.11, 0.09]]);
-        shape(worn, topCol, [[hem, 0.182, 0.136], [0.47, 0.222, 0.162, 0, 0.008], [0.62, 0.232, 0.132], [0.655, 0.135, 0.098]]);
-        box(worn, topAcc, 0, 0.48, 0.165, 0.042, 0.22, 0.014);
+        // 5: Open Academy Blazer over White Shirt + Ribbon Tie!
+        openGarment(worn, topCol, [
+          [0.21, 0.184, 0.138],
+          [0.45, 0.22, 0.162, 0, 0.006],
+          [0.58, 0.232, 0.146],
+          [0.645, 0.152, 0.106],
+        ], 0.38, 0.015);
+        box(worn, topAcc, 0, 0.48, 0.154, 0.04, 0.2, 0.014);
       } else if (topIdx === 6) {
-        // 6: Áo ống Sao đêm + Choker
-        shape(worn, topCol, [[hem, 0.152, 0.112], [0.46, 0.21, 0.154, 0, 0.016], [0.545, 0.198, 0.132]]);
-        box(worn, topAcc, 0, 0.46, 0.166, 0.056, 0.056, 0.014, false).rotation.z = 0.785;
-        tube(worn, ink, 0, 0.708, 0, 0.06, 0.024);
+        // 6: Star Tube + Choker
+        shape(worn, skin, [[0.54, 0.192, 0.122], [0.635, 0.15, 0.084]]);
+        box(worn, topAcc, 0, 0.465, 0.154, 0.052, 0.052, 0.014, false).rotation.z = 0.785;
+        tube(worn, ink, 0, 0.706, 0, 0.056, 0.022);
       } else if (topIdx === 7) {
-        // 7: Gile Da Đỏ Diva (Sleeveless Moto Vest)
-        shape(worn, ink, [[0.24, 0.142, 0.104], [0.48, 0.206, 0.148, 0, 0.014], [0.64, 0.13, 0.085]]);
-        shape(worn, topCol, [[hem, 0.18, 0.136], [0.47, 0.22, 0.162, 0, 0.01], [0.61, 0.225, 0.125]]);
-        for (const s of [-1, 1]) box(worn, silver, s * 0.08, 0.55, 0.148, 0.06, 0.09, 0.012).rotation.z = s * 0.35;
+        // 7: Open Red Leather Moto Vest over Dark Crop Top
+        openGarment(worn, topCol, [
+          [0.28, 0.186, 0.138],
+          [0.46, 0.222, 0.164, 0, 0.008],
+          [0.6, 0.224, 0.138],
+        ], 0.42, 0.015);
+        for (const s of [-1, 1]) box(worn, silver, s * 0.095, 0.54, 0.154, 0.055, 0.085, 0.012).rotation.z = s * 0.32;
       } else {
-        // 8: Yếm Lễ hội Ánh kim (Halter Stage Top)
-        shape(worn, topCol, [[hem, 0.152, 0.112], [0.46, 0.212, 0.156, 0, 0.016], [0.57, 0.165, 0.118]]);
-        for (const s of [-1, 1]) piping(worn, topAcc, [[s * 0.08, 0.55, 0.12], [s * 0.04, 0.69, 0.06], [0, 0.71, -0.06]], 0.008);
-        oval(worn, topAcc, 0, 0.53, 0.158, 0.028, 0.036, 0.016, false);
+        // 8: Sparkling Stage Halter Top
+        shape(worn, skin, [[0.545, 0.19, 0.12], [0.635, 0.15, 0.084]]);
+        for (const s of [-1, 1]) piping(worn, topAcc, [[s * 0.075, 0.54, 0.125], [s * 0.038, 0.69, 0.06], [0, 0.71, -0.055]], 0.0075);
+        oval(worn, topAcc, 0, 0.525, 0.152, 0.024, 0.032, 0.014, false);
       }
     } else {
-      // MALE TOPS (0..9)
-      const hem = 0.09;
-      if (topIdx === 0 || topIdx === 8) {
-        // 0: Khoác Techwear Cyan / 8: Áo Đua xe Pro Moto
-        shape(worn, topCol, [[hem, 0.205, 0.145], [0.34, 0.215, 0.152], [0.56, 0.248, 0.156], [0.655, 0.155, 0.11]]);
-        tube(worn, ink, 0, 0.665, 0, 0.124, 0.085, 0.118, 1.05);
+      // MALE TORSO: Athletic V-taper inner tee/shirt + genuinely open layered jackets/coats!
+      const innerTee = [1, 4, 7].includes(topIdx) ? white : darkInner;
+      shape(worn, innerTee, [
+        [0.02, 0.186, 0.126],
+        [0.2, 0.172, 0.118],
+        [0.42, 0.204, 0.136],
+        [0.58, 0.218, 0.128],
+        [0.655, 0.152, 0.088],
+      ]);
+
+      if (topIdx === 0 || topIdx === 3 || topIdx === 8) {
+        // 0: Open Techwear Cyan Jacket / 3: Open Leather Biker Jacket / 8: Pro Moto Jacket
+        openGarment(worn, topCol, [
+          [0.085, 0.212, 0.148],
+          [0.34, 0.224, 0.156],
+          [0.56, 0.252, 0.162],
+          [0.645, 0.168, 0.114],
+        ], topIdx === 8 ? 0.26 : 0.42, 0.016);
+        openGarment(worn, ink, [[0.63, 0.136, 0.104], [0.705, 0.122, 0.096]], 0.48, 0.014);
+        // Inner chest graphic / harness accent
+        box(worn, topAcc, 0, 0.49, 0.14, 0.12, 0.028, 0.01, topIdx === 0 ? false : true);
         for (const s of [-1, 1]) {
-          piping(worn, topAcc, [[s * 0.08, 0.64, 0.11], [s * 0.11, 0.44, 0.158], [s * 0.09, 0.14, 0.148]], 0.006, topIdx === 0 ? false : true);
+          piping(worn, topAcc, [[s * 0.098, 0.63, 0.094], [s * 0.11, 0.38, 0.154], [s * 0.098, 0.1, 0.144]], 0.0055, topIdx !== 0);
         }
-        box(worn, topAcc, 0, 0.48, 0.16, 0.16, 0.036, 0.014, topIdx === 0 ? false : true);
       } else if (topIdx === 1) {
-        // 1: Áo Bomber Varsity
-        shape(worn, topCol, [[hem, 0.208, 0.148], [0.36, 0.224, 0.158], [0.58, 0.252, 0.158], [0.655, 0.148, 0.106]]);
-        shape(worn, topAcc, [[hem - 0.015, 0.202, 0.144], [hem + 0.035, 0.21, 0.15]]);
-        box(worn, topAcc, 0, 0.38, 0.158, 0.022, 0.5, 0.014);
-        oval(worn, topAcc, -0.095, 0.51, 0.152, 0.038, 0.044, 0.014);
+        // 1: Open College Varsity Bomber over crisp White Tee!
+        openGarment(worn, topCol, [
+          [0.09, 0.214, 0.15],
+          [0.36, 0.228, 0.16],
+          [0.57, 0.254, 0.162],
+          [0.645, 0.162, 0.11],
+        ], 0.38, 0.016);
+        openGarment(worn, topAcc, [[0.075, 0.21, 0.148], [0.115, 0.216, 0.152]], 0.38, 0.017);
+        oval(worn, topAcc, -0.125, 0.5, 0.148, 0.032, 0.038, 0.014);
       } else if (topIdx === 2) {
-        // 2: Hoodie Oversize + Dây chuyền bạc
-        shape(worn, topCol, [[0.06, 0.218, 0.156], [0.34, 0.232, 0.166], [0.57, 0.256, 0.162], [0.655, 0.155, 0.115]]);
-        oval(worn, topCol, 0, 0.64, -0.115, 0.175, 0.09, 0.118);
-        box(worn, ink, 0, 0.22, 0.162, 0.21, 0.13, 0.02);
-        piping(worn, silver, [[-0.085, 0.63, 0.095], [-0.05, 0.49, 0.168], [0.05, 0.49, 0.168], [0.085, 0.63, 0.095]], 0.007);
-      } else if (topIdx === 3) {
-        // 3: Áo Khoác Da Biker
-        shape(worn, topCol, [[hem, 0.204, 0.144], [0.35, 0.216, 0.15], [0.58, 0.248, 0.154], [0.65, 0.15, 0.104]]);
-        for (const s of [-1, 1]) {
-          box(worn, topAcc, s * 0.078, 0.52, 0.156, 0.072, 0.18, 0.014).rotation.z = s * 0.34;
-          box(worn, silver, s * 0.19, 0.615, 0, 0.075, 0.018, 0.065);
-        }
+        // 2: Oversized Street Hoodie + Silver Cuban Chain
+        shape(worn, topCol, [[0.06, 0.216, 0.154], [0.34, 0.23, 0.164], [0.57, 0.254, 0.16], [0.65, 0.158, 0.114]]);
+        oval(worn, topCol, 0, 0.64, -0.112, 0.17, 0.088, 0.115);
+        piping(worn, silver, [[-0.085, 0.625, 0.095], [-0.048, 0.485, 0.168], [0.048, 0.485, 0.168], [0.085, 0.625, 0.095]], 0.0065);
       } else if (topIdx === 4) {
-        // 4: Suit Tổng tài Lịch lãm (Blazer + White Shirt + Tie)
-        shape(worn, topAcc, [[0.12, 0.185, 0.132], [0.5, 0.218, 0.146], [0.67, 0.105, 0.088]]);
-        shape(worn, topCol, [[0.07, 0.205, 0.146], [0.36, 0.214, 0.15], [0.58, 0.248, 0.154], [0.65, 0.148, 0.102]]);
-        box(worn, topAcc, 0, 0.51, 0.152, 0.09, 0.24, 0.012);
-        box(worn, '#b5173e', 0, 0.47, 0.16, 0.034, 0.25, 0.014);
-        box(worn, topAcc, 0.1, 0.51, 0.154, 0.045, 0.018, 0.012);
+        // 4: Open Executive Suit Blazer over White Shirt + Crimson Slim Tie!
+        box(worn, '#c9184a', 0, 0.45, 0.142, 0.034, 0.28, 0.01);
+        openGarment(worn, topCol, [
+          [0.07, 0.212, 0.148],
+          [0.36, 0.222, 0.154],
+          [0.57, 0.252, 0.16],
+          [0.645, 0.16, 0.108],
+        ], 0.36, 0.016);
+        box(worn, topAcc, 0.125, 0.51, 0.152, 0.042, 0.014, 0.012);
       } else if (topIdx === 5) {
-        // 5: Áo Bóng rổ Street (Jersey + Number Trim)
-        shape(worn, topCol, [[0.06, 0.208, 0.146], [0.36, 0.218, 0.152], [0.59, 0.232, 0.142], [0.65, 0.135, 0.096]]);
-        tube(worn, topAcc, 0, 0.64, 0.01, 0.118, 0.026, 0.108);
-        box(worn, topAcc, -0.032, 0.43, 0.158, 0.028, 0.15, 0.012);
-        box(worn, topAcc, 0.032, 0.43, 0.158, 0.028, 0.15, 0.012);
+        // 5: Street Basketball Jersey
+        shape(worn, topCol, [[0.06, 0.208, 0.146], [0.36, 0.218, 0.152], [0.58, 0.23, 0.142], [0.645, 0.14, 0.098]]);
+        tube(worn, topAcc, 0, 0.64, 0.01, 0.115, 0.024, 0.106);
+        for (const s of [-1, 1]) box(worn, topAcc, s * 0.03, 0.44, 0.156, 0.024, 0.14, 0.012);
       } else if (topIdx === 6) {
-        // 6: Giáp vai Cyber Neon (Mecha Pauldrons + Glowing Core)
-        shape(worn, topCol, [[hem, 0.205, 0.145], [0.38, 0.222, 0.156], [0.59, 0.258, 0.162], [0.66, 0.155, 0.11]]);
+        // 6: Cyber Neon Armor Jacket + Pauldrons + Glowing Core
+        openGarment(worn, topCol, [
+          [0.09, 0.214, 0.15],
+          [0.38, 0.228, 0.16],
+          [0.58, 0.258, 0.164],
+          [0.65, 0.165, 0.112],
+        ], 0.34, 0.017);
         for (const s of [-1, 1]) {
-          const pad = box(worn, topCol, s * 0.245, 0.605, 0, 0.13, 0.068, 0.165);
-          pad.rotation.z = -s * 0.28;
-          box(worn, topAcc, s * 0.245, 0.625, 0, 0.11, 0.016, 0.14, false).rotation.z = -s * 0.28;
+          const pad = box(worn, topCol, s * 0.24, 0.605, 0, 0.125, 0.062, 0.158);
+          pad.rotation.z = -s * 0.26;
+          box(worn, topAcc, s * 0.24, 0.625, 0, 0.105, 0.014, 0.135, false).rotation.z = -s * 0.26;
         }
-        oval(worn, topAcc, 0, 0.49, 0.162, 0.046, 0.046, 0.018, false);
+        oval(worn, topAcc, 0, 0.49, 0.144, 0.042, 0.042, 0.016, false);
       } else if (topIdx === 7) {
-        // 7: Sơ mi Khoác Layer (Open Overshirt over White Tee)
-        shape(worn, topAcc, [[0.11, 0.19, 0.134], [0.5, 0.22, 0.148], [0.65, 0.118, 0.09]]);
-        shape(worn, topCol, [[0.07, 0.208, 0.148], [0.36, 0.22, 0.154], [0.58, 0.248, 0.154], [0.65, 0.148, 0.104]]);
-        box(worn, topAcc, 0, 0.37, 0.152, 0.085, 0.54, 0.012);
+        // 7: Open Relaxed Overshirt over Crisp White Tee
+        openGarment(worn, topCol, [
+          [0.065, 0.214, 0.15],
+          [0.36, 0.226, 0.158],
+          [0.57, 0.25, 0.158],
+          [0.645, 0.158, 0.108],
+        ], 0.4, 0.015);
       } else {
-        // 9: Gile Phao Streetwear (Quilted Puffer Vest over Dark Hoodie)
-        shape(worn, topCol, [[0.09, 0.222, 0.16], [0.36, 0.238, 0.172], [0.58, 0.252, 0.165], [0.655, 0.152, 0.116]], 24, 0.035);
-        oval(worn, topAcc, 0, 0.645, -0.115, 0.17, 0.085, 0.115);
+        // 9: Open Street Puffer Vest over Hoodie
+        openGarment(worn, topCol, [
+          [0.09, 0.224, 0.16],
+          [0.36, 0.238, 0.17],
+          [0.57, 0.252, 0.164],
+          [0.645, 0.162, 0.116],
+        ], 0.36, 0.018);
+        oval(worn, topAcc, 0, 0.645, -0.112, 0.168, 0.084, 0.114);
       }
     }
 
-    // -------------------- WAIST, BELT, SKIRTS & HIP CHAINS --------------------
-    shape(hip, botCol, [[-0.092, 0.222, 0.15], [0.018, 0.218, 0.15], [0.108, 0.196, 0.136], [0.142, 0.18, 0.128]]);
-    tube(hip, ink, 0, 0.112, 0, 0.218, 0.056, 0.162, 0.94);
-    box(hip, silver, 0, 0.112, 0.168, 0.08, 0.05, 0.012);
-    box(hip, ink, 0, 0.112, 0.176, 0.046, 0.028, 0.009);
+    // -------------------- WAIST BELT, SMOOTH BOX-PLEATED SKIRTS & CHAINS --------------------
+    shape(hip, botCol, [[-0.09, 0.218, 0.148], [0.018, 0.214, 0.148], [0.105, 0.194, 0.134], [0.14, 0.178, 0.126]]);
+    tube(hip, ink, 0, 0.112, 0, 0.214, 0.052, 0.158, 0.94);
+    box(hip, silver, 0, 0.112, 0.164, 0.074, 0.046, 0.012);
+    box(hip, ink, 0, 0.112, 0.172, 0.042, 0.024, 0.009);
 
     const femSkirt = !male && [0, 1, 5, 7].includes(botIdx);
     const femShorts = !male && botIdx === 3;
     if (femSkirt) {
       if (botIdx === 0) {
-        // 0: Chân váy Xếp ly
-        shape(skirt, botCol, [[-0.305, 0.355, 0.3], [-0.15, 0.308, 0.248], [0.03, 0.242, 0.182], [0.085, 0.216, 0.152]], 64, 0.048);
-        shape(skirt, botAcc, [[-0.295, 0.36, 0.304], [-0.278, 0.354, 0.298]], 64, 0.048);
+        // Smooth 96-segment box-pleated skirt + clean offset trim stripe (zero z-fighting!)
+        shape(skirt, botCol, [[-0.295, 0.345, 0.29], [-0.145, 0.298, 0.242], [0.03, 0.238, 0.178], [0.085, 0.214, 0.15]], 96, 0.032);
+        shape(skirt, botAcc, [[-0.278, 0.344, 0.289], [-0.258, 0.336, 0.282]], 96, 0.032);
       } else if (botIdx === 1) {
-        // 1: Váy xòe Tầng Idol (Double Tier Ruffle)
-        shape(skirt, botCol, [[-0.17, 0.335, 0.28], [-0.04, 0.275, 0.215], [0.085, 0.218, 0.154]], 64, 0.06);
-        shape(skirt, botAcc, [[-0.315, 0.395, 0.335], [-0.19, 0.325, 0.27], [-0.14, 0.29, 0.23]], 64, 0.065);
+        // Double-tier idol ruffle skirt
+        shape(skirt, botCol, [[-0.165, 0.325, 0.272], [-0.035, 0.268, 0.212], [0.085, 0.214, 0.15]], 96, 0.038);
+        shape(skirt, botAcc, [[-0.305, 0.382, 0.322], [-0.18, 0.315, 0.262], [-0.14, 0.285, 0.228]], 96, 0.042);
       } else if (botIdx === 5) {
-        // 5: Váy chữ A Khóa kéo (Sleek A-line)
-        shape(skirt, botCol, [[-0.31, 0.295, 0.235], [-0.14, 0.265, 0.205], [0.085, 0.216, 0.152]], 32, 0);
-        box(skirt, botAcc, 0.065, -0.11, 0.205, 0.016, 0.36, 0.012);
+        shape(skirt, botCol, [[-0.305, 0.288, 0.23], [-0.14, 0.26, 0.202], [0.085, 0.214, 0.15]], 40, 0);
+        box(skirt, botAcc, 0.062, -0.11, 0.204, 0.015, 0.35, 0.012);
       } else {
-        // 7: Váy Bút chì Xẻ tà
-        shape(skirt, botCol, [[-0.34, 0.265, 0.21], [-0.15, 0.255, 0.198], [0.085, 0.216, 0.152]], 32, 0);
-        piping(skirt, botAcc, [[-0.24, -0.33, 0.11], [0.08, -0.33, 0.195], [0.09, 0.06, 0.155]], 0.006);
+        shape(skirt, botCol, [[-0.335, 0.26, 0.208], [-0.15, 0.252, 0.196], [0.085, 0.214, 0.15]], 40, 0);
+        piping(skirt, botAcc, [[-0.22, -0.325, 0.115], [0.075, -0.325, 0.195], [0.085, 0.06, 0.154]], 0.006);
       }
     }
-    if ((!male && [2, 3].includes(botIdx)) || (male && [0, 2, 3, 7].includes(botIdx))) {
-      piping(hip, silver, [[0.04, 0.112, 0.175], [0.14, -0.02, 0.2], [0.205, -0.03, 0.165], [0.235, 0.075, 0.02]], 0.005);
+    if ((!male && [0, 2, 3].includes(botIdx)) || (male && [0, 2, 3, 7].includes(botIdx))) {
+      piping(hip, silver, [[0.045, 0.112, 0.17], [0.145, -0.02, 0.192], [0.205, -0.025, 0.158], [0.228, 0.075, 0.02]], 0.0048);
     }
 
-    // -------------------- HEAD, FACE, EARS, HAIR & ACCESSORIES --------------------
+    // -------------------- SEAMLESS ANIME V-LINE HEAD + LIVE MULTI-EXPRESSION FACE --------------------
+    // 64-segment smooth anime head with integrated subtle front nose peak at y = -0.056 (NO potato ball!)
     const faceRows = male
-      ? [[-0.204, 0.012, 0.018, 0, 0.09], [-0.184, 0.068, 0.078, 0, 0.072], [-0.136, 0.124, 0.122, 0, 0.04], [-0.082, 0.162, 0.156, 0, 0.012], [-0.02, 0.176, 0.17], [0.056, 0.18, 0.175], [0.118, 0.168, 0.166], [0.172, 0.114, 0.116], [0.201, 0.012, 0.012]]
-      : [[-0.201, 0.008, 0.015, 0, 0.093], [-0.185, 0.054, 0.072, 0, 0.074], [-0.14, 0.109, 0.117, 0, 0.042], [-0.087, 0.152, 0.153, 0, 0.013], [-0.025, 0.169, 0.168], [0.054, 0.176, 0.174], [0.116, 0.164, 0.165], [0.17, 0.11, 0.115], [0.199, 0.01, 0.011]];
-    const face = shape(head, skin, faceRows, 52);
-    face.material = makeup(skin, iris, male);
-    // Subtle 3D nose tip so side/3-quarter angles look sculpted
-    oval(head, skin, 0, -0.072, 0.166, 0.019, 0.026, 0.024);
+      ? [
+          [-0.198, 0.012, 0.014, 0, 0.076, 0],
+          [-0.182, 0.058, 0.066, 0, 0.064, 0],
+          [-0.148, 0.108, 0.112, 0, 0.042, 0],
+          [-0.102, 0.148, 0.146, 0, 0.02, 0.004],
+          [-0.056, 0.168, 0.163, 0, 0.006, 0.016],
+          [-0.005, 0.175, 0.17, 0, 0, 0.005],
+          [0.058, 0.178, 0.173, 0, 0, 0],
+          [0.122, 0.165, 0.164, 0, 0, 0],
+          [0.175, 0.112, 0.115, 0, 0, 0],
+          [0.204, 0.012, 0.012, 0, 0, 0],
+        ]
+      : [
+          [-0.194, 0.01, 0.012, 0, 0.078, 0],
+          [-0.178, 0.048, 0.062, 0, 0.066, 0],
+          [-0.144, 0.098, 0.106, 0, 0.044, 0],
+          [-0.098, 0.142, 0.142, 0, 0.02, 0.003],
+          [-0.054, 0.164, 0.16, 0, 0.006, 0.014],
+          [-0.004, 0.171, 0.167, 0, 0, 0.004],
+          [0.056, 0.174, 0.171, 0, 0, 0],
+          [0.12, 0.162, 0.162, 0, 0, 0],
+          [0.172, 0.108, 0.112, 0, 0, 0],
+          [0.201, 0.01, 0.01, 0, 0, 0],
+        ];
+    const face = shape(head, skin, faceRows, 64, 0, true, 1);
+    const faceMats = {
+      open: makeup(skin, iris, male, 'open'),
+      blink: makeup(skin, iris, male, 'blink'),
+      happy: makeup(skin, iris, male, 'happy'),
+      miss: makeup(skin, iris, male, 'miss'),
+    };
+    face.material = faceMats.open;
 
     for (const s of [-1, 1]) {
-      oval(head, skin, s * 0.176, -0.062, 0, 0.028, 0.048, 0.033);
-      const drop = male ? 0.018 : 0.058;
-      piping(head, silver, [[s * 0.18, -0.09, 0.028], [s * 0.184, -0.104 - drop, 0.032]], 0.0045);
-      box(head, topAcc, s * 0.184, -0.108 - drop, 0.032, 0.022, 0.022, 0.009, false).rotation.z = 0.785;
+      oval(head, skin, s * 0.172, -0.052, 0, 0.026, 0.044, 0.03);
+      const drop = male ? 0.016 : 0.048;
+      piping(head, silver, [[s * 0.176, -0.078, 0.022], [s * 0.18, -0.092 - drop, 0.026]], 0.004);
+      box(head, topAcc, s * 0.18, -0.096 - drop, 0.026, 0.02, 0.02, 0.008, false).rotation.z = 0.785;
     }
 
     buildHair(head, tails, male, hairStyle, hair, streak, shade, topAcc);
     const halo = buildAccessories(head, chest, wings, male, extraIdx, accessCol, topAcc, ink, silver, white);
 
-    // -------------------- ARMS, HANDS, LEGS & SHOES --------------------
+    // -------------------- ARMS -> ELBOWS -> ARTICULATED WRISTS/HANDS & LEGS -> SNEAKERS --------------------
     const bareUpperArm = (!male && [2, 3, 6, 7, 8].includes(topIdx)) || (male && topIdx === 5);
     const bareForearm = (!male && [1, 3, 6, 7, 8].includes(topIdx)) || (male && [5, 7].includes(topIdx));
     const sleeveCol = male && (topIdx === 1 || topIdx === 9) ? topAcc : topCol;
 
     for (const s of [-1, 1]) {
-      const arm = group(chest, s * (male ? 0.268 : 0.218), 0.582);
-      const elbow = group(arm, 0, -0.353);
-      const leg = group(hip, s * (male ? 0.11 : 0.101));
+      const arm = group(chest, s * (male ? 0.262 : 0.214), 0.582);
+      const elbow = group(arm, 0, -0.345);
+      const hand = group(elbow, 0, -0.315);
+      hand.userData.thinOutline = true;
+      const leg = group(hip, s * (male ? 0.108 : 0.099));
       const knee = group(leg, 0, -0.634);
       const foot = group(knee, 0, -0.634);
 
-      // Shoulder & upper arm
+      // Upper arm
       const uCol = bareUpperArm ? skin : sleeveCol;
-      const uRad = bareUpperArm ? (male ? 0.068 : 0.054) : 0.088;
+      const uRad = bareUpperArm ? (male ? 0.064 : 0.051) : 0.084;
       oval(arm, uCol, 0, 0, 0, uRad, uRad, uRad);
-      shape(arm, uCol, [[-0.365, uRad * 0.88, uRad * 0.88], [-0.18, uRad, uRad], [0.02, uRad * 0.95, uRad * 0.95]]);
+      shape(arm, uCol, [[-0.355, uRad * 0.88, uRad * 0.88], [-0.175, uRad, uRad], [0.015, uRad * 0.96, uRad * 0.96]]);
       if (!bareUpperArm && ((!male && topIdx === 0) || (male && [0, 1, 8].includes(topIdx)))) {
-        tube(arm, topAcc, 0, -0.15, 0, 0.094, 0.036);
+        tube(arm, topAcc, 0, -0.15, 0, 0.09, 0.032);
       }
 
-      // Forearm, wrist cuff & sculpted hand + fingers
+      // Forearm & cuff
       const fCol = bareForearm ? skin : !male && topIdx === 6 ? topCol : sleeveCol;
-      const fRad = bareForearm ? (male ? 0.058 : 0.046) : 0.082;
+      const fRad = bareForearm ? (male ? 0.055 : 0.044) : 0.079;
       oval(elbow, fCol, 0, 0, 0, fRad * 0.96, fRad * 0.96, fRad * 0.96);
-      shape(elbow, fCol, [[-0.295, bareForearm ? fRad * 0.72 : 0.058, bareForearm ? fRad * 0.76 : 0.064], [-0.14, fRad, fRad * 1.04], [0.01, fRad * 0.95, fRad * 0.95]]);
-      tube(elbow, ink, 0, -0.295, 0, 0.056, 0.046, 0.06);
-      tube(elbow, topAcc, 0, -0.32, 0, 0.054, 0.016, 0.058);
-      oval(elbow, skin, 0, -0.368, 0, 0.035, 0.072, 0.05);
-      oval(elbow, skin, -s * 0.027, -0.38, 0.04, 0.018, 0.046, 0.017).rotation.x = -0.32;
+      shape(elbow, fCol, [[-0.295, bareForearm ? fRad * 0.72 : 0.054, bareForearm ? fRad * 0.76 : 0.058], [-0.14, fRad, fRad * 1.03], [0.01, fRad * 0.95, fRad * 0.95]]);
+      tube(elbow, ink, 0, -0.292, 0, 0.052, 0.038, 0.056);
+      tube(elbow, topAcc, 0, -0.312, 0, 0.05, 0.014, 0.054);
+
+      // Connected Sculpted Anime Hand + Thumb + Tapered Fingers (under articulated `hand` pivot!)
+      shape(hand, skin, [[-0.078, 0.034, 0.044], [-0.038, 0.038, 0.048], [0.008, 0.034, 0.038]], 16);
+      piping(hand, skin, [[-s * 0.012, -0.03, 0.025], [-s * 0.028, -0.062, 0.048], [-s * 0.024, -0.092, 0.054]], 0.011);
       for (let j = 0; j < 4; j++) {
-        oval(elbow, skin, -s * 0.008, -0.43 + 0.005 * Math.abs(j - 1), 0.029 - j * 0.02, 0.013, 0.04, 0.012).rotation.z = -s * 0.15;
+        const zF = 0.028 - j * 0.019;
+        const lenF = 0.128 - 0.012 * Math.abs(j - 1.2);
+        piping(hand, skin, [[0, -0.068, zF], [-s * 0.004, -0.068 - lenF * 0.55, zF], [-s * 0.009, -0.068 - lenF, zF - 0.003]], 0.0095);
       }
 
-      // Thigh & Knee & Calf (tailored per bottom archetype)
+      // Legs & Pants / Stockings
       const bareLeg = femSkirt || femShorts;
       if (bareLeg) {
         if (femShorts) {
-          shape(leg, botCol, [[-0.24, 0.106, 0.118], [-0.08, 0.114, 0.126], [0.04, 0.095, 0.1]]);
-          tube(leg, botAcc, 0, -0.24, 0, 0.11, 0.028, 0.12);
+          shape(leg, botCol, [[-0.24, 0.104, 0.116], [-0.08, 0.112, 0.124], [0.04, 0.094, 0.1]]);
+          tube(leg, botAcc, 0, -0.24, 0, 0.108, 0.026, 0.118);
         }
-        shape(leg, skin, [[-0.65, 0.062, 0.07], [-0.42, 0.084, 0.092], [-0.18, 0.096, 0.108], [0.02, 0.09, 0.098]]);
-        // Thigh-high / knee-high idol socks
+        shape(leg, skin, [[-0.65, 0.06, 0.068], [-0.42, 0.082, 0.09], [-0.18, 0.094, 0.106], [0.02, 0.088, 0.096]]);
         const highSock = [0, 3].includes(botIdx);
+        const sockCol = botIdx === 3 ? '#282b48' : '#262844';
         if (highSock) {
-          shape(leg, botIdx === 3 ? '#1c1d33' : ink, [[-0.66, 0.066, 0.074], [-0.43, 0.088, 0.096]]);
-          tube(leg, botAcc, 0, -0.43, 0, 0.092, 0.02, 0.1);
+          shape(leg, sockCol, [[-0.655, 0.064, 0.072], [-0.43, 0.086, 0.094]]);
+          tube(leg, botAcc, 0, -0.43, 0, 0.09, 0.018, 0.098);
         }
-        oval(knee, highSock ? ink : skin, 0, 0, 0, 0.068, 0.068, 0.072);
-        shape(knee, botIdx === 1 ? white : highSock ? ink : skin, [
-          [-0.615, 0.048, 0.055],
-          [-0.42, 0.068, 0.076, 0, -0.01],
-          [-0.18, 0.072, 0.082, 0, -0.012],
-          [0.02, 0.066, 0.072],
+        oval(knee, highSock ? sockCol : skin, 0, 0, 0, 0.065, 0.065, 0.07);
+        shape(knee, botIdx === 1 ? white : highSock ? sockCol : skin, [
+          [-0.615, 0.046, 0.052],
+          [-0.4, 0.066, 0.074, 0, -0.01],
+          [-0.18, 0.07, 0.08, 0, -0.012],
+          [0.02, 0.064, 0.07],
         ]);
       } else {
-        // Full pants or Male shorts+leggings
         const maleShorts = male && botIdx === 4;
         const baggy = (!male && botIdx === 2) || (male && [0, 2, 6].includes(botIdx));
         const flared = !male && botIdx === 4;
         shape(leg, botCol, [
-          [-0.65, baggy ? 0.108 : 0.082, baggy ? 0.116 : 0.09],
-          [-0.36, baggy ? 0.126 : 0.104, baggy ? 0.134 : 0.114],
-          [-0.1, baggy ? 0.128 : 0.114, baggy ? 0.136 : 0.126],
-          [0.04, 0.094, 0.102],
+          [-0.65, baggy ? 0.104 : 0.08, baggy ? 0.112 : 0.088],
+          [-0.36, baggy ? 0.122 : 0.102, baggy ? 0.13 : 0.112],
+          [-0.1, baggy ? 0.124 : 0.112, baggy ? 0.132 : 0.124],
+          [0.04, 0.092, 0.1],
         ]);
         if ((!male && botIdx === 2) || (male && botIdx === 0)) {
-          const pkt = box(leg, botCol, s * 0.096, -0.3, 0.042, 0.07, 0.2, 0.14);
-          pkt.rotation.z = -s * 0.07;
-          box(leg, botAcc, s * 0.112, -0.23, 0.125, 0.042, 0.016, 0.012, false);
+          const pkt = box(leg, botCol, s * 0.094, -0.3, 0.04, 0.065, 0.19, 0.135);
+          pkt.rotation.z = -s * 0.065;
+          box(leg, botAcc, s * 0.11, -0.23, 0.12, 0.04, 0.014, 0.012, false);
         }
-        if (male && botIdx === 7) {
-          tube(leg, botAcc, 0, -0.32, 0, 0.114, 0.028, 0.122);
+        // Subtle lighter side seam line on dark pants so silhouette always pops!
+        if (male && [0, 2, 3, 5, 7].includes(botIdx)) {
+          piping(leg, botAcc, [[s * 0.108, -0.06, 0], [s * 0.116, -0.34, 0], [s * 0.096, -0.62, 0]], 0.0045);
         }
-        const calfCol = maleShorts ? ink : botCol;
-        const ankleW = flared ? 0.136 : baggy ? 0.115 : 0.068;
-        oval(knee, calfCol, 0, 0, 0, 0.084, 0.084, 0.088);
+        const calfCol = maleShorts ? darkInner : botCol;
+        const ankleW = flared ? 0.132 : baggy ? 0.11 : 0.066;
+        oval(knee, calfCol, 0, 0, 0, 0.082, 0.082, 0.086);
         shape(knee, calfCol, [
           [-0.615, ankleW * 0.85, ankleW * 0.92],
-          [-0.44, baggy ? 0.136 : flared ? 0.128 : 0.082, 0.098],
-          [-0.2, baggy ? 0.118 : 0.094, 0.104, 0, -0.014],
-          [0.02, 0.086, 0.094],
+          [-0.44, baggy ? 0.132 : flared ? 0.124 : 0.08, 0.096],
+          [-0.2, baggy ? 0.114 : 0.092, 0.102, 0, -0.014],
+          [0.02, 0.084, 0.092],
         ]);
-        if ((!male && botIdx === 6) || (male && botIdx === 1)) {
-          piping(knee, botAcc, [[s * 0.086, 0, 0], [s * 0.094, -0.28, -0.01], [s * 0.074, -0.56, 0]], 0.0065, false);
+        if ((!male && botIdx === 6) || (male && [0, 1, 2].includes(botIdx))) {
+          piping(knee, botAcc, [[s * 0.086, 0, 0], [s * 0.094, -0.28, -0.008], [s * 0.076, -0.56, 0]], 0.0055, botIdx !== 1 && botIdx !== 6);
         }
       }
 
-      // Sculpted Shoes / Boots / Heels
+      // Sculpted Multi-Part Sneakers / Combat Boots / Idol Heels
       const tallBoot = (!male && shoeIdx === 1) || (male && shoeIdx === 2);
       const heel = !male && [2, 5].includes(shoeIdx);
       const glowSole = (!male && shoeIdx === 3) || (male && [1, 5].includes(shoeIdx));
       if (tallBoot) {
-        shape(knee, shoeCol, [[-0.62, 0.076, 0.085], [-0.26, 0.088, 0.098]]);
-        tube(knee, shoeAcc, 0, -0.27, 0, 0.092, 0.024, 0.102);
+        shape(knee, shoeCol, [[-0.62, 0.074, 0.082], [-0.27, 0.086, 0.096]]);
+        tube(knee, shoeAcc, 0, -0.28, 0, 0.09, 0.022, 0.1);
       }
+      // Sculpted sneaker upper with tapered toe-box & high tongue
       shape(foot, shoeCol, [
-        [-0.074, 0.092, 0.164, 0, 0.046],
-        [-0.038, 0.096, 0.17, 0, 0.04],
-        [0.014, 0.088, 0.144, 0, 0.02],
-        [0.072, 0.085, 0.096, 0, -0.006],
+        [-0.076, 0.086, 0.168, 0, 0.052],
+        [-0.042, 0.09, 0.172, 0, 0.046],
+        [0.008, 0.082, 0.138, 0, 0.018],
+        [0.068, 0.078, 0.094, 0, -0.008],
       ]);
-      tube(foot, shoeAcc, 0, 0.086, -0.005, 0.088, 0.024, 0.1, 1, !glowSole);
+      // Contrast mudguard / side swoosh accent + ankle collar
+      tube(foot, shoeAcc, 0, 0.078, -0.008, 0.082, 0.026, 0.096, 1, !glowSole);
+      box(foot, shoeAcc, 0, 0.068, 0.072, 0.056, 0.062, 0.018).rotation.x = -0.38; // Sneaker tongue
+      // Chunky sculpted platform outsole
       shape(foot, glowSole ? shoeAcc : white, [
-        [-0.115, 0.095, 0.17, 0, 0.048],
-        [-0.072, 0.102, 0.175, 0, 0.048],
-      ], 22, 0, !glowSole);
-      if (heel) box(foot, shoeAcc, 0, -0.085, -0.055, 0.052, 0.068, 0.052);
-      for (let i = 0; i < 3; i++) box(foot, shoeAcc, 0, 0.04 - i * 0.02, 0.105 + 0.022 * i, 0.096, 0.009, 0.014);
+        [-0.116, 0.092, 0.178, 0, 0.054],
+        [-0.074, 0.096, 0.18, 0, 0.052],
+      ], 26, 0, !glowSole);
+      if (heel) box(foot, shoeAcc, 0, -0.085, -0.055, 0.048, 0.068, 0.048);
+      for (let i = 0; i < 3; i++) box(foot, white, 0, 0.042 - i * 0.022, 0.098 + 0.024 * i, 0.078, 0.008, 0.012);
 
-      limbs.push({ s, arm, elbow, leg, knee, foot });
+      limbs.push({ s, arm, elbow, hand, leg, knee, foot });
     }
 
     // ==========================================================================
-    // 4. 13+ DISTINCT 3D CHOREOGRAPHY ENGINE WITH SMOOTH CROSSFADE BLENDING
-    // Pose buffer layout (28 floats):
+    // 5. 18 BEAT-SNAPPED CHOREOGRAPHY SEQUENCES + CONTRAPPOSTO + SPRING PHYSICS
+    // Pose layout (32 floats):
     // [0..2] hipPos, [3..5] hipRot, [6..8] chestRot, [9..11] headRot,
     // [12..14] lArm, [15..16] lElb(x,z), [17..19] rArm, [20..21] rElb(x,z),
-    // [22..24] lFoot(dx,lift,dz), [25..27] rFoot(dx,lift,dz)
+    // [22..24] lFoot(dx,lift,dz), [25..27] rFoot(dx,lift,dz),
+    // [28..29] lHand(x,z), [30..31] rHand(x,z)
     // ==========================================================================
-    const pA = new Float32Array(28), pB = new Float32Array(28), pOut = new Float32Array(28);
+    const pA = new Float32Array(32), pB = new Float32Array(32), pOut = new Float32Array(32);
+    const blinkSeed = (male * 1.7 + hairStyle * 0.83 + topIdx * 0.41) % 3.7;
+    let springLagY = 0, springFlare = 0, lastHipY = 1.38, lastYaw = 0;
 
     function writePose(out, id, b, lv) {
-      const ph = b * pi, s1 = sin(ph), c1 = cos(ph), s05 = sin(ph * 0.5), c05 = cos(ph * 0.5);
-      const pop = (1 - cos(ph * 2)) * 0.5;
-      const bounce = Math.abs(s1);
+      const ph = b * pi;
+      const s1 = snapWave(ph), c1 = cos(ph), s05 = snapWave(ph * 0.5), c05 = cos(ph * 0.5);
+      const pop = Math.pow((1 - cos(ph * 2)) * 0.5, 0.8);
+      const bounce = Math.abs(sin(ph));
+      const barB = mod(b, 4);
       out.fill(0);
-      out[1] = 1.382 - 0.055 * pop; // baseline hip Y
+      out[1] = 1.382 - 0.052 * pop;
 
       switch (id) {
-        case 1: { // 🔥 Nhún Hip-Hop (Deep Bounce & Street Pump)
-          out[0] = 0.095 * s1;
-          out[1] = 1.365 - 0.088 * pop;
-          out[4] = 0.24 * s05;
-          out[6] = 0.12 + 0.09 * pop; out[7] = -0.18 * s1; out[8] = -0.12 * s1;
-          out[9] = -0.06 + 0.09 * pop; out[10] = 0.16 * s1;
-          // Left & Right street pump arms
-          out[12] = -0.45 - 0.45 * Math.max(0, -s1); out[14] = -0.62 - 0.35 * bounce;
-          out[15] = -1.15 - 0.45 * c1; out[16] = 0.42;
-          out[17] = -0.45 - 0.45 * Math.max(0, s1); out[19] = 0.62 + 0.35 * bounce;
-          out[20] = -1.15 + 0.45 * c1; out[21] = -0.42;
-          const lUp = Math.max(0, -s1) * 0.16, rUp = Math.max(0, s1) * 0.16;
+        case 1: { // ✨ Idol Groove Bounce (Contrapposto S-curve + wrist snap)
+          out[0] = 0.105 * s1;
+          out[4] = -0.2 * s1; out[5] = 0.13 * s1;
+          out[6] = 0.04 + 0.04 * pop; out[7] = 0.18 * s1; out[8] = -0.13 * s1;
+          out[9] = -0.04; out[10] = -0.1 * s1; out[11] = 0.09 * s1;
+          out[12] = -0.35 + 0.25 * s1; out[14] = -0.48 - 0.25 * bounce; out[15] = -1.25; out[16] = 0.55;
+          out[17] = -0.35 - 0.25 * s1; out[19] = 0.48 + 0.25 * bounce; out[20] = -1.25; out[21] = -0.55;
+          out[28] = 0.35 * s1; out[30] = -0.35 * s1;
+          out[23] = Math.max(0, -s1) * 0.1; out[26] = Math.max(0, s1) * 0.1;
+          break;
+        }
+        case 2: { // 🔥 Hip-Hop Street Rock (Deep knee rock + chest pop + street punch)
+          out[0] = 0.095 * s1; out[1] = 1.358 - 0.092 * pop;
+          out[4] = 0.24 * s05; out[5] = 0.08 * s1;
+          out[6] = 0.14 + 0.1 * pop; out[7] = -0.2 * s1; out[8] = -0.11 * s1;
+          out[9] = -0.07 + 0.09 * pop; out[10] = 0.16 * s1;
+          out[12] = -0.5 - 0.5 * Math.max(0, -s1); out[14] = -0.65 - 0.35 * bounce; out[15] = -1.2 - 0.4 * c1; out[16] = 0.4;
+          out[17] = -0.5 - 0.5 * Math.max(0, s1); out[19] = 0.65 + 0.35 * bounce; out[20] = -1.2 + 0.4 * c1; out[21] = -0.4;
+          out[28] = -0.3; out[30] = -0.3;
+          const lUp = Math.max(0, -s1) * 0.17, rUp = Math.max(0, s1) * 0.17;
           out[22] = -0.05 * lUp; out[23] = lUp; out[24] = 0.18 * lUp;
           out[25] = 0.05 * rUp; out[26] = rUp; out[27] = 0.18 * rUp;
           break;
         }
-        case 2: { // 🌊 Sóng Cơ Thể (Fluid Body Wave & Serpentine Arms)
-          const w1 = sin(ph - 0.7), w2 = sin(ph - 1.5);
-          out[0] = 0.11 * s1; out[1] = 1.372 - 0.048 * (1 + c1) * 0.5; out[2] = 0.055 * s1;
-          out[3] = -0.11 * s1; out[4] = 0.28 * s05; out[5] = 0.12 * s1;
-          out[6] = 0.16 * w1; out[7] = -0.22 * s05; out[8] = -0.16 * w1;
-          out[9] = -0.12 * w2; out[10] = 0.18 * s05; out[11] = 0.1 * w2;
-          out[12] = -0.55 + 0.38 * w1; out[14] = -1.05 - 0.42 * s1;
-          out[15] = -0.85 - 0.45 * w2; out[16] = 0.55;
-          out[17] = -0.55 - 0.38 * w1; out[19] = 1.05 - 0.42 * s1;
-          out[20] = -0.85 + 0.45 * w2; out[21] = -0.55;
+        case 3: { // ☁ Slickback Trượt Không (Viral Floating Air-Glide!)
+          const gL = Math.max(0, sin(ph)), gR = Math.max(0, -sin(ph));
+          out[0] = 0.22 * sin(ph * 0.5);
+          out[1] = 1.385 + 0.035 * bounce;
+          out[4] = 0.48 * (c05 >= 0 ? 1 : -1);
+          out[6] = 0.12; out[7] = -0.22 * sin(ph); out[8] = -0.08 * sin(ph);
+          out[12] = -0.45 * gR + 0.35 * gL; out[14] = -0.62; out[15] = -0.85; out[16] = 0.3;
+          out[17] = -0.45 * gL + 0.35 * gR; out[19] = 0.62; out[20] = -0.85; out[21] = -0.3;
+          // High alternating knee tuck + sweeping forward-back air slide
+          out[22] = 0.06 * gL; out[23] = 0.29 * gL; out[24] = 0.28 * sin(ph);
+          out[25] = -0.06 * gR; out[26] = 0.29 * gR; out[27] = -0.28 * sin(ph);
+          break;
+        }
+        case 4: { // 🌙 Moonwalk Cổ Điển (Lateral Profile + Back Glide + MJ Hat Brim)
+          const gl = sin(ph);
+          out[0] = 0.16 * sin(ph * 0.5); out[1] = 1.376 - 0.028 * pop;
+          out[4] = 0.68 * (c05 >= 0 ? 1 : -1);
+          out[6] = 0.14; out[7] = -0.14 * gl;
+          out[9] = 0.18; out[10] = -0.22 * (c05 >= 0 ? 1 : -1);
+          out[17] = -1.22; out[19] = 0.56; out[20] = -1.58; out[21] = -0.88; out[30] = 0.45;
+          out[12] = 0.38 * gl; out[14] = -0.35; out[15] = -0.32; out[16] = 0.18;
+          out[23] = Math.max(0, gl) * 0.09; out[24] = -0.24 * gl;
+          out[26] = Math.max(0, -gl) * 0.09; out[27] = 0.24 * gl;
+          break;
+        }
+        case 5: { // 🌊 Sóng Cơ Thể (Traveling Body Wave + Serpentine Wrists)
+          const w1 = sin(ph - 0.75), w2 = sin(ph - 1.55), w3 = sin(ph - 2.2);
+          out[0] = 0.11 * sin(ph); out[1] = 1.372 - 0.048 * (1 + c1) * 0.5; out[2] = 0.06 * sin(ph);
+          out[3] = -0.12 * sin(ph); out[4] = 0.26 * s05; out[5] = 0.12 * sin(ph);
+          out[6] = 0.17 * w1; out[7] = -0.22 * s05; out[8] = -0.15 * w1;
+          out[9] = -0.13 * w2; out[10] = 0.16 * s05; out[11] = 0.1 * w2;
+          out[12] = -0.55 + 0.38 * w1; out[14] = -1.08 - 0.4 * sin(ph); out[15] = -0.82 - 0.42 * w2; out[16] = 0.52;
+          out[17] = -0.55 - 0.38 * w1; out[19] = 1.08 - 0.4 * sin(ph); out[20] = -0.82 + 0.42 * w2; out[21] = -0.52;
+          out[28] = 0.55 * w3; out[30] = -0.55 * w3;
           out[23] = Math.max(0, -s1) * 0.08; out[26] = Math.max(0, s1) * 0.08;
           break;
         }
-        case 3: { // ✨ K-Pop Point (Diagonal Point + Sassy Hip Pop)
+        case 6: { // 👉 K-Pop Point & Whip (Diagonal Point + Hip Whip)
           const side = s05 >= 0 ? 1 : -1;
-          out[0] = 0.115 * side * bounce; out[1] = 1.378 - 0.052 * pop;
-          out[4] = -0.26 * side; out[5] = 0.13 * side * bounce;
-          out[6] = 0.05; out[7] = 0.24 * side; out[8] = -0.14 * side * bounce;
-          out[9] = -0.04; out[10] = -0.12 * side; out[11] = 0.14 * side;
+          out[0] = 0.12 * side * bounce; out[1] = 1.378 - 0.052 * pop;
+          out[4] = -0.28 * side; out[5] = 0.14 * side * bounce;
+          out[6] = 0.04; out[7] = 0.26 * side; out[8] = -0.14 * side * bounce;
+          out[9] = -0.04; out[10] = -0.14 * side; out[11] = 0.14 * side;
           if (side > 0) {
-            out[17] = -1.25; out[19] = 1.45 + 0.25 * bounce; out[20] = -0.18; out[21] = -0.15;
-            out[12] = 0.22; out[14] = -0.52; out[15] = -1.45; out[16] = 0.95;
+            out[17] = -1.28; out[19] = 1.48 + 0.22 * bounce; out[20] = -0.14; out[21] = -0.12; out[30] = -0.25;
+            out[12] = 0.22; out[14] = -0.52; out[15] = -1.48; out[16] = 0.96;
           } else {
-            out[12] = -1.25; out[14] = -1.45 - 0.25 * bounce; out[15] = -0.18; out[16] = 0.15;
-            out[17] = 0.22; out[19] = 0.52; out[20] = -1.45; out[21] = -0.95;
+            out[12] = -1.28; out[14] = -1.48 - 0.22 * bounce; out[15] = -0.14; out[16] = 0.12; out[28] = -0.25;
+            out[17] = 0.22; out[19] = 0.52; out[20] = -1.48; out[21] = -0.96;
           }
-          out[23] = side < 0 ? 0.12 * bounce : 0; out[24] = side < 0 ? 0.12 * bounce : 0;
-          out[26] = side > 0 ? 0.12 * bounce : 0; out[27] = side > 0 ? 0.12 * bounce : 0;
+          out[23] = side < 0 ? 0.13 * bounce : 0; out[24] = side < 0 ? 0.12 * bounce : 0;
+          out[26] = side > 0 ? 0.13 * bounce : 0; out[27] = side > 0 ? 0.12 * bounce : 0;
           break;
         }
-        case 4: { // 🌙 Moonwalk Trượt (Lateral Turn + Smooth Back/Front Glide)
-          const glide = sin(ph);
-          out[0] = 0.14 * sin(ph * 0.5);
-          out[1] = 1.375 - 0.032 * pop;
-          out[4] = 0.62 * (c05 >= 0 ? 1 : -1);
-          out[6] = 0.14; out[7] = -0.15 * glide;
-          out[9] = 0.16; out[10] = -0.22 * (c05 >= 0 ? 1 : -1);
-          // MJ hat-tip front hand + sleek back arm
-          out[17] = -1.18; out[19] = 0.58; out[20] = -1.55; out[21] = -0.85;
-          out[12] = 0.36 * glide; out[14] = -0.38; out[15] = -0.35; out[16] = 0.18;
-          out[23] = Math.max(0, glide) * 0.09; out[24] = -0.22 * glide;
-          out[26] = Math.max(0, -glide) * 0.09; out[27] = 0.22 * glide;
+        case 7: { // ⚡ Melbourne Shuffle (Running Man + T-Step)
+          const lK = Math.max(0, sin(ph)), rK = Math.max(0, -sin(ph));
+          out[0] = 0.07 * s05; out[1] = 1.364 - 0.075 * pop;
+          out[4] = 0.22 * s1; out[6] = 0.09 + 0.05 * pop; out[7] = -0.25 * s1;
+          out[12] = -0.78 * rK + 0.25 * lK; out[14] = -0.66; out[15] = -1.28; out[16] = 0.36;
+          out[17] = -0.78 * lK + 0.25 * rK; out[19] = 0.66; out[20] = -1.28; out[21] = -0.36;
+          out[22] = -0.05 * lK; out[23] = 0.26 * lK; out[24] = 0.26 * lK - 0.16 * rK;
+          out[25] = 0.05 * rK; out[26] = 0.26 * rK; out[27] = 0.26 * rK - 0.16 * lK;
           break;
         }
-        case 5: { // ⚡ Shuffle Đường Phố (Running Man + Heel Kick)
-          const lKick = Math.max(0, s1), rKick = Math.max(0, -s1);
-          out[0] = 0.06 * s05; out[1] = 1.365 - 0.075 * pop;
-          out[4] = 0.22 * s1;
-          out[6] = 0.09 + 0.05 * pop; out[7] = -0.25 * s1;
-          out[9] = -0.05; out[10] = 0.18 * s1;
-          out[12] = -0.75 * rKick + 0.25 * lKick; out[14] = -0.68; out[15] = -1.25; out[16] = 0.35;
-          out[17] = -0.75 * lKick + 0.25 * rKick; out[19] = 0.68; out[20] = -1.25; out[21] = -0.35;
-          out[22] = -0.05 * lKick; out[23] = 0.26 * lKick; out[24] = 0.26 * lKick - 0.16 * rKick;
-          out[25] = 0.05 * rKick; out[26] = 0.26 * rKick; out[27] = 0.26 * rKick - 0.16 * lKick;
-          break;
-        }
-        case 6: { // 🤖 Pop & Lock (Quantized Mechanical Hits)
-          const halfBeat = ((b * 2) % 4 + 4) % 4;
+        case 8: { // 🤖 Pop & Lock Tutting (90-degree Tutting Boxes + Wrist Locks)
+          const halfBeat = mod(b * 2, 4);
           const q = Math.floor(halfBeat);
-          const snap = smooth((halfBeat - q) * 3.2);
+          const snap = smooth((halfBeat - q) * 3.4);
           const poses = [
-            [-1.35, -1.5, -1.4, 0, -0.4, 1.45, -1.5, 0],
-            [-0.4, -1.45, -1.5, 0, -1.35, 1.5, -1.4, 0],
-            [-1.55, -0.5, -0.2, 0.6, -1.55, 0.5, -0.2, -0.6],
-            [-0.2, -1.1, -1.55, 1.1, -0.2, 1.1, -1.55, -1.1],
+            [-1.45, -1.55, -1.55, 0, 0.5, -0.45, 1.5, -1.55, 0, -0.5],
+            [-0.45, -1.5, -1.55, 0, -0.5, -1.45, 1.55, -1.55, 0, 0.5],
+            [-1.55, -0.55, -1.55, 1.1, 0.7, -1.55, 0.55, -1.55, -1.1, 0.7],
+            [-0.25, -1.2, -1.55, 1.2, -0.6, -0.25, 1.2, -1.55, -1.2, -0.6],
           ];
           const prev = poses[(q + 3) % 4], cur = poses[q];
           const m = (k) => lerp(prev[k], cur[k], snap);
-          out[0] = (q % 2 ? 0.07 : -0.07) * snap; out[1] = 1.37 - 0.045 * snap;
-          out[6] = 0.08 * (q === 2 ? -1 : 1); out[7] = (q % 2 ? 0.22 : -0.22) * snap;
-          out[10] = -out[7] * 0.8;
-          out[12] = m(0); out[14] = m(1); out[15] = m(2); out[16] = m(3);
-          out[17] = m(4); out[19] = m(5); out[20] = m(6); out[21] = m(7);
+          out[0] = (q % 2 ? 0.075 : -0.075) * snap; out[1] = 1.37 - 0.045 * snap;
+          out[6] = 0.07 * (q === 2 ? -1 : 1); out[7] = (q % 2 ? 0.22 : -0.22) * snap;
+          out[10] = -out[7] * 0.85;
+          out[12] = m(0); out[14] = m(1); out[15] = m(2); out[16] = m(3); out[29] = m(4);
+          out[17] = m(5); out[19] = m(6); out[20] = m(7); out[21] = m(8); out[31] = m(9);
           out[22] = -0.04; out[25] = 0.04;
           break;
         }
-        case 7: { // 🕺 Disco Ánh Sao (Skyward Finger Reach + Hip Dip)
+        case 9: { // 🐰 Y2K Hype Hop (NewJeans-style Bouncy Side-Hop + Overhead Twin Wave)
+          const side = barB < 2 ? 1 : -1;
+          out[0] = 0.14 * side + 0.04 * s1;
+          out[1] = 1.38 - 0.082 * pop;
+          out[4] = -0.18 * side; out[5] = 0.12 * s1;
+          out[7] = 0.16 * side; out[8] = -0.12 * s1;
+          out[9] = -0.06; out[11] = 0.15 * s1;
+          out[12] = -0.35; out[14] = -2.05 + 0.28 * sin(ph * 2); out[15] = -0.75; out[16] = 0.25; out[29] = 0.4 * sin(ph * 2);
+          out[17] = -0.35; out[19] = 2.05 + 0.28 * sin(ph * 2); out[20] = -0.75; out[21] = -0.25; out[31] = 0.4 * sin(ph * 2);
+          out[23] = side < 0 ? 0.16 * bounce : 0.05 * pop;
+          out[26] = side > 0 ? 0.16 * bounce : 0.05 * pop;
+          break;
+        }
+        case 10: { // 🌟 Waacking Disco Star (Overhead Whirl -> Skyward Star Reach)
           const reachR = s05 >= 0;
-          out[0] = (reachR ? -0.11 : 0.11) * bounce;
-          out[1] = 1.374 - 0.06 * pop;
-          out[4] = (reachR ? -0.28 : 0.28) * bounce;
-          out[5] = (reachR ? -0.12 : 0.12) * bounce;
-          out[7] = (reachR ? 0.26 : -0.26) * bounce;
-          out[8] = -out[5];
+          out[0] = (reachR ? -0.115 : 0.115) * bounce; out[1] = 1.374 - 0.06 * pop;
+          out[4] = (reachR ? -0.28 : 0.28) * bounce; out[5] = (reachR ? -0.13 : 0.13) * bounce;
+          out[7] = (reachR ? 0.26 : -0.26) * bounce; out[8] = -out[5];
           out[9] = -0.14 * bounce; out[10] = (reachR ? 0.22 : -0.22) * bounce;
           if (reachR) {
-            out[17] = -0.35; out[19] = 2.38 + 0.16 * s1; out[20] = -0.15; out[21] = -0.1;
-            out[12] = 0.18; out[14] = -0.55; out[15] = -1.35; out[16] = 0.85;
+            out[17] = -0.32; out[19] = 2.42 + 0.16 * s1; out[20] = -0.12; out[21] = -0.1;
+            out[12] = 0.18; out[14] = -0.55; out[15] = -1.38; out[16] = 0.88;
           } else {
-            out[12] = -0.35; out[14] = -2.38 + 0.16 * s1; out[15] = -0.15; out[16] = 0.1;
-            out[17] = 0.18; out[19] = 0.55; out[20] = -1.35; out[21] = -0.85;
+            out[12] = -0.32; out[14] = -2.42 + 0.16 * s1; out[15] = -0.12; out[16] = 0.1;
+            out[17] = 0.18; out[19] = 0.55; out[20] = -1.38; out[21] = -0.88;
           }
           out[22] = -0.06 * bounce; out[25] = 0.06 * bounce;
           break;
         }
-        case 8: { // ✖ Criss-Cross (Cross-Body X Arms & Wide Jump Step)
-          const wide = s1 >= 0;
-          out[1] = 1.375 - 0.082 * pop;
-          out[4] = 0.22 * s05;
-          out[6] = 0.08; out[7] = 0.16 * s1;
+        case 11: { // ✖ Criss-Cross Jump (Wide Jump -> Crossed Ankles + X-Arms)
+          const wide = sin(ph) >= 0;
+          out[1] = 1.375 - 0.085 * pop; out[4] = 0.2 * s05; out[6] = 0.07; out[7] = 0.16 * s1;
           if (wide) {
-            out[12] = -0.35; out[14] = -1.55; out[15] = -0.55; out[16] = 0.25;
-            out[17] = -0.35; out[19] = 1.55; out[20] = -0.55; out[21] = -0.25;
+            out[12] = -0.35; out[14] = -1.58; out[15] = -0.55; out[16] = 0.25;
+            out[17] = -0.35; out[19] = 1.58; out[20] = -0.55; out[21] = -0.25;
             out[22] = -0.11 * bounce; out[23] = 0.11 * bounce;
             out[25] = 0.11 * bounce; out[26] = 0.11 * bounce;
           } else {
-            out[12] = -1.28; out[14] = 0.45; out[15] = -0.75; out[16] = 0.4;
-            out[17] = -1.28; out[19] = -0.45; out[20] = -0.75; out[21] = -0.4;
+            out[12] = -1.28; out[14] = 0.46; out[15] = -0.75; out[16] = 0.4;
+            out[17] = -1.28; out[19] = -0.46; out[20] = -0.75; out[21] = -0.4;
             out[22] = 0.08 * bounce; out[23] = 0.12 * bounce; out[24] = 0.1;
             out[25] = -0.08 * bounce; out[26] = 0.12 * bounce; out[27] = -0.06;
           }
           break;
         }
-        case 9: { // 🌪 Xoay Vũ Đạo (Pirouette 360° Spin + High Side Kick)
-          const u = ((b % 4 + 4) % 4) / 4;
+        case 12: { // 🌪 Xoay Pirouette & Kick (360° Spotted Turn -> High Fan Kick)
+          const u = barB / 4;
           const spinning = u < 0.55;
           out[1] = 1.38 - 0.045 * pop;
           out[4] = spinning ? smooth(u / 0.55) * 2 * pi : 0.3 * s1;
@@ -1283,72 +1661,93 @@
           out[12] = -0.55; out[14] = spinning ? -1.85 : -1.35; out[15] = spinning ? -0.95 : -0.45; out[16] = 0.5;
           out[17] = -0.55; out[19] = spinning ? 1.85 : 1.35; out[20] = spinning ? -0.95 : -0.45; out[21] = -0.5;
           if (!spinning) {
-            const k = Math.max(0, s1) * (lv >= 5 ? 0.28 : 0.2);
-            out[25] = 0.16 * k; out[26] = k; out[27] = 0.34 * k;
+            const k = Math.max(0, sin(ph)) * (lv >= 5 ? 0.29 : 0.21);
+            out[25] = 0.16 * k; out[26] = k; out[27] = 0.35 * k;
           } else {
-            out[26] = 0.14 * sin((u / 0.55) * pi); out[27] = 0.1;
+            out[26] = 0.15 * sin((u / 0.55) * pi); out[27] = 0.1;
           }
           break;
         }
-        case 10: { // 👟 House Skate (Jacking Torso + Wide Lateral Skate)
-          out[0] = 0.16 * s05;
-          out[1] = 1.368 - 0.065 * pop;
+        case 13: { // 👟 House Footwork (Syncopated Jack + Lateral Skate)
+          out[0] = 0.16 * s05; out[1] = 1.368 - 0.065 * pop;
           out[4] = 0.32 * s05;
           out[6] = 0.16 * sin(ph * 2); out[7] = -0.2 * s05; out[8] = -0.14 * c05;
           out[9] = -0.08 * sin(ph * 2); out[10] = 0.22 * s05;
           out[12] = -0.55 + 0.4 * s1; out[14] = -0.85 - 0.35 * bounce; out[15] = -0.95; out[16] = 0.3;
           out[17] = -0.55 - 0.4 * s1; out[19] = 0.85 + 0.35 * bounce; out[20] = -0.95; out[21] = -0.3;
-          out[22] = -0.12 * Math.max(0, -s05); out[23] = 0.14 * Math.max(0, s1); out[24] = 0.14 * s1;
-          out[25] = 0.12 * Math.max(0, s05); out[26] = 0.14 * Math.max(0, -s1); out[27] = -0.14 * s1;
+          out[22] = -0.12 * Math.max(0, -s05); out[23] = 0.14 * Math.max(0, sin(ph)); out[24] = 0.14 * sin(ph);
+          out[25] = 0.12 * Math.max(0, s05); out[26] = 0.14 * Math.max(0, -sin(ph)); out[27] = -0.14 * sin(ph);
           break;
         }
-        case 11: { // 💖 Thả Tim Idol (Overhead Big Heart ♡ & Cheek Sway)
-          const bigHeart = ((b % 4 + 4) % 4) < 2;
+        case 14: { // 💖 Thả Tim Idol ♡ (Overhead Big Heart Hands Touching -> Cheek Heart!)
+          const bigHeart = barB < 2;
           out[0] = 0.085 * s1; out[1] = 1.38 - 0.045 * pop;
-          out[4] = 0.18 * s05; out[5] = 0.1 * s1;
-          out[8] = -0.12 * s1; out[9] = -0.06; out[11] = 0.16 * s1;
+          out[4] = 0.18 * s05; out[5] = 0.12 * s1;
+          out[8] = -0.12 * s1; out[9] = -0.05; out[11] = 0.16 * s1;
           if (bigHeart) {
-            out[12] = -0.25; out[14] = -2.42; out[15] = -1.18; out[16] = -0.55;
-            out[17] = -0.25; out[19] = 2.42; out[20] = -1.18; out[21] = 0.55;
+            out[12] = -0.22; out[14] = -2.48; out[15] = -1.24; out[16] = -0.58; out[29] = -0.45;
+            out[17] = -0.22; out[19] = 2.48; out[20] = -1.24; out[21] = 0.58; out[31] = 0.45;
           } else {
-            out[12] = -1.15; out[14] = -0.62; out[15] = -1.95; out[16] = 0.55;
-            out[17] = -1.15; out[19] = 0.62; out[20] = -1.95; out[21] = -0.55;
+            out[12] = -1.18; out[14] = -0.58; out[15] = -1.98; out[16] = 0.58; out[28] = 0.35;
+            out[17] = -1.18; out[19] = 0.58; out[20] = -1.98; out[21] = -0.58; out[30] = 0.35;
           }
-          out[23] = Math.max(0, -s1) * 0.11; out[24] = -0.08 * Math.max(0, -s1);
-          out[26] = Math.max(0, s1) * 0.11; out[27] = -0.08 * Math.max(0, s1);
+          out[23] = Math.max(0, -s1) * 0.12; out[24] = -0.09 * Math.max(0, -s1);
+          out[26] = Math.max(0, s1) * 0.12; out[27] = -0.09 * Math.max(0, s1);
           break;
         }
-        case 12: { // 💥 B-Boy Toprock & Drop (Cross Toprock -> Low Street Dip)
-          const barB = (b % 4 + 4) % 4;
+        case 15: { // 🕶 Cyber Matrix Lean (Dramatic Lean-Back Bullet-Dodge Wave!)
+          const lean = sin(barB * pi * 0.25);
+          out[1] = 1.36 - 0.14 * lean; out[2] = 0.12 * lean;
+          out[3] = -0.22 * lean; out[4] = 0.28 * s05;
+          out[6] = -0.34 * lean; out[7] = 0.22 * s1;
+          out[9] = 0.24 * lean; out[10] = -0.18 * s1;
+          out[12] = -1.15 - 0.35 * lean; out[14] = -1.25; out[15] = -0.45; out[28] = 0.5;
+          out[17] = -1.15 - 0.35 * lean; out[19] = 1.25; out[20] = -0.45; out[30] = 0.5;
+          out[22] = -0.09; out[24] = 0.18 * lean;
+          out[25] = 0.09; out[27] = -0.12 * lean;
+          break;
+        }
+        case 16: { // 💥 B-Boy Toprock & Drop (Indian-Step Toprock -> Low Street Freeze)
           const drop = barB >= 2.5;
           if (!drop) {
             out[0] = 0.12 * s1; out[1] = 1.365 - 0.075 * pop;
             out[4] = 0.42 * s1; out[6] = 0.14; out[7] = -0.28 * s1;
             out[12] = -0.95 + 0.45 * s1; out[14] = -1.15; out[15] = -0.85; out[16] = 0.4;
             out[17] = -0.95 - 0.45 * s1; out[19] = 1.15; out[20] = -0.85; out[21] = -0.4;
-            out[22] = 0.1 * Math.max(0, s1); out[23] = 0.18 * Math.max(0, s1); out[24] = 0.24 * Math.max(0, s1);
-            out[25] = -0.1 * Math.max(0, -s1); out[26] = 0.18 * Math.max(0, -s1); out[27] = 0.24 * Math.max(0, -s1);
+            out[22] = 0.1 * Math.max(0, sin(ph)); out[23] = 0.18 * Math.max(0, sin(ph)); out[24] = 0.24 * Math.max(0, sin(ph));
+            out[25] = -0.1 * Math.max(0, -sin(ph)); out[26] = 0.18 * Math.max(0, -sin(ph)); out[27] = 0.24 * Math.max(0, -sin(ph));
           } else {
             const dip = smooth((barB - 2.5) / 0.45);
             out[0] = 0.05; out[1] = 1.365 - 0.24 * dip;
             out[4] = -0.48 * dip; out[6] = 0.28 * dip; out[7] = 0.35 * dip;
             out[9] = -0.18 * dip; out[10] = 0.25 * dip;
-            out[12] = -0.65; out[14] = -1.75; out[15] = -0.35; out[16] = 0.2;
+            out[12] = -0.65; out[14] = -1.75; out[15] = -0.35; out[16] = 0.2; out[28] = 0.55;
             out[17] = -1.25; out[19] = 0.75; out[20] = -1.35; out[21] = -0.65;
             out[22] = -0.08 * dip; out[24] = 0.22 * dip;
             out[25] = 0.08 * dip; out[27] = -0.16 * dip;
           }
           break;
         }
-        default: { // 13: 👑 Fever Bùng Nổ (High-Energy Superstar Chorus)
+        case 17: { // 🎵 Kick-Ball-Change (Crisp Cross Tap + Side Kick & Shoulder Isolation)
+          const lTurn = barB < 2;
+          out[0] = (lTurn ? 0.1 : -0.1) * bounce; out[1] = 1.375 - 0.062 * pop;
+          out[4] = (lTurn ? -0.22 : 0.22) * s1; out[5] = 0.11 * s1;
+          out[7] = -out[4] * 1.1; out[8] = -0.14 * sin(ph * 2);
+          out[12] = -0.55; out[14] = -0.75 - 0.45 * Math.max(0, -s1); out[15] = -1.1; out[16] = 0.45;
+          out[17] = -0.55; out[19] = 0.75 + 0.45 * Math.max(0, s1); out[20] = -1.1; out[21] = -0.45;
+          if (lTurn) { out[22] = -0.14 * bounce; out[23] = 0.19 * bounce; out[24] = 0.2 * bounce; }
+          else { out[25] = 0.14 * bounce; out[26] = 0.19 * bounce; out[27] = 0.2 * bounce; }
+          break;
+        }
+        default: { // 18: 👑 Super Fever Encore (Explosive Double-Time Superstar Chorus!)
           const fast = sin(ph * 2);
-          out[0] = 0.125 * s1; out[1] = 1.372 - 0.085 * pop;
-          out[4] = 0.34 * s05; out[5] = 0.11 * s1;
-          out[6] = 0.06 + 0.07 * pop; out[7] = 0.24 * s1; out[8] = -0.16 * s1;
+          out[0] = 0.125 * s1; out[1] = 1.372 - 0.088 * pop;
+          out[4] = 0.34 * s05; out[5] = 0.12 * s1;
+          out[6] = 0.06 + 0.07 * pop; out[7] = 0.24 * s1; out[8] = -0.15 * s1;
           out[9] = -0.08; out[10] = 0.2 * s05; out[11] = -0.1 * s1;
-          out[12] = -0.32 + 0.25 * fast; out[14] = -2.25 - 0.28 * bounce; out[15] = -0.55 - 0.35 * pop; out[16] = 0.25;
-          out[17] = -0.32 - 0.25 * fast; out[19] = 2.25 + 0.28 * bounce; out[20] = -0.55 - 0.35 * pop; out[21] = -0.25;
-          const lk = Math.max(0, -s1) * 0.22, rk = Math.max(0, s1) * 0.22;
+          out[12] = -0.32 + 0.26 * fast; out[14] = -2.28 - 0.26 * bounce; out[15] = -0.52 - 0.35 * pop; out[16] = 0.25;
+          out[17] = -0.32 - 0.26 * fast; out[19] = 2.28 + 0.26 * bounce; out[20] = -0.52 - 0.35 * pop; out[21] = -0.25;
+          const lk = Math.max(0, -sin(ph)) * 0.22, rk = Math.max(0, sin(ph)) * 0.22;
           out[22] = -0.08 * lk; out[23] = lk; out[24] = 0.24 * lk;
           out[25] = 0.08 * rk; out[26] = rk; out[27] = 0.24 * rk;
           break;
@@ -1356,13 +1755,13 @@
       }
     }
 
-    const EASY_POOL = [1, 3, 11, 7];
-    const MID_POOL = [1, 2, 3, 4, 5, 7, 10, 11];
-    const PRO_POOL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13];
-    const seedShift = (male * 5 + hairStyle * 3 + topIdx) % 7;
+    const EASY_POOL = [1, 6, 9, 14, 17];
+    const MID_POOL = [1, 2, 4, 5, 6, 7, 9, 10, 13, 14, 17];
+    const PRO_POOL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
+    const seedShift = (male * 5 + hairStyle * 3 + topIdx) % 11;
 
     function pickAutoMove(barIdx, lv, chain) {
-      if (chain >= 4 && barIdx % 2 === 1) return 13;
+      if (chain >= 4 && barIdx % 2 === 1) return 18;
       const pool = lv >= 6 ? PRO_POOL : lv >= 3 ? MID_POOL : EASY_POOL;
       return pool[(Math.max(0, barIdx) + seedShift) % pool.length];
     }
@@ -1374,31 +1773,40 @@
       const typing = Boolean(state?.typing);
       const activeDance = Boolean(forcedMove > 0 || state?.demo || (hit && !miss) || (state?.beatUp && (state?.combo || 0) > 0));
 
+      // Live facial expression & natural blink scheduler (keeps jewel eyes visible most of the time!)
+      const blinkCycle = mod(b * 0.42 + blinkSeed, 3.8);
+      const heartPeak = (forcedMove === 14 || (pose === 1 && Math.floor(mod(b, 8) / 4) === 0)) && mod(b, 4) < 1.2;
+      const expr = miss
+        ? 'miss'
+        : spin || heartPeak || ((fx?.chain || state?.perfect || 0) >= 6 && mod(b, 4) < 1.0)
+          ? 'happy'
+          : blinkCycle > 3.66
+            ? 'blink'
+            : 'open';
+      if (face.material !== faceMats[expr]) face.material = faceMats[expr];
+
       if (pose === 1) {
-        // Winner celebration (Heart & Fever mix)
-        writePose(pOut, Math.floor(b / 4) % 2 ? 13 : 11, b, 8);
+        writePose(pOut, Math.floor(mod(b, 8) / 4) ? 18 : 14, b, 8);
       } else if (pose === 2) {
-        // Runner-up polite groove
         writePose(pOut, 1, b * 0.5, 2);
         pOut[0] *= 0.35; pOut[12] = -0.35; pOut[14] = -0.45; pOut[15] = -1.15;
         pOut[17] = -0.35; pOut[19] = 0.45; pOut[20] = -1.15;
       } else if (miss) {
-        // Stumble off-balance on Miss
         pOut.fill(0);
         pOut[0] = 0.05 * beat; pOut[1] = 1.27;
-        pOut[6] = 0.52; pOut[8] = 0.12 * beat; pOut[9] = 0.28;
+        pOut[6] = 0.5; pOut[8] = 0.12 * beat; pOut[9] = 0.26;
         pOut[12] = 0.15; pOut[14] = -0.32; pOut[15] = -0.22;
         pOut[17] = 0.15; pOut[19] = 0.32; pOut[20] = -0.22;
       } else if (activeDance) {
         const barIdx = Math.floor(Math.max(0, b) / 4);
         const curId = forcedMove > 0 ? forcedMove : pickAutoMove(barIdx, level, fx?.chain || state?.perfect || 0);
         const prevId = forcedMove > 0 ? forcedMove : pickAutoMove(barIdx - 1, level, fx?.chain || 0);
-        const barPhase = ((b % 4) + 4) % 4;
+        const barPhase = mod(b, 4);
         if (curId !== prevId && barPhase < 0.48) {
           const alpha = smooth(barPhase / 0.48);
           writePose(pA, prevId, b, level);
           writePose(pB, curId, b, level);
-          for (let i = 0; i < 28; i++) {
+          for (let i = 0; i < 32; i++) {
             if (i === 4) {
               const dAng = Math.atan2(sin(pB[4] - pA[4]), cos(pB[4] - pA[4]));
               pOut[4] = pA[4] + dAng * alpha;
@@ -1410,65 +1818,75 @@
           writePose(pOut, curId, b, level);
         }
       } else {
-        // Stylish Audition Idle / Arrow-Typing Rhythm Groove
-        const g = typing ? 0.62 : 0.24;
+        // Stylish Contrapposto Idol Idle / Arrow-Typing Rhythm Groove
+        const g = typing ? 0.65 : 0.26;
         pOut.fill(0);
-        pOut[0] = (typing ? 0 : 0.032) + 0.055 * beat * g;
+        pOut[0] = (typing ? 0 : 0.036) + 0.055 * beat * g;
         pOut[1] = 1.382 - (typing ? 0.046 : 0.016) * pop;
-        pOut[4] = 0.18 * wave * g;
-        pOut[6] = 0.05 + 0.04 * pop; pOut[7] = 0.12 * beat * g; pOut[8] = -0.08 * beat * g;
-        pOut[9] = -0.04 + (typing ? 0.07 * pop : 0); pOut[10] = 0.11 * wave;
-        pOut[12] = 0.16; pOut[14] = -(0.24 + 0.08 * wave); pOut[15] = typing ? -0.85 - 0.25 * pop : -0.28; pOut[16] = 0.12;
-        pOut[17] = 0.22; pOut[19] = typing ? 0.65 + 0.22 * beat : 0.76; pOut[20] = typing ? -1.15 - 0.25 * pop : -0.74; pOut[21] = typing ? -0.65 : -1.48;
+        pOut[4] = 0.18 * wave * g; pOut[5] = 0.07 * (typing ? beat : 1);
+        pOut[6] = 0.04 + 0.035 * pop; pOut[7] = 0.12 * beat * g; pOut[8] = -0.07 * (typing ? beat : 1);
+        pOut[9] = -0.03 + (typing ? 0.07 * pop : 0); pOut[10] = 0.1 * wave;
+        pOut[12] = 0.14; pOut[14] = -(0.24 + 0.07 * wave); pOut[15] = typing ? -0.88 - 0.25 * pop : -0.26; pOut[16] = 0.14;
+        pOut[17] = 0.2; pOut[19] = typing ? 0.62 + 0.22 * beat : 0.72; pOut[20] = typing ? -1.18 - 0.25 * pop : -0.78; pOut[21] = typing ? -0.62 : -1.42;
       }
 
-      // Directional arrow tap micro-accent (when player taps Left/Right/Up/Down)
       if (state?.dir && state?.dirAt && typeof performance !== 'undefined') {
         const dt = (performance.now() - state.dirAt) / 220;
         if (dt >= 0 && dt < 1) {
           const pulse = sin(dt * pi) * 0.28;
           if (state.dir.includes('LEFT')) { pOut[7] += pulse; pOut[14] -= pulse * 1.4; }
           if (state.dir.includes('RIGHT')) { pOut[7] -= pulse; pOut[19] += pulse * 1.4; }
-          if (state.dir.includes('UP')) { pOut[1] += pulse * 0.09; pOut[6] -= pulse * 0.5; }
-          if (state.dir.includes('DOWN')) { pOut[1] -= pulse * 0.12; pOut[6] += pulse * 0.5; }
+          if (state.dir.includes('UP')) { pOut[1] += pulse * 0.09; pOut[6] -= pulse * 0.45; }
+          if (state.dir.includes('DOWN')) { pOut[1] -= pulse * 0.12; pOut[6] += pulse * 0.45; }
         }
       }
 
-      // Finish Move 360° whirlwind override
       if (spin && fx) {
         pOut[4] = smooth(fx.t) * 2 * pi;
         pOut[12] = -0.25; pOut[14] = -2.38; pOut[15] = -0.35;
         pOut[17] = -0.25; pOut[19] = 2.38; pOut[20] = -0.35;
       }
 
-      // Apply pose to skeleton joints & secondary physics (hair tails, skirt, wings, halo)
+      // Secondary spring-damper inertia for hair tails, skirt & wings!
+      const dyVel = clamp(lastHipY - pOut[1], -0.12, 0.12);
+      const yawVel = Math.abs(Math.atan2(sin(pOut[4] - lastYaw), cos(pOut[4] - lastYaw)));
+      lastHipY = pOut[1];
+      lastYaw = pOut[4];
+      springLagY = lerp(springLagY, dyVel * 2.6, 0.35);
+      springFlare = lerp(springFlare, clamp(yawVel * 0.85, 0, 0.48), 0.3);
+
       hip.position.set(pOut[0], pOut[1], pOut[2]);
       hip.rotation.set(pOut[3], pOut[4], pOut[5]);
       chest.rotation.set(pOut[6], pOut[7], pOut[8]);
       head.rotation.set(pOut[9], pOut[10], pOut[11] - chest.rotation.z * 0.45);
 
-      const energy = activeDance || spin || pose === 1 ? 1 : typing ? 0.55 : 0.2;
+      const energy = activeDance || spin || pose === 1 ? 1 : typing ? 0.55 : 0.22;
       tails.forEach((tail, i) => {
-        tail.rotation.set(0.06 + 0.09 * pop * energy, 0, (i % 2 ? 1 : -1) * (0.06 + 0.09 * Math.abs(beat) * energy) + 0.07 * beat * energy);
+        const sDir = i % 2 ? 1 : -1;
+        tail.rotation.set(
+          0.07 + 0.09 * pop * energy + springLagY + springFlare * 0.55,
+          0,
+          sDir * (0.06 + 0.09 * Math.abs(beat) * energy + springFlare) + 0.07 * beat * energy
+        );
       });
       wings.forEach(({ g: w, s }) => {
-        w.rotation.y = -s * (0.18 + 0.24 * pop * energy);
-        w.rotation.z = s * 0.08 * sin(ph);
+        w.rotation.y = -s * (0.16 + 0.25 * pop * energy + springFlare * 0.6);
+        w.rotation.z = s * 0.09 * sin(ph);
       });
       if (halo) {
-        halo.position.y = 0.365 + 0.02 * sin(ph);
-        halo.rotation.y = b * 0.6;
+        halo.position.y = 0.355 + 0.022 * sin(ph);
+        halo.rotation.y = b * 0.65;
       }
-      skirt.rotation.x = -0.1 - 0.18 * Math.abs(beat) * energy - 0.09 * pop * energy;
+      skirt.rotation.x = -0.09 - 0.16 * Math.abs(beat) * energy - 0.08 * pop * energy - springFlare * 0.45;
       skirt.rotation.z = 0.055 * beat * energy;
 
-      for (const { s, arm, elbow, leg, knee, foot } of limbs) {
+      for (const { s, arm, elbow, hand, leg, knee, foot } of limbs) {
         const isR = s === 1;
         const fDx = pOut[isR ? 25 : 22];
         const fLift = pOut[isR ? 26 : 23];
         const fDz = pOut[isR ? 27 : 24];
 
-        const dx = s * (male ? 0.105 : 0.092) + fDx - hip.position.x;
+        const dx = s * (male ? 0.104 : 0.092) + fDx - hip.position.x;
         const dz = 0.045 + fDz;
         const dy = Math.max(0.32, hip.position.y - 0.126 - fLift);
         const bend = 2 * Math.acos(Math.min(1, Math.hypot(dx, dy, dz) / 1.268));
@@ -1478,12 +1896,13 @@
         leg.rotation.x = -Math.atan2(dz, Math.hypot(dy, dx)) - bend / 2;
         knee.rotation.x = bend;
         foot.rotation.order = 'XZY';
-        foot.rotation.x = -leg.rotation.x - bend;
+        foot.rotation.x = -leg.rotation.x - bend + (fLift > 0.08 ? 0.22 : 0);
         foot.rotation.z = -leg.rotation.z;
-        foot.rotation.y = s * 0.14;
+        foot.rotation.y = s * 0.13;
 
         arm.rotation.set(pOut[isR ? 17 : 12], pOut[isR ? 18 : 13], pOut[isR ? 19 : 14]);
         elbow.rotation.set(pOut[isR ? 20 : 15], 0, pOut[isR ? 21 : 16]);
+        hand.rotation.set(pOut[isR ? 30 : 28], 0, pOut[isR ? 31 : 29]);
       }
     }
 
@@ -1492,7 +1911,7 @@
   }
 
   // ============================================================================
-  // 5. STAGE RENDERER, LIGHTING & GAMEPLAY HIT / BEAT-UP DRIVER
+  // 6. STAGE RENDERER, LIGHTING & GAMEPLAY HIT / BEAT-UP DRIVER
   // ============================================================================
   let active = null;
   function stop() { active?.(); active = null; }
@@ -1511,15 +1930,15 @@
     host.classList.add('show3d');
 
     const scene = new T.Scene(), camera = new T.OrthographicCamera(-2, 2, 2, -2, 0.1, 40);
-    scene.add(new T.HemisphereLight(0xfff8fd, 0xb8a4f8, 1.75));
-    const keyLight = new T.DirectionalLight(0xfff5ee, 2.05);
-    keyLight.position.set(3.2, 5.4, 5.2);
+    scene.add(new T.HemisphereLight(0xfff9fe, 0xc2b0fa, 1.95));
+    const keyLight = new T.DirectionalLight(0xfff6f0, 2.15);
+    keyLight.position.set(3.2, 5.4, 5.5);
     scene.add(keyLight);
-    const rim = new T.DirectionalLight(0x49eaff, 2.45);
-    rim.position.set(-2.6, 3.4, -4.2);
+    const rim = new T.DirectionalLight(0x4bf0ff, 2.2);
+    rim.position.set(-2.8, 3.5, -4.2);
     scene.add(rim);
-    const kicker = new T.DirectionalLight(0xff6bd6, 1.35);
-    kicker.position.set(2.8, 2.2, -3.5);
+    const kicker = new T.DirectionalLight(0xff70d8, 1.35);
+    kicker.position.set(2.8, 2.4, -3.6);
     scene.add(kicker);
 
     const lights = [];
@@ -1669,7 +2088,6 @@
       const grade = String(msg.j || '')[0];
       const prevFx = effects.get(id);
       if (msg.bu !== undefined && grade !== 'M' && msg.t !== 'M') {
-        // Beat Up rapid arrow stream: trigger 360° spin on every 20-combo milestone without resetting mid-spin
         if (prevFx?.kind === 'F' && prevFx.t < 0.95) return;
         const spinMilestone = (msg.c || 0) > 0 && msg.c % 20 === 0;
         const kind = spinMilestone ? 'F' : grade || 'P';
@@ -1682,7 +2100,7 @@
   }
 
   // ============================================================================
-  // 6. SEPARATED SHOP ĐỒ NỮ (0) & SHOP ĐỒ NAM (1) + 3D DANCE PREVIEWER
+  // 7. SEPARATED SHOP ĐỒ NỮ (0) & SHOP ĐỒ NAM (1) + 18-MOVE 3D PREVIEWER
   // ============================================================================
   function shop(onChange, initialGender) {
     if (document.querySelector('dialog[open]')) return;
@@ -1789,7 +2207,7 @@
       if (slot === 1) return SHARED.skin.map(([t, c, p]) => ({ title: t, c1: c, c2: c, price: p }));
       if (slot === 2) return SHARED.iris.map(([t, c, p]) => ({ title: t, c1: c, c2: '#ffffff', price: p }));
       if (slot === 8) return SHARED.hairColor.map(([t, c1, c2, , p]) => ({ title: t, c1, c2, price: p }));
-      const src = { 3: cat.hair, 4: cat.top, 5: cat.bottom, 6: cat.shoe, 7: cat.extra }[slot] || [];
+      const src = { 3: cat.hair, 4: cat.top, 5: cat.bottom, 6: cat.shoe, 6.5: [], 7: cat.extra }[slot] || [];
       return src.map((row) => ({
         title: row[0],
         c1: row[1],
