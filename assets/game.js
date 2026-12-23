@@ -461,6 +461,19 @@
       seed,
     });
 
+    // Reuse the scheduled beats, including the host's offset and irregular MP3 grids.
+    // Each Space cue has a fixed dance beat even when its network message arrives late.
+    const danceGrid = [], spaceBeats = [];
+    if (!beatUp) {
+      for (const turn of bars) {
+        spaceBeats.push(danceGrid.length + 3);
+        danceGrid.push(...turn.beatTimes.slice(0,4));
+        if (turn.restBeatTimes) danceGrid.push(...turn.restBeatTimes.slice(0,4));
+      }
+      const last = bars.at(-1);
+      if (last) danceGrid.push((last.restBeatTimes || last.beatTimes)[4]);
+    }
+
     const stats = {
       counts: [0, 0, 0, 0, 0],
       score: 0,
@@ -1706,9 +1719,10 @@
       getProgress: () => progress,
       getStats: () => stats,
       danceState(){
-        const time=getAdjustedSongTime(),grid=song.beatGrid,bar=getCurrentBar();
+        const time=getAdjustedSongTime(),bar=getCurrentBar();
+        const grid=falling ? (song.manualBpmOverride ? null : song.beatGrid) : danceGrid;
         let beat=(time-beatOffsetSec)/beatSec;
-        if(grid?.length>1 && !song.manualBpmOverride){
+        if(grid?.length>1){
           let a=0,b=grid.length-1;
           while(b-a>1){const m=(a+b)>>1;if(grid[m]<=time)a=m;else b=m}
           beat=a+(time-grid[a])/Math.max(.05,grid[b]-grid[a]);
@@ -1716,6 +1730,9 @@
         return {
           beat,
           level:falling?Math.min(9,4+Math.floor(stats.combo/15)):bar?.level||1,
+          bpm, seed: Number(seed) || 2026,
+          barLevel:idx=>bars[idx]?.level||1,
+          barAnchor:idx=>spaceBeats[idx],
           finish:!falling&&Boolean(bar?.isFinish),
           hasRest:!falling&&Boolean(bar?.hasRestAfter||(bar?.level||1)>=6),
           barRest:idx=>!falling&&Boolean(bars[idx]?.hasRestAfter||(bars[idx]?.level||0)>=6),

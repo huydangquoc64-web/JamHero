@@ -1,6 +1,17 @@
 // Translate only UI copy. Song data, lyrics and participant names never pass through this table.
 (function () {
   const english = {
+    "🌟 Đa năng": "🌟 All styles",
+    "🌟 Đa năng (Phối 9 bộ môn)": "🌟 All styles (9 genres)",
+    "🔀 Tự phối theo sở trường": "🔀 Auto mix by style",
+    "Sở trường": "Dance style",
+    "Chọn sở trường": "Pick a dance style",
+    "Chọn & mặc": "Equip",
+    "Đang dùng": "Active",
+    "Phối cả 9 bộ môn.": "Mix all nine dance styles.",
+    "Ưu tiên sở trường, xen kẽ các bộ môn khác.": "Favor this style and mix in other moves.",
+    "Đã lưu trang phục và sở trường.": "Outfit and dance style saved.",
+    "Đã khôi phục trang phục và sở trường.": "Saved outfit and style restored.",
     "Không lưu được thư viện. Kiểm tra dung lượng và quyền lưu dữ liệu của trình duyệt.": "Could not save your library. Check browser storage and permissions.",
     "CHỌN": "SELECT",
     "BPM · Cấp": "BPM · Level",
