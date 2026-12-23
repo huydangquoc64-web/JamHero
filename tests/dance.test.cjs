@@ -24,7 +24,7 @@ function makeEl(tag) {
     classList: {
       _s: new Set(),
       add(c) { this._s.add(c); },
-      remove(c) { this._s.remove(c); },
+      remove(c) { this._s.delete(c); },
       toggle(c, on) { if (on) this._s.add(c); else this._s.delete(c); },
       contains(c) { return this._s.has(c); },
     },
@@ -164,4 +164,97 @@ test('init, reward, and separated Female/Male storage migration persist independ
   const earned = Dance.reward({ counts: [15, 6, 3, 0, 0] });
   assert.ok(earned > 0 && earned <= 180);
 });
+
+test('Level 6..9 & Finish Move sustain non-stop 8-beat choreography across the 4-beat rest measure and next arrow bar', () => {
+  const Game = require('../assets/game.js');
+  const { bars, beatSec } = Game.generateBeatRushBars({ bpm: 120, duration: 240, keyMode: 4 });
+  const lv6Idx = bars.findIndex((b) => b.level === 6);
+  assert.ok(lv6Idx > 0, 'Schedule must reach Level 6');
+
+  // Verify every single choreography 1..18 evolves across 8 beats (Beats 0..4 Part A != Beats 4..8 Part B/Climax)
+  const scene = new THREE.Scene();
+  const dancer = Dance.model(scene, [0, 1, 0, 0, 0, 0, 0, 0, 1]);
+  const snapPose = (mv, beat) => {
+    dancer.move(beat, 8, null, 0, { demo: true, moveId: mv });
+    const out = [];
+    dancer.root.traverse((o) => {
+      if (o.isGroup) out.push(+o.rotation.x.toFixed(3), +o.rotation.y.toFixed(3), +o.rotation.z.toFixed(3), +o.position.x.toFixed(3), +o.position.y.toFixed(3));
+    });
+    return out.join(',');
+  };
+  for (let mv = 1; mv <= 18; mv++) {
+    const pFirstHalf = snapPose(mv, 1.35);
+    const pSecondHalf = snapPose(mv, 5.35);
+    const pClimax = snapPose(mv, 6.85);
+    assert.ok(
+      pFirstHalf !== pSecondHalf || pFirstHalf !== pClimax,
+      `Move #${mv} must have distinct 8-beat second-half/climax choreography`
+    );
+  }
+
+  // Mock WebGLRenderer + RAF to verify show() hit lifecycle across Lv5 -> Lv6..9 -> Finish -> Lv6
+  let rafCb = null, renderedScene = null;
+  global.requestAnimationFrame = (fn) => { rafCb = fn; return 1; };
+  global.cancelAnimationFrame = () => { rafCb = null; };
+  global.devicePixelRatio = 1;
+  global.matchMedia = () => ({ matches: false });
+  const OrigWebGL = THREE.WebGLRenderer;
+  THREE.WebGLRenderer = function MockRenderer() {
+    this.domElement = makeEl('canvas');
+    this.setPixelRatio = () => {};
+    this.setSize = () => {};
+    this.render = (sc) => { renderedScene = sc; };
+  };
+
+  try {
+    let curBeat = 0, curBar = bars[0];
+    const host = makeEl('div');
+    host.isConnected = true;
+    host.clientWidth = 600;
+    host.clientHeight = 360;
+    const onHit = Dance.show(host, {
+      players: () => [{ id: 'me', look: [0, 1, 0, 0, 0, 0, 0, 0, 1] }],
+      session: () => ({
+        beat: curBeat,
+        level: curBar.level,
+        finish: Boolean(curBar.isFinish),
+        hasRest: Boolean(curBar.hasRestAfter || curBar.level >= 6),
+        barRest: (i) => Boolean(bars[i]?.hasRestAfter || (bars[i]?.level || 0) >= 6),
+        barFinish: (i) => Boolean(bars[i]?.isFinish),
+      }),
+    });
+    assert.equal(typeof onHit, 'function');
+
+    // Simulate turns from last turn of Lv5 through Lv6, Lv7, Lv8, Lv9, Finish Move, and back into Lv6!
+    const slice = bars.slice(lv6Idx - 1, Math.min(bars.length, lv6Idx + 23));
+    let clockMs = 100;
+    for (let k = 0; k < slice.length - 1; k++) {
+      curBar = slice[k];
+      const nextBar = slice[k + 1];
+      // Alternate early (-0.28b) and late (+0.28b) SPACE hits to stress-test maximum gap (~8.56 beats!)
+      const jitter = k % 2 === 0 ? -0.28 : 0.28;
+      const hitBeat = curBar.spaceTargetTime / beatSec + jitter;
+      const nextHitBeat = nextBar.spaceTargetTime / beatSec + (k % 2 === 0 ? 0.28 : -0.28);
+      curBeat = hitBeat;
+      onHit('me', { t: 'H', b: curBar.id, j: 'P', c: k + 10, p: k + 5 });
+
+      // Step every 0.5 beats across the entire rest measure AND next arrow measure right up to nextHitBeat
+      for (let b = hitBeat + 0.25; b <= nextHitBeat; b += 0.5) {
+        curBeat = b;
+        clockMs += 40;
+        rafCb(clockMs);
+        // Verify dancer never dropped into the static idle elbow pose (-1.42 rad) on any beat!
+        let foundIdle = false;
+        renderedScene.traverse((o) => {
+          if (o.isGroup && Math.abs(o.rotation.z - -1.42) < 1e-4) foundIdle = true;
+        });
+        assert.equal(foundIdle, false, `Dancer dropped to idle at beat ${b.toFixed(2)} (level ${curBar.level})`);
+      }
+    }
+    Dance.stop();
+  } finally {
+    THREE.WebGLRenderer = OrigWebGL;
+  }
+});
+
 

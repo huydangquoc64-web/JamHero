@@ -1,0 +1,45 @@
+.venueArt{display:block;position:relative;isolation:isolate;overflow:hidden;container-type:size;background:#201c19}
+.venueArt::before{content:"";position:absolute;inset:0 auto 0 50%;transform:translateX(-50%);width:max(100%,300cqh);background:url('./venues.png') center 0/100% 301% no-repeat;z-index:-1}
+.venueArt[data-venue="1"]::before{background-position:center 50%}
+.venueArt[data-venue="2"]::before{background-position:center 100%}
+.roomLobby .lbSetup #venueChoice{display:flex;align-items:center;text-align:left;gap:12px;width:100%;height:55px;background:#31312e;border:1px solid #50514c;padding:4px 12px 4px 4px;color:#d5d4cc;font:12px Be;border-radius:8px}
+.venueChoice .venueArt{width:29%;height:100%;border-radius:5px}
+.venueChoice b{display:block;color:white;font:700 14px Be}
+.venueChoice strong{margin-left:auto;color:#ffab8c;white-space:nowrap}
+dialog.venuePicker{box-sizing:border-box;margin:auto;padding:20px 24px;max-width:96vw;width:min(1000px,121vh);max-height:95dvh;overflow:auto;border:none;border-radius:16px;background:#f4f1e7;color:#191a17;font:14px Be}
+.venuePicker::backdrop{background:#0b0c0ad9;backdrop-filter:blur(6px)}
+.venuePicker button{background:transparent;border:1px solid #bbb9ad;border-radius:7px;color:inherit;font:700 13px Be;padding:8px 12px;cursor:pointer}
+.venuePicker button:hover,.venuePicker button:focus-visible{border-color:#f65423;outline:2px solid #f65423}
+.venuePicker .venueHead,.venueFoot,.venueList{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.venueHead h2{font:italic 800 34px Display;text-transform:uppercase;margin:0 auto 0 0;color:#191a17}
+.venueHead .venueClose{font:24px/1 Be;padding:5px 10px}
+.venueScreen{margin:14px 0;border-radius:12px;background:#191a17;overflow:hidden}
+.venueScreen .venueArt{aspect-ratio:3}
+.venueCast{position:absolute;inset:0 0 5%}
+.venueLabel{position:absolute;top:6%;left:2%;padding:7px 11px;border-radius:6px;background:#151514e8;color:white;font-size:12px}
+.venueList button{display:block;flex:1;min-width:0;text-align:left;padding:5px;background:#fffcf4}
+.venueList .venueArt{aspect-ratio:3;border-radius:5px}
+.venueList b{display:block;padding:7px 5px 3px}
+.venueList [aria-pressed=true]{outline:3px solid #ff663a;border-color:transparent}
+.venueList [aria-pressed=true] b:after{content:'✓';float:right;color:#e44616}
+.venueFoot{margin-top:16px;font-weight:700}
+.venueFoot .chooseVenue{background:#ff663a;border:0;min-width:190px;padding:11px 20px;font-size:15px}
+.onlyArt :is(.venueCast,.venueLabel){display:none}
+@media(max-width:700px),(max-height:520px){
+ dialog.venuePicker{padding:12px;width:min(96vw,760px)}
+ .venueHead h2{font-size:23px}.venuePicker .venueHead{gap:6px}.venueHead .plainView{padding:6px;font-size:11px}
+ .venueList{gap:7px}.venueList button{font-size:11px;padding:3px}.venueList b{padding:5px 0 2px}
+ .venueLabel,.venueList [aria-pressed=true] b:after{display:none}
+ .venueFoot{font-size:11px}.venueFoot .chooseVenue{min-width:auto;font-size:12px;padding:10px}
+}
+@media(max-width:540px){
+ .venueScreen .venueArt{aspect-ratio:2}.venueList .venueArt{aspect-ratio:1.6}
+}
+.venueLabel.right{left:auto;right:2%}
+.venueList button .venueArt{width:100%}
+#stage .runway.venueArt{container-type:normal}
+#stage .runway.venueArt::before{width:max(100%,132cqh)}
+#stage.beatUp .runway.venueArt::before{width:max(100%,96cqh)}
+@container (height < 385px){
+ #stage .runway.venueArt::before{width:max(100%,90cqh)}
+}

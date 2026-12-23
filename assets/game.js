@@ -1685,7 +1685,10 @@
         return {
           beat,
           level:falling?Math.min(9,4+Math.floor(stats.combo/15)):bar?.level||1,
-          finish:!falling&&bar?.isFinish,
+          finish:!falling&&Boolean(bar?.isFinish),
+          hasRest:!falling&&Boolean(bar?.hasRestAfter||(bar?.level||1)>=6),
+          barRest:idx=>!falling&&Boolean(bars[idx]?.hasRestAfter||(bars[idx]?.level||0)>=6),
+          barFinish:idx=>!falling&&Boolean(bars[idx]?.isFinish),
           typing:!falling&&Boolean(bar&&bar.cursor>0&&!bar.resolved),
           combo:stats.combo,
           perfect:stats.perfect,

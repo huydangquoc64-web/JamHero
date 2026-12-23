@@ -419,6 +419,8 @@
   }
 
   const dance=JH.Dance;
+  const venues=JH.Venues;
+  let venue=venues.read();
   dance.init('local');
   let danceHit;
   function getMyPeerInfo() {
@@ -527,7 +529,7 @@
     bridge.broadcastTcp({
       type:'ROOM_STATE',file:selectedFile(),hostTitle:getActiveSong()?.title||'',difficulty:state.difficulty,
       cycleOffsetMs:readCycle(getActiveSong()),
-      beatUp: beatUpOn(),spaceEvery:state.spaceEvery,allowHolds:state.allowHolds,
+      venue,beatUp: beatUpOn(),spaceEvery:state.spaceEvery,allowHolds:state.allowHolds,
       mode: state.mode,
       songTab: state.songTab,
       selectedBuiltInIdx: state.selectedBuiltInIdx,
@@ -949,6 +951,7 @@
         <section class="lbRight">
           <div class="lbSetup">
             <div class="setupTitle"><b>Thiết lập trận</b><div class="lbWho" id="lb-who-bar"></div></div>
+            ${venues.button(venue,isHost)}
             ${isRank?'':`<div class="lbRow">
               <b>Lối chơi</b>
               <button data-style="0" class="${!beatUpOn()?'on':''}" ${lock}>Audition</button>
@@ -1092,6 +1095,16 @@
   }
 
   function wireLobbyEvents(main, isHost, waitingCustom) {
+    $id('venueChoice').onclick=()=>{
+      if(state.countdownActive || state.page!=='lobby')return;
+      venues.open(venue,isHost,beatUpOn(),getActiveSong()?.bpm,id=>{
+        if(!bridge.isEffectiveHost() || state.countdownActive || state.page!=='lobby')return false;
+        venue=id;
+        broadcastRoomState();
+        renderCurrentView();
+        return true;
+      });
+    };
     main.querySelectorAll('[data-mob]').forEach((b) =>
       b.addEventListener('click', () => {
         state.mobileLobbyStep = Number(b.dataset.mob);
@@ -1653,7 +1666,7 @@
       libraryEdit,
       participants:readyIds(),
       cycleOffsetMs:readCycle(song),
-      beatUp: beatUpOn(),spaceEvery:state.spaceEvery,allowHolds:state.allowHolds,
+      venue,beatUp: beatUpOn(),spaceEvery:state.spaceEvery,allowHolds:state.allowHolds,
       // Only inline small custom cue lists in START_MATCH; large beatmaps already synced via BEATMAP_CHUNK
       cues: customCues.length <= 450 ? customCues : [],
       beatDifficulty: state.difficulty,
@@ -1678,6 +1691,7 @@
       if(state.page==='lobby')toast('Trận đã bắt đầu · Bạn có thể sẵn sàng cho lượt sau');
       return;
     }
+    document.querySelector('dialog.venuePicker')?.close();
     state.matchIds=[...new Set(ids.filter(id=>typeof id==='string'))];
     state.ready=false;
     for(const id of state.matchIds){const p=state.peers.get(id);if(p)p.ready=false}
@@ -1692,7 +1706,8 @@
         state.jamCfg = { ...state.jamCfg, ...matchCfg.jamCfg };
         state.jamSong = Songs.generateJamSong(state.jamCfg);
       }
-      state.beatUp = !!matchCfg.beatUp;state.spaceEvery=matchCfg.spaceEvery??-1;state.allowHolds=matchCfg.allowHolds!==false;
+      venue=venues.valid(matchCfg.venue);
+        state.beatUp = !!matchCfg.beatUp;state.spaceEvery=matchCfg.spaceEvery??-1;state.allowHolds=matchCfg.allowHolds!==false;
       if (matchCfg.beatDifficulty) state.difficulty = matchCfg.beatDifficulty;
       if (matchCfg.keyMode !== undefined) state.keyMode = Number(matchCfg.keyMode);
       if(beatUpOn()&&state.keyMode===8)state.keyMode=6;
@@ -1904,7 +1919,7 @@
 
     state.ranks?.mount(main);
     const me=bridge.getState().me.id;
-    danceHit=dance.show(main.querySelector('.runway'),{
+    danceHit=dance.show(main.querySelector('.runway'),{venue,
       session:()=>state.session?.danceState(),
       players:()=>[{id:me,look:dance.look()},...state.matchIds.filter(id=>id!==me&&state.peers.has(id)).map(id=>({id,look:dance.clean(state.peers.get(id)?.look)}))],
       name:id=>bridge.getProfileElement('name',id,{width:'86px',height:'20px',fontSize:'11px',color:'#ffffff'})
@@ -2053,7 +2068,7 @@
     updateResultLeaderboard(won, duetSynergy);
 
     $id('res-home')?.addEventListener('click', () => navigate('lobby'));
-    dance.show(main.querySelector('.podium'),{result:true,players:()=>[{id:'me',look:dance.look(),winner:main.querySelector('.playerRow.mine')?.classList.contains('leader')}]});
+    dance.show(main.querySelector('.podium'),{venue,result:true,players:()=>[{id:'me',look:dance.look(),winner:main.querySelector('.playerRow.mine')?.classList.contains('leader')}]});
     $id('res-lobby')?.addEventListener('click', () => { state.mobileLobbyStep = 0; navigate('lobby'); });
     $id('res-rematch')?.addEventListener('click', () => {
       if (isHost) {state.mobileLobbyStep=0;navigate('lobby');}
@@ -2463,6 +2478,7 @@
         if(data.difficulty)state.difficulty=data.difficulty;
         state.songTab = Number(data.songTab) || 0;
         state.selectedBuiltInIdx = Number(data.selectedBuiltInIdx) || 0;
+        venue=venues.valid(data.venue);
         state.beatUp = !!data.beatUp;state.spaceEvery=data.spaceEvery??-1;state.allowHolds=data.allowHolds!==false;
         if (data.keyMode) state.keyMode = Number(data.keyMode);
         if (data.scoringMode) state.scoringMode = data.scoringMode;

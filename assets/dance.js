@@ -1495,100 +1495,199 @@
       const pop = Math.pow((1 - cos(ph * 2)) * 0.5, 0.8);
       const bounce = Math.abs(sin(ph));
       const barB = mod(b, 4);
+      // 8-beat full-phrase progression (0..4 = Part A groove, 4..6 = Part B variation, 6..8 = Part C climax/turn!)
+      const seq8 = mod(b, 8);
+      const partB = seq8 >= 4 && seq8 < 6;
+      const climax = seq8 >= 6;
+      const climaxU = climax ? (seq8 - 6) / 2 : 0;
       out.fill(0);
       out[1] = 1.382 - 0.052 * pop;
 
       switch (id) {
-        case 1: { // ✨ Idol Groove Bounce (Contrapposto S-curve + wrist snap)
-          out[0] = 0.105 * s1;
-          out[4] = -0.2 * s1; out[5] = 0.13 * s1;
-          out[6] = 0.04 + 0.04 * pop; out[7] = 0.18 * s1; out[8] = -0.13 * s1;
-          out[9] = -0.04; out[10] = -0.1 * s1; out[11] = 0.09 * s1;
-          out[12] = -0.35 + 0.25 * s1; out[14] = -0.48 - 0.25 * bounce; out[15] = -1.25; out[16] = 0.55;
-          out[17] = -0.35 - 0.25 * s1; out[19] = 0.48 + 0.25 * bounce; out[20] = -1.25; out[21] = -0.55;
-          out[28] = 0.35 * s1; out[30] = -0.35 * s1;
-          out[23] = Math.max(0, -s1) * 0.1; out[26] = Math.max(0, s1) * 0.1;
-          break;
-        }
-        case 2: { // 🔥 Hip-Hop Street Rock (Deep knee rock + chest pop + street punch)
-          out[0] = 0.095 * s1; out[1] = 1.358 - 0.092 * pop;
-          out[4] = 0.24 * s05; out[5] = 0.08 * s1;
-          out[6] = 0.14 + 0.1 * pop; out[7] = -0.2 * s1; out[8] = -0.11 * s1;
-          out[9] = -0.07 + 0.09 * pop; out[10] = 0.16 * s1;
-          out[12] = -0.5 - 0.5 * Math.max(0, -s1); out[14] = -0.65 - 0.35 * bounce; out[15] = -1.2 - 0.4 * c1; out[16] = 0.4;
-          out[17] = -0.5 - 0.5 * Math.max(0, s1); out[19] = 0.65 + 0.35 * bounce; out[20] = -1.2 + 0.4 * c1; out[21] = -0.4;
-          out[28] = -0.3; out[30] = -0.3;
-          const lUp = Math.max(0, -s1) * 0.17, rUp = Math.max(0, s1) * 0.17;
-          out[22] = -0.05 * lUp; out[23] = lUp; out[24] = 0.18 * lUp;
-          out[25] = 0.05 * rUp; out[26] = rUp; out[27] = 0.18 * rUp;
-          break;
-        }
-        case 3: { // ☁ Slickback Trượt Không (Viral Floating Air-Glide!)
-          const gL = Math.max(0, sin(ph)), gR = Math.max(0, -sin(ph));
-          out[0] = 0.22 * sin(ph * 0.5);
-          out[1] = 1.385 + 0.035 * bounce;
-          out[4] = 0.48 * (c05 >= 0 ? 1 : -1);
-          out[6] = 0.12; out[7] = -0.22 * sin(ph); out[8] = -0.08 * sin(ph);
-          out[12] = -0.45 * gR + 0.35 * gL; out[14] = -0.62; out[15] = -0.85; out[16] = 0.3;
-          out[17] = -0.45 * gL + 0.35 * gR; out[19] = 0.62; out[20] = -0.85; out[21] = -0.3;
-          // High alternating knee tuck + sweeping forward-back air slide
-          out[22] = 0.06 * gL; out[23] = 0.29 * gL; out[24] = 0.28 * sin(ph);
-          out[25] = -0.06 * gR; out[26] = 0.29 * gR; out[27] = -0.28 * sin(ph);
-          break;
-        }
-        case 4: { // 🌙 Moonwalk Cổ Điển (Lateral Profile + Back Glide + MJ Hat Brim)
-          const gl = sin(ph);
-          out[0] = 0.16 * sin(ph * 0.5); out[1] = 1.376 - 0.028 * pop;
-          out[4] = 0.68 * (c05 >= 0 ? 1 : -1);
-          out[6] = 0.14; out[7] = -0.14 * gl;
-          out[9] = 0.18; out[10] = -0.22 * (c05 >= 0 ? 1 : -1);
-          out[17] = -1.22; out[19] = 0.56; out[20] = -1.58; out[21] = -0.88; out[30] = 0.45;
-          out[12] = 0.38 * gl; out[14] = -0.35; out[15] = -0.32; out[16] = 0.18;
-          out[23] = Math.max(0, gl) * 0.09; out[24] = -0.24 * gl;
-          out[26] = Math.max(0, -gl) * 0.09; out[27] = 0.24 * gl;
-          break;
-        }
-        case 5: { // 🌊 Sóng Cơ Thể (Traveling Body Wave + Serpentine Wrists)
-          const w1 = sin(ph - 0.75), w2 = sin(ph - 1.55), w3 = sin(ph - 2.2);
-          out[0] = 0.11 * sin(ph); out[1] = 1.372 - 0.048 * (1 + c1) * 0.5; out[2] = 0.06 * sin(ph);
-          out[3] = -0.12 * sin(ph); out[4] = 0.26 * s05; out[5] = 0.12 * sin(ph);
-          out[6] = 0.17 * w1; out[7] = -0.22 * s05; out[8] = -0.15 * w1;
-          out[9] = -0.13 * w2; out[10] = 0.16 * s05; out[11] = 0.1 * w2;
-          out[12] = -0.55 + 0.38 * w1; out[14] = -1.08 - 0.4 * sin(ph); out[15] = -0.82 - 0.42 * w2; out[16] = 0.52;
-          out[17] = -0.55 - 0.38 * w1; out[19] = 1.08 - 0.4 * sin(ph); out[20] = -0.82 + 0.42 * w2; out[21] = -0.52;
-          out[28] = 0.55 * w3; out[30] = -0.55 * w3;
-          out[23] = Math.max(0, -s1) * 0.08; out[26] = Math.max(0, s1) * 0.08;
-          break;
-        }
-        case 6: { // 👉 K-Pop Point & Whip (Diagonal Point + Hip Whip)
-          const side = s05 >= 0 ? 1 : -1;
-          out[0] = 0.12 * side * bounce; out[1] = 1.378 - 0.052 * pop;
-          out[4] = -0.28 * side; out[5] = 0.14 * side * bounce;
-          out[6] = 0.04; out[7] = 0.26 * side; out[8] = -0.14 * side * bounce;
-          out[9] = -0.04; out[10] = -0.14 * side; out[11] = 0.14 * side;
-          if (side > 0) {
-            out[17] = -1.28; out[19] = 1.48 + 0.22 * bounce; out[20] = -0.14; out[21] = -0.12; out[30] = -0.25;
-            out[12] = 0.22; out[14] = -0.52; out[15] = -1.48; out[16] = 0.96;
+        case 1: { // ✨ Idol Groove Bounce (8-Beat K-Pop Verse: Groove -> Travel Wave -> 360° Idol Turn!)
+          if (!partB && !climax) {
+            out[0] = 0.105 * s1;
+            out[4] = -0.2 * s1; out[5] = 0.13 * s1;
+            out[6] = 0.04 + 0.04 * pop; out[7] = 0.18 * s1; out[8] = -0.13 * s1;
+            out[9] = -0.04; out[10] = -0.1 * s1; out[11] = 0.09 * s1;
+            out[12] = -0.35 + 0.25 * s1; out[14] = -0.48 - 0.25 * bounce; out[15] = -1.25; out[16] = 0.55;
+            out[17] = -0.35 - 0.25 * s1; out[19] = 0.48 + 0.25 * bounce; out[20] = -1.25; out[21] = -0.55;
+            out[28] = 0.35 * s1; out[30] = -0.35 * s1;
+            out[23] = Math.max(0, -s1) * 0.1; out[26] = Math.max(0, s1) * 0.1;
+          } else if (partB) {
+            // Beats 4..6: Wide diagonal travel step + high idol wave
+            const dir = seq8 < 5 ? 1 : -1;
+            out[0] = 0.16 * dir * smooth(mod(seq8, 1) * 1.6);
+            out[1] = 1.375 - 0.065 * pop;
+            out[4] = -0.32 * dir; out[5] = 0.12 * dir;
+            out[7] = 0.26 * dir; out[8] = -0.12 * dir;
+            out[12] = -0.4; out[14] = dir < 0 ? -2.15 - 0.2 * sin(ph * 2) : -0.55; out[15] = dir < 0 ? -0.45 : -1.35;
+            out[17] = -0.4; out[19] = dir > 0 ? 2.15 + 0.2 * sin(ph * 2) : 0.55; out[20] = dir > 0 ? -0.45 : -1.35;
+            out[23] = dir < 0 ? 0.14 * bounce : 0; out[26] = dir > 0 ? 0.14 * bounce : 0;
           } else {
-            out[12] = -1.28; out[14] = -1.48 - 0.22 * bounce; out[15] = -0.14; out[16] = 0.12; out[28] = -0.25;
-            out[17] = 0.22; out[19] = 0.52; out[20] = -1.48; out[21] = -0.96;
+            // Beats 6..8: Smooth 360° idol twirl -> cute cheek-frame finish
+            const sp = climaxU < 0.65 ? smooth(climaxU / 0.65) * 2 * pi : 2 * pi;
+            out[1] = 1.378 - 0.05 * pop; out[4] = sp;
+            out[8] = -0.1 * s1; out[11] = 0.14 * s1;
+            out[12] = -1.1; out[14] = -0.65; out[15] = -1.85; out[16] = 0.55;
+            out[17] = -1.1; out[19] = 0.65; out[20] = -1.85; out[21] = -0.55;
+            out[26] = 0.14 * bounce; out[27] = 0.1;
           }
-          out[23] = side < 0 ? 0.13 * bounce : 0; out[24] = side < 0 ? 0.12 * bounce : 0;
-          out[26] = side > 0 ? 0.13 * bounce : 0; out[27] = side > 0 ? 0.12 * bounce : 0;
           break;
         }
-        case 7: { // ⚡ Melbourne Shuffle (Running Man + T-Step)
+        case 2: { // 🔥 Hip-Hop Street Rock (8-Beat Cypher: Down-Rock -> Wide Cross-Stomp -> Low Power Block!)
+          if (!partB && !climax) {
+            out[0] = 0.095 * s1; out[1] = 1.358 - 0.092 * pop;
+            out[4] = 0.24 * s05; out[5] = 0.08 * s1;
+            out[6] = 0.14 + 0.1 * pop; out[7] = -0.2 * s1; out[8] = -0.11 * s1;
+            out[9] = -0.07 + 0.09 * pop; out[10] = 0.16 * s1;
+            out[12] = -0.5 - 0.5 * Math.max(0, -s1); out[14] = -0.65 - 0.35 * bounce; out[15] = -1.2 - 0.4 * c1; out[16] = 0.4;
+            out[17] = -0.5 - 0.5 * Math.max(0, s1); out[19] = 0.65 + 0.35 * bounce; out[20] = -1.2 + 0.4 * c1; out[21] = -0.4;
+            out[28] = -0.3; out[30] = -0.3;
+            const lUp = Math.max(0, -s1) * 0.17, rUp = Math.max(0, s1) * 0.17;
+            out[22] = -0.05 * lUp; out[23] = lUp; out[24] = 0.18 * lUp;
+            out[25] = 0.05 * rUp; out[26] = rUp; out[27] = 0.18 * rUp;
+          } else if (partB) {
+            // Beats 4..6: Double chest-pop isolation + wide street stomp
+            const chestHit = Math.abs(sin(ph * 2));
+            out[0] = 0.14 * s1; out[1] = 1.34 - 0.08 * pop;
+            out[6] = -0.16 * chestHit + 0.12; out[7] = 0.25 * s1;
+            out[12] = -0.85; out[14] = -1.35; out[15] = -1.45; out[16] = 0.65;
+            out[17] = -0.85; out[19] = 1.35; out[20] = -1.45; out[21] = -0.65;
+            out[22] = -0.12; out[23] = 0.2 * Math.max(0, s1); out[25] = 0.12; out[26] = 0.2 * Math.max(0, -s1);
+          } else {
+            // Beats 6..8: Low crouch bounce + cross-forearm street block & 180-whip
+            out[1] = 1.24 - 0.07 * pop; out[4] = sin(climaxU * pi) * 0.55;
+            out[6] = 0.22; out[9] = -0.14;
+            out[12] = -1.32; out[14] = 0.38; out[15] = -1.15; out[16] = 0.45;
+            out[17] = -1.32; out[19] = -0.38; out[20] = -1.15; out[21] = -0.45;
+            out[22] = -0.11; out[24] = 0.14; out[25] = 0.11; out[27] = -0.12;
+          }
+          break;
+        }
+        case 3: { // ☁ Slickback Trượt Không (8-Beat Right Air-Glide -> 180° Switch -> Left Air-Glide + Spin!)
+          const gL = Math.max(0, sin(ph)), gR = Math.max(0, -sin(ph));
+          const dir = seq8 < 4 ? 1 : -1;
+          const travel = seq8 < 4 ? lerp(-0.24, 0.24, seq8 / 4) : lerp(0.24, -0.24, (seq8 - 4) / 4);
+          out[0] = travel;
+          out[1] = 1.388 + 0.04 * bounce;
+          out[4] = climax && climaxU > 0.45 ? smooth((climaxU - 0.45) / 0.55) * 2 * pi : 0.54 * dir;
+          out[6] = 0.13; out[7] = -0.24 * sin(ph); out[8] = -0.09 * sin(ph);
+          out[12] = -0.48 * gR + 0.38 * gL; out[14] = -0.68; out[15] = -0.85; out[16] = 0.3;
+          out[17] = -0.48 * gL + 0.38 * gR; out[19] = 0.68; out[20] = -0.85; out[21] = -0.3;
+          out[22] = 0.06 * gL; out[23] = 0.31 * gL; out[24] = 0.3 * sin(ph);
+          out[25] = -0.06 * gR; out[26] = 0.31 * gR; out[27] = -0.3 * sin(ph);
+          break;
+        }
+        case 4: { // 🌙 Moonwalk Cổ Điển (8-Beat Profile Back-Glide -> Toe-Stand Thrust -> 360° MJ Spin!)
+          if (!partB && !climax) {
+            const gl = sin(ph);
+            out[0] = lerp(0.22, -0.22, seq8 / 4); out[1] = 1.376 - 0.028 * pop;
+            out[4] = 0.72; out[6] = 0.14; out[7] = -0.14 * gl;
+            out[9] = 0.18; out[10] = -0.24;
+            out[17] = -1.22; out[19] = 0.56; out[20] = -1.58; out[21] = -0.88; out[30] = 0.45;
+            out[12] = 0.38 * gl; out[14] = -0.35; out[15] = -0.32; out[16] = 0.18;
+            out[23] = Math.max(0, gl) * 0.09; out[24] = -0.25 * gl;
+            out[26] = Math.max(0, -gl) * 0.09; out[27] = 0.25 * gl;
+          } else if (partB) {
+            // Beats 4..6: Billie Jean pelvic thrust + sky snap
+            const hit = smooth(mod(seq8, 1) * 2.2);
+            out[1] = 1.36 - 0.06 * pop; out[2] = 0.09 * sin(ph);
+            out[3] = -0.18 * hit; out[6] = 0.18 * hit;
+            out[17] = -0.35; out[19] = 2.35; out[20] = -0.2;
+            out[12] = -1.15; out[14] = -0.5; out[15] = -1.55; out[16] = 0.85;
+            out[23] = 0.12 * bounce; out[26] = 0.12 * bounce;
+          } else {
+            // Beats 6..8: High-speed MJ 360° spin -> iconic point freeze!
+            const sp = climaxU < 0.6 ? smooth(climaxU / 0.6) * 2 * pi : 2 * pi;
+            out[1] = 1.38 - 0.04 * pop; out[4] = sp;
+            out[17] = climaxU >= 0.6 ? -1.35 : -0.6; out[19] = climaxU >= 0.6 ? 1.55 : 0.45; out[20] = climaxU >= 0.6 ? -0.12 : -1.45;
+            out[12] = 0.2; out[14] = -0.45; out[15] = -1.35; out[16] = 0.85;
+          }
+          break;
+        }
+        case 5: { // 🌊 Sóng Cơ Thể (8-Beat Spine Wave -> Figure-8 Rib Isolation -> Deep Swan Wave!)
+          const w1 = sin(ph - 0.75), w2 = sin(ph - 1.55), w3 = sin(ph - 2.2);
+          if (!climax) {
+            out[0] = (partB ? 0.17 : 0.11) * sin(ph); out[1] = 1.372 - (partB ? 0.075 : 0.048) * (1 + c1) * 0.5; out[2] = 0.06 * sin(ph);
+            out[3] = -0.12 * sin(ph); out[4] = (partB ? 0.42 : 0.26) * s05; out[5] = 0.14 * sin(ph);
+            out[6] = 0.18 * w1; out[7] = -0.24 * s05; out[8] = -0.16 * w1;
+            out[9] = -0.13 * w2; out[10] = 0.16 * s05; out[11] = 0.1 * w2;
+            out[12] = -0.55 + 0.38 * w1; out[14] = (partB ? -1.95 : -1.08) - 0.35 * sin(ph); out[15] = -0.82 - 0.42 * w2; out[16] = 0.52;
+            out[17] = -0.55 - 0.38 * w1; out[19] = (partB ? 1.95 : 1.08) - 0.35 * sin(ph); out[20] = -0.82 + 0.42 * w2; out[21] = -0.52;
+            out[28] = 0.55 * w3; out[30] = -0.55 * w3;
+            out[23] = Math.max(0, -s1) * 0.09; out[26] = Math.max(0, s1) * 0.09;
+          } else {
+            // Beats 6..8: Deep rolling wave dip -> rising swan arch + 360 turn
+            const dip = sin(climaxU * pi);
+            out[1] = 1.375 - 0.18 * dip; out[3] = -0.2 * dip; out[4] = smooth(climaxU) * 2 * pi;
+            out[6] = 0.26 * dip; out[12] = -0.4; out[14] = -2.1 * dip - 0.5; out[15] = -0.5;
+            out[17] = -0.4; out[19] = 2.1 * dip + 0.5; out[20] = -0.5;
+          }
+          break;
+        }
+        case 6: { // 👉 K-Pop Point & Whip (8-Beat Diagonal Points -> Rapid Cross-Points -> 360° Whip Pose!)
+          if (!partB && !climax) {
+            const side = s05 >= 0 ? 1 : -1;
+            out[0] = 0.12 * side * bounce; out[1] = 1.378 - 0.052 * pop;
+            out[4] = -0.28 * side; out[5] = 0.14 * side * bounce;
+            out[6] = 0.04; out[7] = 0.26 * side; out[8] = -0.14 * side * bounce;
+            out[9] = -0.04; out[10] = -0.14 * side; out[11] = 0.14 * side;
+            if (side > 0) {
+              out[17] = -1.28; out[19] = 1.48 + 0.22 * bounce; out[20] = -0.14; out[21] = -0.12; out[30] = -0.25;
+              out[12] = 0.22; out[14] = -0.52; out[15] = -1.48; out[16] = 0.96;
+            } else {
+              out[12] = -1.28; out[14] = -1.48 - 0.22 * bounce; out[15] = -0.14; out[16] = 0.12; out[28] = -0.25;
+              out[17] = 0.22; out[19] = 0.52; out[20] = -1.48; out[21] = -0.96;
+            }
+            out[23] = side < 0 ? 0.13 * bounce : 0; out[24] = side < 0 ? 0.12 * bounce : 0;
+            out[26] = side > 0 ? 0.13 * bounce : 0; out[27] = side > 0 ? 0.12 * bounce : 0;
+          } else if (partB) {
+            // Beats 4..6: Double-time horizontal cross-laser points
+            const fastS = sin(ph * 2) >= 0 ? 1 : -1;
+            out[0] = 0.09 * fastS; out[1] = 1.365 - 0.065 * pop;
+            out[7] = 0.32 * fastS; out[10] = -0.25 * fastS;
+            out[12] = -1.42; out[14] = fastS > 0 ? 0.55 : -1.45; out[15] = -0.2;
+            out[17] = -1.42; out[19] = fastS < 0 ? -0.55 : 1.45; out[20] = -0.2;
+            out[23] = Math.max(0, -s1) * 0.15; out[26] = Math.max(0, s1) * 0.15;
+          } else {
+            // Beats 6..8: Whip 360° turn -> fierce center idol pose
+            out[1] = 1.375 - 0.045 * pop; out[4] = smooth(Math.min(1, climaxU / 0.6)) * 2 * pi;
+            out[5] = 0.15; out[8] = -0.15; out[11] = 0.12;
+            out[17] = -0.28; out[19] = 2.38; out[20] = -0.35;
+            out[12] = 0.22; out[14] = -0.55; out[15] = -1.48; out[16] = 0.95;
+          }
+          break;
+        }
+        case 7: { // ⚡ Melbourne Shuffle (8-Beat Running Man -> Lateral T-Step -> Spin Kick!)
           const lK = Math.max(0, sin(ph)), rK = Math.max(0, -sin(ph));
-          out[0] = 0.07 * s05; out[1] = 1.364 - 0.075 * pop;
-          out[4] = 0.22 * s1; out[6] = 0.09 + 0.05 * pop; out[7] = -0.25 * s1;
-          out[12] = -0.78 * rK + 0.25 * lK; out[14] = -0.66; out[15] = -1.28; out[16] = 0.36;
-          out[17] = -0.78 * lK + 0.25 * rK; out[19] = 0.66; out[20] = -1.28; out[21] = -0.36;
-          out[22] = -0.05 * lK; out[23] = 0.26 * lK; out[24] = 0.26 * lK - 0.16 * rK;
-          out[25] = 0.05 * rK; out[26] = 0.26 * rK; out[27] = 0.26 * rK - 0.16 * lK;
+          if (!partB && !climax) {
+            out[0] = 0.07 * s05; out[1] = 1.364 - 0.075 * pop;
+            out[4] = 0.22 * s1; out[6] = 0.09 + 0.05 * pop; out[7] = -0.25 * s1;
+            out[12] = -0.78 * rK + 0.25 * lK; out[14] = -0.66; out[15] = -1.28; out[16] = 0.36;
+            out[17] = -0.78 * lK + 0.25 * rK; out[19] = 0.66; out[20] = -1.28; out[21] = -0.36;
+            out[22] = -0.05 * lK; out[23] = 0.26 * lK; out[24] = 0.26 * lK - 0.16 * rK;
+            out[25] = 0.05 * rK; out[26] = 0.26 * rK; out[27] = 0.26 * rK - 0.16 * lK;
+          } else if (partB) {
+            // Beats 4..6: Melbourne Lateral T-Step glide + side ankle flicks
+            out[0] = lerp(-0.2, 0.2, (seq8 - 4) / 2); out[1] = 1.37 - 0.06 * pop;
+            out[4] = -0.25; out[7] = 0.2 * s1;
+            out[12] = -0.45; out[14] = -1.25 - 0.35 * bounce; out[15] = -0.75;
+            out[17] = -0.45; out[19] = 0.65; out[20] = -1.25;
+            out[25] = 0.18 * bounce; out[26] = 0.22 * bounce; out[27] = 0.08 * bounce;
+          } else {
+            // Beats 6..8: Shuffle 360° spin-kick!
+            out[0] = lerp(0.2, 0, climaxU); out[1] = 1.375 - 0.06 * pop;
+            out[4] = smooth(climaxU) * 2 * pi;
+            out[12] = -0.6; out[14] = -1.5; out[15] = -0.8;
+            out[17] = -0.6; out[19] = 1.5; out[20] = -0.8;
+            out[22] = -0.12 * lK; out[23] = 0.28 * lK; out[24] = 0.28 * lK;
+            out[25] = 0.12 * rK; out[26] = 0.28 * rK; out[27] = 0.28 * rK;
+          }
           break;
         }
-        case 8: { // 🤖 Pop & Lock Tutting (90-degree Tutting Boxes + Wrist Locks)
-          const halfBeat = mod(b * 2, 4);
+        case 8: { // 🤖 Pop & Lock Tutting (8-Beat 8-Stage Geometric Tutting Sequence!)
+          const halfBeat = mod(b * 2, 8);
           const q = Math.floor(halfBeat);
           const snap = smooth((halfBeat - q) * 3.4);
           const poses = [
@@ -1596,160 +1695,284 @@
             [-0.45, -1.5, -1.55, 0, -0.5, -1.45, 1.55, -1.55, 0, 0.5],
             [-1.55, -0.55, -1.55, 1.1, 0.7, -1.55, 0.55, -1.55, -1.1, 0.7],
             [-0.25, -1.2, -1.55, 1.2, -0.6, -0.25, 1.2, -1.55, -1.2, -0.6],
+            [-0.2, -2.35, -1.55, -0.5, 0.6, -0.2, 2.35, -1.55, 0.5, -0.6],
+            [-1.35, -1.95, -0.2, 0, 0.8, -0.35, 0.85, -1.55, -0.9, -0.4],
+            [-0.35, -0.85, -1.55, 0.9, 0.4, -1.35, 1.95, -0.2, 0, -0.8],
+            [-1.55, -1.55, -1.55, 1.55, 0, -1.55, 1.55, -1.55, -1.55, 0],
           ];
-          const prev = poses[(q + 3) % 4], cur = poses[q];
+          const prev = poses[(q + 7) % 8], cur = poses[q];
           const m = (k) => lerp(prev[k], cur[k], snap);
-          out[0] = (q % 2 ? 0.075 : -0.075) * snap; out[1] = 1.37 - 0.045 * snap;
-          out[6] = 0.07 * (q === 2 ? -1 : 1); out[7] = (q % 2 ? 0.22 : -0.22) * snap;
+          out[0] = (q % 2 ? 0.075 : -0.075) * snap; out[1] = 1.37 - (q >= 6 ? 0.09 : 0.045) * snap;
+          out[4] = q >= 4 ? (q % 2 ? 0.25 : -0.25) * snap : 0;
+          out[6] = 0.07 * (q % 3 === 0 ? -1 : 1); out[7] = (q % 2 ? 0.22 : -0.22) * snap;
           out[10] = -out[7] * 0.85;
           out[12] = m(0); out[14] = m(1); out[15] = m(2); out[16] = m(3); out[29] = m(4);
           out[17] = m(5); out[19] = m(6); out[20] = m(7); out[21] = m(8); out[31] = m(9);
-          out[22] = -0.04; out[25] = 0.04;
+          out[22] = -0.05; out[25] = 0.05;
           break;
         }
-        case 9: { // 🐰 Y2K Hype Hop (NewJeans-style Bouncy Side-Hop + Overhead Twin Wave)
-          const side = barB < 2 ? 1 : -1;
-          out[0] = 0.14 * side + 0.04 * s1;
-          out[1] = 1.38 - 0.082 * pop;
-          out[4] = -0.18 * side; out[5] = 0.12 * s1;
-          out[7] = 0.16 * side; out[8] = -0.12 * s1;
-          out[9] = -0.06; out[11] = 0.15 * s1;
-          out[12] = -0.35; out[14] = -2.05 + 0.28 * sin(ph * 2); out[15] = -0.75; out[16] = 0.25; out[29] = 0.4 * sin(ph * 2);
-          out[17] = -0.35; out[19] = 2.05 + 0.28 * sin(ph * 2); out[20] = -0.75; out[21] = -0.25; out[31] = 0.4 * sin(ph * 2);
-          out[23] = side < 0 ? 0.16 * bounce : 0.05 * pop;
-          out[26] = side > 0 ? 0.16 * bounce : 0.05 * pop;
-          break;
-        }
-        case 10: { // 🌟 Waacking Disco Star (Overhead Whirl -> Skyward Star Reach)
-          const reachR = s05 >= 0;
-          out[0] = (reachR ? -0.115 : 0.115) * bounce; out[1] = 1.374 - 0.06 * pop;
-          out[4] = (reachR ? -0.28 : 0.28) * bounce; out[5] = (reachR ? -0.13 : 0.13) * bounce;
-          out[7] = (reachR ? 0.26 : -0.26) * bounce; out[8] = -out[5];
-          out[9] = -0.14 * bounce; out[10] = (reachR ? 0.22 : -0.22) * bounce;
-          if (reachR) {
-            out[17] = -0.32; out[19] = 2.42 + 0.16 * s1; out[20] = -0.12; out[21] = -0.1;
-            out[12] = 0.18; out[14] = -0.55; out[15] = -1.38; out[16] = 0.88;
+        case 9: { // 🐰 Y2K Hype Hop (8-Beat Side-Hops -> Skip Groove -> Bunny Hop 360° Twirl!)
+          if (!partB && !climax) {
+            const side = barB < 2 ? 1 : -1;
+            out[0] = 0.14 * side + 0.04 * s1; out[1] = 1.38 - 0.082 * pop;
+            out[4] = -0.18 * side; out[5] = 0.12 * s1;
+            out[7] = 0.16 * side; out[8] = -0.12 * s1; out[9] = -0.06; out[11] = 0.15 * s1;
+            out[12] = -0.35; out[14] = -2.05 + 0.28 * sin(ph * 2); out[15] = -0.75; out[16] = 0.25; out[29] = 0.4 * sin(ph * 2);
+            out[17] = -0.35; out[19] = 2.05 + 0.28 * sin(ph * 2); out[20] = -0.75; out[21] = -0.25; out[31] = 0.4 * sin(ph * 2);
+            out[23] = side < 0 ? 0.16 * bounce : 0.05 * pop;
+            out[26] = side > 0 ? 0.16 * bounce : 0.05 * pop;
+          } else if (partB) {
+            // Beats 4..6: Playful Y2K skip & wrist circles
+            out[0] = 0.1 * s1; out[1] = 1.385 - 0.075 * pop; out[2] = 0.08 * sin(ph);
+            out[4] = 0.28 * s1; out[8] = -0.14 * s1;
+            out[12] = -0.95 + 0.35 * c1; out[14] = -0.85; out[15] = -1.35; out[28] = 0.5 * sin(ph * 2);
+            out[17] = -0.95 - 0.35 * c1; out[19] = 0.85; out[20] = -1.35; out[30] = -0.5 * sin(ph * 2);
+            out[23] = Math.max(0, sin(ph)) * 0.2; out[26] = Math.max(0, -sin(ph)) * 0.2;
           } else {
-            out[12] = -0.32; out[14] = -2.42 + 0.16 * s1; out[15] = -0.12; out[16] = 0.1;
-            out[17] = 0.18; out[19] = 0.55; out[20] = -1.38; out[21] = -0.88;
-          }
-          out[22] = -0.06 * bounce; out[25] = 0.06 * bounce;
-          break;
-        }
-        case 11: { // ✖ Criss-Cross Jump (Wide Jump -> Crossed Ankles + X-Arms)
-          const wide = sin(ph) >= 0;
-          out[1] = 1.375 - 0.085 * pop; out[4] = 0.2 * s05; out[6] = 0.07; out[7] = 0.16 * s1;
-          if (wide) {
-            out[12] = -0.35; out[14] = -1.58; out[15] = -0.55; out[16] = 0.25;
-            out[17] = -0.35; out[19] = 1.58; out[20] = -0.55; out[21] = -0.25;
-            out[22] = -0.11 * bounce; out[23] = 0.11 * bounce;
-            out[25] = 0.11 * bounce; out[26] = 0.11 * bounce;
-          } else {
-            out[12] = -1.28; out[14] = 0.46; out[15] = -0.75; out[16] = 0.4;
-            out[17] = -1.28; out[19] = -0.46; out[20] = -0.75; out[21] = -0.4;
-            out[22] = 0.08 * bounce; out[23] = 0.12 * bounce; out[24] = 0.1;
-            out[25] = -0.08 * bounce; out[26] = 0.12 * bounce; out[27] = -0.06;
+            // Beats 6..8: Cute overhead bunny-ears hop + 360° turn!
+            out[1] = 1.385 - 0.08 * pop; out[4] = smooth(climaxU) * 2 * pi;
+            out[12] = -0.45; out[14] = -2.25; out[15] = -1.05; out[16] = -0.35;
+            out[17] = -0.45; out[19] = 2.25; out[20] = -1.05; out[21] = 0.35;
+            out[23] = 0.14 * bounce; out[26] = 0.14 * bounce;
           }
           break;
         }
-        case 12: { // 🌪 Xoay Pirouette & Kick (360° Spotted Turn -> High Fan Kick)
+        case 10: { // 🌟 Waacking Disco Star (8-Beat Sky Reaches -> Fast Overhead Arm Whirls -> Runway Arch!)
+          if (!partB && !climax) {
+            const reachR = s05 >= 0;
+            out[0] = (reachR ? -0.115 : 0.115) * bounce; out[1] = 1.374 - 0.06 * pop;
+            out[4] = (reachR ? -0.28 : 0.28) * bounce; out[5] = (reachR ? -0.13 : 0.13) * bounce;
+            out[7] = (reachR ? 0.26 : -0.26) * bounce; out[8] = -out[5];
+            out[9] = -0.14 * bounce; out[10] = (reachR ? 0.22 : -0.22) * bounce;
+            if (reachR) {
+              out[17] = -0.32; out[19] = 2.42 + 0.16 * s1; out[20] = -0.12; out[21] = -0.1;
+              out[12] = 0.18; out[14] = -0.55; out[15] = -1.38; out[16] = 0.88;
+            } else {
+              out[12] = -0.32; out[14] = -2.42 + 0.16 * s1; out[15] = -0.12; out[16] = 0.1;
+              out[17] = 0.18; out[19] = 0.55; out[20] = -1.38; out[21] = -0.88;
+            }
+            out[22] = -0.06 * bounce; out[25] = 0.06 * bounce;
+          } else if (partB) {
+            // Beats 4..6: Rapid Waacking overhead arm wheels!
+            const wh = ph * 3;
+            out[0] = 0.1 * s1; out[1] = 1.375 - 0.055 * pop; out[4] = 0.24 * s1;
+            out[12] = -0.7 + 0.65 * sin(wh); out[14] = -1.9 + 0.45 * cos(wh); out[15] = -0.95 - 0.45 * sin(wh);
+            out[17] = -0.7 - 0.65 * sin(wh); out[19] = 1.9 + 0.45 * cos(wh); out[20] = -0.95 + 0.45 * sin(wh);
+            out[23] = Math.max(0, -s1) * 0.13; out[26] = Math.max(0, s1) * 0.13;
+          } else {
+            // Beats 6..8: Runway 360° pivot -> twin skyward star pose
+            out[1] = 1.38 - 0.045 * pop; out[4] = smooth(Math.min(1, climaxU / 0.65)) * 2 * pi;
+            out[6] = -0.1; out[12] = -0.25; out[14] = -2.35; out[15] = -0.2;
+            out[17] = -0.25; out[19] = 2.35; out[20] = -0.2;
+          }
+          break;
+        }
+        case 11: { // ✖ Criss-Cross Jump (8-Beat Wide/X-Cross -> Scissor Switches -> 360° Jump Spin!)
+          if (!partB && !climax) {
+            const wide = sin(ph) >= 0;
+            out[1] = 1.375 - 0.085 * pop; out[4] = 0.2 * s05; out[6] = 0.07; out[7] = 0.16 * s1;
+            if (wide) {
+              out[12] = -0.35; out[14] = -1.58; out[15] = -0.55; out[16] = 0.25;
+              out[17] = -0.35; out[19] = 1.58; out[20] = -0.55; out[21] = -0.25;
+              out[22] = -0.11 * bounce; out[23] = 0.11 * bounce;
+              out[25] = 0.11 * bounce; out[26] = 0.11 * bounce;
+            } else {
+              out[12] = -1.28; out[14] = 0.46; out[15] = -0.75; out[16] = 0.4;
+              out[17] = -1.28; out[19] = -0.46; out[20] = -0.75; out[21] = -0.4;
+              out[22] = 0.08 * bounce; out[23] = 0.12 * bounce; out[24] = 0.1;
+              out[25] = -0.08 * bounce; out[26] = 0.12 * bounce; out[27] = -0.06;
+            }
+          } else if (partB) {
+            // Beats 4..6: Front-back scissor jumps!
+            const sc = sin(ph);
+            out[1] = 1.38 - 0.085 * pop; out[4] = 0.35 * sc;
+            out[12] = -0.85 * sc; out[14] = -0.75; out[15] = -0.95;
+            out[17] = 0.85 * sc; out[19] = 0.75; out[20] = -0.95;
+            out[23] = 0.14 * bounce; out[24] = 0.22 * sc;
+            out[26] = 0.14 * bounce; out[27] = -0.22 * sc;
+          } else {
+            // Beats 6..8: Aerial 360° tuck-jump spin -> power landing!
+            const air = sin(Math.min(1, climaxU / 0.7) * pi);
+            out[1] = 1.375 + 0.12 * air - (climaxU > 0.7 ? 0.1 * sin(((climaxU - 0.7) / 0.3) * pi) : 0);
+            out[4] = smooth(Math.min(1, climaxU / 0.7)) * 2 * pi;
+            out[12] = -0.45; out[14] = -1.85; out[15] = -0.65;
+            out[17] = -0.45; out[19] = 1.85; out[20] = -0.65;
+            out[23] = 0.2 * air; out[26] = 0.2 * air;
+          }
+          break;
+        }
+        case 12: { // 🌪 Xoay Pirouette & Kick (8-Beat Right Turn + Kick -> Left Reverse Turn + High Kick!)
+          const secondHalf = seq8 >= 4;
+          const dir = secondHalf ? -1 : 1;
           const u = barB / 4;
           const spinning = u < 0.55;
           out[1] = 1.38 - 0.045 * pop;
-          out[4] = spinning ? smooth(u / 0.55) * 2 * pi : 0.3 * s1;
+          out[4] = spinning ? dir * smooth(u / 0.55) * 2 * pi : 0.3 * dir * s1;
           out[6] = 0.05; out[8] = spinning ? 0 : -0.14 * s1;
           out[12] = -0.55; out[14] = spinning ? -1.85 : -1.35; out[15] = spinning ? -0.95 : -0.45; out[16] = 0.5;
           out[17] = -0.55; out[19] = spinning ? 1.85 : 1.35; out[20] = spinning ? -0.95 : -0.45; out[21] = -0.5;
           if (!spinning) {
-            const k = Math.max(0, sin(ph)) * (lv >= 5 ? 0.29 : 0.21);
-            out[25] = 0.16 * k; out[26] = k; out[27] = 0.35 * k;
+            const k = Math.max(0, sin(ph)) * (lv >= 5 ? 0.3 : 0.22);
+            if (!secondHalf) { out[25] = 0.16 * k; out[26] = k; out[27] = 0.36 * k; }
+            else { out[22] = -0.16 * k; out[23] = k; out[24] = 0.36 * k; }
           } else {
-            out[26] = 0.15 * sin((u / 0.55) * pi); out[27] = 0.1;
+            if (!secondHalf) { out[26] = 0.15 * sin((u / 0.55) * pi); out[27] = 0.1; }
+            else { out[23] = 0.15 * sin((u / 0.55) * pi); out[24] = 0.1; }
           }
           break;
         }
-        case 13: { // 👟 House Footwork (Syncopated Jack + Lateral Skate)
-          out[0] = 0.16 * s05; out[1] = 1.368 - 0.065 * pop;
-          out[4] = 0.32 * s05;
-          out[6] = 0.16 * sin(ph * 2); out[7] = -0.2 * s05; out[8] = -0.14 * c05;
-          out[9] = -0.08 * sin(ph * 2); out[10] = 0.22 * s05;
-          out[12] = -0.55 + 0.4 * s1; out[14] = -0.85 - 0.35 * bounce; out[15] = -0.95; out[16] = 0.3;
-          out[17] = -0.55 - 0.4 * s1; out[19] = 0.85 + 0.35 * bounce; out[20] = -0.95; out[21] = -0.3;
-          out[22] = -0.12 * Math.max(0, -s05); out[23] = 0.14 * Math.max(0, sin(ph)); out[24] = 0.14 * sin(ph);
-          out[25] = 0.12 * Math.max(0, s05); out[26] = 0.14 * Math.max(0, -sin(ph)); out[27] = -0.14 * sin(ph);
+        case 13: { // 👟 House Footwork (8-Beat Lateral Skate -> Pas-de-Bourrée Cross-Stomp -> Spin Sweep!)
+          if (!partB && !climax) {
+            out[0] = 0.16 * s05; out[1] = 1.368 - 0.065 * pop;
+            out[4] = 0.32 * s05;
+            out[6] = 0.16 * sin(ph * 2); out[7] = -0.2 * s05; out[8] = -0.14 * c05;
+            out[9] = -0.08 * sin(ph * 2); out[10] = 0.22 * s05;
+            out[12] = -0.55 + 0.4 * s1; out[14] = -0.85 - 0.35 * bounce; out[15] = -0.95; out[16] = 0.3;
+            out[17] = -0.55 - 0.4 * s1; out[19] = 0.85 + 0.35 * bounce; out[20] = -0.95; out[21] = -0.3;
+            out[22] = -0.12 * Math.max(0, -s05); out[23] = 0.14 * Math.max(0, sin(ph)); out[24] = 0.14 * sin(ph);
+            out[25] = 0.12 * Math.max(0, s05); out[26] = 0.14 * Math.max(0, -sin(ph)); out[27] = -0.14 * sin(ph);
+          } else if (partB) {
+            // Beats 4..6: Fast syncopated cross-tap footwork
+            out[0] = 0.08 * sin(ph * 2); out[1] = 1.355 - 0.075 * pop;
+            out[6] = 0.18; out[7] = 0.25 * s1;
+            out[12] = -0.75; out[14] = -1.15; out[15] = -1.1;
+            out[17] = -0.75; out[19] = 1.15; out[20] = -1.1;
+            out[22] = 0.09 * Math.max(0, s1); out[23] = 0.18 * Math.max(0, s1); out[24] = 0.18 * s1;
+            out[25] = -0.09 * Math.max(0, -s1); out[26] = 0.18 * Math.max(0, -s1); out[27] = -0.18 * s1;
+          } else {
+            out[1] = 1.36 - 0.08 * pop; out[4] = -smooth(climaxU) * 2 * pi;
+            out[6] = 0.14; out[12] = -0.45; out[14] = -1.45; out[15] = -0.75;
+            out[17] = -0.45; out[19] = 1.45; out[20] = -0.75;
+            out[23] = 0.15 * bounce;
+          }
           break;
         }
-        case 14: { // 💖 Thả Tim Idol ♡ (Overhead Big Heart Hands Touching -> Cheek Heart!)
-          const bigHeart = barB < 2;
+        case 14: { // 💖 Thả Tim Idol ♡ (8-Beat Overhead Heart -> Cheek Heart -> Flying Kiss -> Joyful Twirl!)
           out[0] = 0.085 * s1; out[1] = 1.38 - 0.045 * pop;
-          out[4] = 0.18 * s05; out[5] = 0.12 * s1;
-          out[8] = -0.12 * s1; out[9] = -0.05; out[11] = 0.16 * s1;
-          if (bigHeart) {
+          out[5] = 0.12 * s1; out[8] = -0.12 * s1; out[9] = -0.05; out[11] = 0.16 * s1;
+          if (seq8 < 2) {
+            out[4] = 0.18 * s05;
             out[12] = -0.22; out[14] = -2.48; out[15] = -1.24; out[16] = -0.58; out[29] = -0.45;
             out[17] = -0.22; out[19] = 2.48; out[20] = -1.24; out[21] = 0.58; out[31] = 0.45;
-          } else {
+          } else if (seq8 < 4) {
+            out[4] = 0.18 * s05;
             out[12] = -1.18; out[14] = -0.58; out[15] = -1.98; out[16] = 0.58; out[28] = 0.35;
             out[17] = -1.18; out[19] = 0.58; out[20] = -1.98; out[21] = -0.58; out[30] = 0.35;
+          } else if (partB) {
+            // Beats 4..6: Idol flying kiss reach forward!
+            const reach = smooth((seq8 - 4) / 1.4);
+            out[4] = -0.24; out[6] = 0.08 * reach; out[7] = 0.24;
+            out[17] = -1.38; out[19] = 0.35 + 0.55 * reach; out[20] = -1.75 * (1 - reach) - 0.18; out[30] = 0.45;
+            out[12] = 0.2; out[14] = -0.52; out[15] = -1.42; out[16] = 0.9;
+          } else {
+            // Beats 6..8: Sparkling 360° idol twirl + V-sign!
+            out[4] = smooth(climaxU) * 2 * pi;
+            out[17] = -0.95; out[19] = 1.65; out[20] = -0.85;
+            out[12] = -0.45; out[14] = -1.25; out[15] = -0.75;
           }
           out[23] = Math.max(0, -s1) * 0.12; out[24] = -0.09 * Math.max(0, -s1);
           out[26] = Math.max(0, s1) * 0.12; out[27] = -0.09 * Math.max(0, s1);
           break;
         }
-        case 15: { // 🕶 Cyber Matrix Lean (Dramatic Lean-Back Bullet-Dodge Wave!)
-          const lean = sin(barB * pi * 0.25);
-          out[1] = 1.36 - 0.14 * lean; out[2] = 0.12 * lean;
-          out[3] = -0.22 * lean; out[4] = 0.28 * s05;
-          out[6] = -0.34 * lean; out[7] = 0.22 * s1;
-          out[9] = 0.24 * lean; out[10] = -0.18 * s1;
-          out[12] = -1.15 - 0.35 * lean; out[14] = -1.25; out[15] = -0.45; out[28] = 0.5;
-          out[17] = -1.15 - 0.35 * lean; out[19] = 1.25; out[20] = -0.45; out[30] = 0.5;
-          out[22] = -0.09; out[24] = 0.18 * lean;
-          out[25] = 0.09; out[27] = -0.12 * lean;
-          break;
-        }
-        case 16: { // 💥 B-Boy Toprock & Drop (Indian-Step Toprock -> Low Street Freeze)
-          const drop = barB >= 2.5;
-          if (!drop) {
-            out[0] = 0.12 * s1; out[1] = 1.365 - 0.075 * pop;
-            out[4] = 0.42 * s1; out[6] = 0.14; out[7] = -0.28 * s1;
-            out[12] = -0.95 + 0.45 * s1; out[14] = -1.15; out[15] = -0.85; out[16] = 0.4;
-            out[17] = -0.95 - 0.45 * s1; out[19] = 1.15; out[20] = -0.85; out[21] = -0.4;
-            out[22] = 0.1 * Math.max(0, sin(ph)); out[23] = 0.18 * Math.max(0, sin(ph)); out[24] = 0.24 * Math.max(0, sin(ph));
-            out[25] = -0.1 * Math.max(0, -sin(ph)); out[26] = 0.18 * Math.max(0, -sin(ph)); out[27] = 0.24 * Math.max(0, -sin(ph));
+        case 15: { // 🕶 Cyber Matrix Lean (8-Beat Bullet-Dodge Lean -> Dual Cyber Strikes -> Spin Sweep!)
+          if (seq8 < 3.5) {
+            const lean = sin((seq8 / 3.5) * pi);
+            out[1] = 1.36 - 0.16 * lean; out[2] = 0.13 * lean;
+            out[3] = -0.24 * lean; out[4] = 0.28 * s05;
+            out[6] = -0.36 * lean; out[7] = 0.22 * s1;
+            out[9] = 0.26 * lean; out[10] = -0.18 * s1;
+            out[12] = -1.15 - 0.35 * lean; out[14] = -1.25; out[15] = -0.45; out[28] = 0.5;
+            out[17] = -1.15 - 0.35 * lean; out[19] = 1.25; out[20] = -0.45; out[30] = 0.5;
+            out[22] = -0.09; out[24] = 0.18 * lean; out[25] = 0.09; out[27] = -0.12 * lean;
+          } else if (seq8 < 6) {
+            // Dual sharp cyber-guard palm strikes
+            const st = sin(ph * 2);
+            out[0] = 0.08 * s1; out[1] = 1.34 - 0.06 * pop; out[4] = -0.35 * st;
+            out[7] = 0.42 * st; out[12] = -1.45; out[14] = st > 0 ? -0.25 : -0.95; out[15] = st > 0 ? -0.15 : -1.35; out[28] = 0.65;
+            out[17] = -1.45; out[19] = st < 0 ? 0.25 : 0.95; out[20] = st < 0 ? -0.15 : -1.35; out[30] = 0.65;
+            out[22] = -0.1; out[25] = 0.1;
           } else {
-            const dip = smooth((barB - 2.5) / 0.45);
-            out[0] = 0.05; out[1] = 1.365 - 0.24 * dip;
-            out[4] = -0.48 * dip; out[6] = 0.28 * dip; out[7] = 0.35 * dip;
-            out[9] = -0.18 * dip; out[10] = 0.25 * dip;
-            out[12] = -0.65; out[14] = -1.75; out[15] = -0.35; out[16] = 0.2; out[28] = 0.55;
-            out[17] = -1.25; out[19] = 0.75; out[20] = -1.35; out[21] = -0.65;
-            out[22] = -0.08 * dip; out[24] = 0.22 * dip;
-            out[25] = 0.08 * dip; out[27] = -0.16 * dip;
+            out[1] = 1.35 - 0.06 * pop; out[4] = smooth(climaxU) * 2 * pi;
+            out[12] = -0.65; out[14] = -1.65; out[15] = -0.45;
+            out[17] = -1.15; out[19] = 0.55; out[20] = -1.45;
+            out[25] = 0.15 * bounce; out[26] = 0.26 * bounce; out[27] = 0.3 * bounce;
           }
           break;
         }
-        case 17: { // 🎵 Kick-Ball-Change (Crisp Cross Tap + Side Kick & Shoulder Isolation)
-          const lTurn = barB < 2;
-          out[0] = (lTurn ? 0.1 : -0.1) * bounce; out[1] = 1.375 - 0.062 * pop;
-          out[4] = (lTurn ? -0.22 : 0.22) * s1; out[5] = 0.11 * s1;
-          out[7] = -out[4] * 1.1; out[8] = -0.14 * sin(ph * 2);
-          out[12] = -0.55; out[14] = -0.75 - 0.45 * Math.max(0, -s1); out[15] = -1.1; out[16] = 0.45;
-          out[17] = -0.55; out[19] = 0.75 + 0.45 * Math.max(0, s1); out[20] = -1.1; out[21] = -0.45;
-          if (lTurn) { out[22] = -0.14 * bounce; out[23] = 0.19 * bounce; out[24] = 0.2 * bounce; }
-          else { out[25] = 0.14 * bounce; out[26] = 0.19 * bounce; out[27] = 0.2 * bounce; }
+        case 16: { // 💥 B-Boy Toprock & Drop (8-Beat Cross Toprock -> Low Floor Sweep -> Corkscrew Pop-Up!)
+          if (seq8 < 4) {
+            out[0] = 0.13 * s1; out[1] = 1.365 - 0.075 * pop;
+            out[4] = 0.42 * s1; out[6] = 0.14; out[7] = -0.28 * s1;
+            out[12] = -0.95 + 0.45 * s1; out[14] = -1.15; out[15] = -0.85; out[16] = 0.4;
+            out[17] = -0.95 - 0.45 * s1; out[19] = 1.15; out[20] = -0.85; out[21] = -0.4;
+            out[22] = 0.11 * Math.max(0, sin(ph)); out[23] = 0.19 * Math.max(0, sin(ph)); out[24] = 0.25 * Math.max(0, sin(ph));
+            out[25] = -0.11 * Math.max(0, -sin(ph)); out[26] = 0.19 * Math.max(0, -sin(ph)); out[27] = 0.25 * Math.max(0, -sin(ph));
+          } else if (seq8 < 6.5) {
+            // Low B-Boy drop + sweeping extended leg!
+            const dip = smooth(Math.min(1, (seq8 - 4) / 0.55));
+            const sw = sin((seq8 - 4) * pi * 0.8);
+            out[0] = 0.06 * sw; out[1] = 1.365 - 0.25 * dip;
+            out[4] = -0.45 * dip + 0.35 * sw; out[6] = 0.28 * dip; out[7] = 0.32 * dip;
+            out[9] = -0.18 * dip; out[10] = 0.24 * dip;
+            out[12] = -0.65; out[14] = -1.75; out[15] = -0.35; out[16] = 0.2; out[28] = 0.55;
+            out[17] = -1.25; out[19] = 0.75; out[20] = -1.35; out[21] = -0.65;
+            out[22] = -0.14 * dip; out[24] = 0.26 * dip * sw;
+            out[25] = 0.1 * dip; out[27] = -0.16 * dip;
+          } else {
+            // Beats 6.5..8: Explosive corkscrew pop-up spin!
+            const uPop = (seq8 - 6.5) / 1.5;
+            out[1] = lerp(1.12, 1.38, smooth(uPop));
+            out[4] = smooth(uPop) * 2 * pi;
+            out[12] = -0.45; out[14] = -1.95; out[15] = -0.65;
+            out[17] = -0.45; out[19] = 1.95; out[20] = -0.65;
+          }
           break;
         }
-        default: { // 18: 👑 Super Fever Encore (Explosive Double-Time Superstar Chorus!)
+        case 17: { // 🎵 Kick-Ball-Change (8-Beat Cross Kick -> Body-Roll Walk-Back -> Pivot Hit!)
+          if (!partB && !climax) {
+            const lTurn = barB < 2;
+            out[0] = (lTurn ? 0.1 : -0.1) * bounce; out[1] = 1.375 - 0.062 * pop;
+            out[4] = (lTurn ? -0.22 : 0.22) * s1; out[5] = 0.11 * s1;
+            out[7] = -out[4] * 1.1; out[8] = -0.14 * sin(ph * 2);
+            out[12] = -0.55; out[14] = -0.75 - 0.45 * Math.max(0, -s1); out[15] = -1.1; out[16] = 0.45;
+            out[17] = -0.55; out[19] = 0.75 + 0.45 * Math.max(0, s1); out[20] = -1.1; out[21] = -0.45;
+            if (lTurn) { out[22] = -0.14 * bounce; out[23] = 0.19 * bounce; out[24] = 0.2 * bounce; }
+            else { out[25] = 0.14 * bounce; out[26] = 0.19 * bounce; out[27] = 0.2 * bounce; }
+          } else if (partB) {
+            // Beats 4..6: Sassy body-roll glide & shoulder shimmy
+            out[0] = 0.12 * s1; out[1] = 1.37 - 0.065 * pop; out[3] = -0.12 * sin(ph * 2);
+            out[6] = 0.16 * cos(ph * 2); out[8] = -0.15 * sin(ph * 2);
+            out[12] = -0.95; out[14] = -1.1; out[15] = -1.25; out[28] = 0.45 * s1;
+            out[17] = -0.95; out[19] = 1.1; out[20] = -1.25; out[30] = -0.45 * s1;
+            out[23] = Math.max(0, -s1) * 0.14; out[26] = Math.max(0, s1) * 0.14;
+          } else {
+            out[1] = 1.378 - 0.05 * pop; out[4] = smooth(climaxU) * 2 * pi;
+            out[5] = 0.14 * s1; out[8] = -0.14 * s1;
+            out[12] = -0.35; out[14] = -1.65; out[15] = -0.75;
+            out[17] = -0.35; out[19] = 1.65; out[20] = -0.75;
+          }
+          break;
+        }
+        default: { // 18: 👑 Super Fever Encore (8-Beat Stadium Chorus -> Sky Punches -> 360° Encore Finale!)
           const fast = sin(ph * 2);
-          out[0] = 0.125 * s1; out[1] = 1.372 - 0.088 * pop;
-          out[4] = 0.34 * s05; out[5] = 0.12 * s1;
-          out[6] = 0.06 + 0.07 * pop; out[7] = 0.24 * s1; out[8] = -0.15 * s1;
-          out[9] = -0.08; out[10] = 0.2 * s05; out[11] = -0.1 * s1;
-          out[12] = -0.32 + 0.26 * fast; out[14] = -2.28 - 0.26 * bounce; out[15] = -0.52 - 0.35 * pop; out[16] = 0.25;
-          out[17] = -0.32 - 0.26 * fast; out[19] = 2.28 + 0.26 * bounce; out[20] = -0.52 - 0.35 * pop; out[21] = -0.25;
-          const lk = Math.max(0, -sin(ph)) * 0.22, rk = Math.max(0, sin(ph)) * 0.22;
-          out[22] = -0.08 * lk; out[23] = lk; out[24] = 0.24 * lk;
-          out[25] = 0.08 * rk; out[26] = rk; out[27] = 0.24 * rk;
+          if (!climax) {
+            out[0] = 0.13 * s1; out[1] = 1.372 - 0.088 * pop;
+            out[4] = 0.34 * s05; out[5] = 0.12 * s1;
+            out[6] = 0.06 + 0.07 * pop; out[7] = 0.24 * s1; out[8] = -0.15 * s1;
+            out[9] = -0.08; out[10] = 0.2 * s05; out[11] = -0.1 * s1;
+            out[12] = -0.32 + 0.26 * fast; out[14] = partB ? -2.45 + 0.3 * s1 : -2.28 - 0.26 * bounce; out[15] = -0.52 - 0.35 * pop; out[16] = 0.25;
+            out[17] = -0.32 - 0.26 * fast; out[19] = partB ? 2.45 + 0.3 * s1 : 2.28 + 0.26 * bounce; out[20] = -0.52 - 0.35 * pop; out[21] = -0.25;
+            const lk = Math.max(0, -sin(ph)) * 0.23, rk = Math.max(0, sin(ph)) * 0.23;
+            out[22] = -0.08 * lk; out[23] = lk; out[24] = 0.24 * lk;
+            out[25] = 0.08 * rk; out[26] = rk; out[27] = 0.24 * rk;
+          } else {
+            // Beats 6..8: Explosive 360° Encore Spin + Superstar V-Reach
+            out[1] = 1.38 + 0.06 * sin(climaxU * pi) - 0.05 * pop;
+            out[4] = smooth(climaxU) * 2 * pi;
+            out[12] = -0.25; out[14] = -2.42; out[15] = -0.25;
+            out[17] = -0.25; out[19] = 2.42; out[20] = -0.25;
+            out[23] = 0.16 * bounce; out[26] = 0.16 * bounce;
+          }
           break;
         }
       }
@@ -1760,10 +1983,10 @@
     const PRO_POOL = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18];
     const seedShift = (male * 5 + hairStyle * 3 + topIdx) % 11;
 
-    function pickAutoMove(barIdx, lv, chain) {
-      if (chain >= 4 && barIdx % 2 === 1) return 18;
+    function pickAutoMove(phraseIdx, lv, chain) {
+      if (chain >= 4 && phraseIdx % 3 === 2) return 18;
       const pool = lv >= 6 ? PRO_POOL : lv >= 3 ? MID_POOL : EASY_POOL;
-      return pool[(Math.max(0, barIdx) + seedShift) % pool.length];
+      return pool[(Math.max(0, phraseIdx) + seedShift) % pool.length];
     }
 
     function move(b, level, fx, pose, state) {
@@ -1772,13 +1995,17 @@
       const forcedMove = state?.moveId || 0;
       const typing = Boolean(state?.typing);
       const activeDance = Boolean(forcedMove > 0 || state?.demo || (hit && !miss) || (state?.beatUp && (state?.combo || 0) > 0));
+      // From Level 6+ (or Shop demo), each choreography runs its full 8-beat 4-stage routine without cutting short!
+      const longPhrase = Boolean(level >= 6 || fx?.longCycle || state?.hasRest || state?.demo);
+      const phraseLen = longPhrase ? 8 : 4;
 
-      // Live facial expression & natural blink scheduler (keeps jewel eyes visible most of the time!)
+      // Live facial expression & natural blink scheduler
       const blinkCycle = mod(b * 0.42 + blinkSeed, 3.8);
-      const heartPeak = (forcedMove === 14 || (pose === 1 && Math.floor(mod(b, 8) / 4) === 0)) && mod(b, 4) < 1.2;
+      const finishElapsed = spin && fx ? Math.max(0, b - fx.b) : 99;
+      const heartPeak = (forcedMove === 14 || (pose === 1 && Math.floor(mod(b, 8) / 4) === 0)) && mod(b, 8) < 1.5;
       const expr = miss
         ? 'miss'
-        : spin || heartPeak || ((fx?.chain || state?.perfect || 0) >= 6 && mod(b, 4) < 1.0)
+        : finishElapsed < 3.5 || heartPeak || ((fx?.chain || state?.perfect || 0) >= 6 && mod(b, 4) < 1.0)
           ? 'happy'
           : blinkCycle > 3.66
             ? 'blink'
@@ -1786,7 +2013,7 @@
       if (face.material !== faceMats[expr]) face.material = faceMats[expr];
 
       if (pose === 1) {
-        writePose(pOut, Math.floor(mod(b, 8) / 4) ? 18 : 14, b, 8);
+        writePose(pOut, Math.floor(mod(b, 16) / 8) ? 18 : 14, b, 8);
       } else if (pose === 2) {
         writePose(pOut, 1, b * 0.5, 2);
         pOut[0] *= 0.35; pOut[12] = -0.35; pOut[14] = -0.45; pOut[15] = -1.15;
@@ -1798,14 +2025,19 @@
         pOut[12] = 0.15; pOut[14] = -0.32; pOut[15] = -0.22;
         pOut[17] = 0.15; pOut[19] = 0.32; pOut[20] = -0.22;
       } else if (activeDance) {
-        const barIdx = Math.floor(Math.max(0, b) / 4);
-        const curId = forcedMove > 0 ? forcedMove : pickAutoMove(barIdx, level, fx?.chain || state?.perfect || 0);
-        const prevId = forcedMove > 0 ? forcedMove : pickAutoMove(barIdx - 1, level, fx?.chain || 0);
-        const barPhase = mod(b, 4);
-        if (curId !== prevId && barPhase < 0.48) {
-          const alpha = smooth(barPhase / 0.48);
-          writePose(pA, prevId, b, level);
-          writePose(pB, curId, b, level);
+        // Anchor 8-beat choreography progression to beat-snapped SPACE hit (fx.snapBeat) so every Lv6+ turn plays a complete 8-beat routine locked to the drum grid!
+        const anchor = fx?.snapBeat ?? fx?.b ?? 0;
+        const relB = fx && !state?.demo && forcedMove === 0 ? b - anchor : b;
+        const phraseIdx = fx?.moveTurn !== undefined && forcedMove === 0 && !state?.demo
+          ? fx.moveTurn + Math.floor(Math.max(0, relB) / phraseLen)
+          : Math.floor(Math.max(0, b) / phraseLen);
+        const curId = forcedMove > 0 ? forcedMove : pickAutoMove(phraseIdx, level, fx?.chain || state?.perfect || 0);
+        const prevId = forcedMove > 0 ? forcedMove : pickAutoMove(phraseIdx - 1, level, fx?.chain || 0);
+        const crossWindow = fx && !state?.demo && forcedMove === 0 ? relB + 0.25 : mod(relB, phraseLen);
+        if (curId !== prevId && crossWindow >= 0 && crossWindow < 0.65) {
+          const alpha = smooth(crossWindow / 0.65);
+          writePose(pA, prevId, relB, level);
+          writePose(pB, curId, relB, level);
           for (let i = 0; i < 32; i++) {
             if (i === 4) {
               const dAng = Math.atan2(sin(pB[4] - pA[4]), cos(pB[4] - pA[4]));
@@ -1815,7 +2047,7 @@
             }
           }
         } else {
-          writePose(pOut, curId, b, level);
+          writePose(pOut, curId, relB, level);
         }
       } else {
         // Stylish Contrapposto Idol Idle / Arrow-Typing Rhythm Groove
@@ -1841,10 +2073,27 @@
         }
       }
 
+      // Full-Cycle Finish Move Showcase: Double 720° Tornado Spin (0..2.2b) -> Power Knee-Drop Pose (2.2..4.6b) -> Continuous Encore Groove (4.6..8.85b)!
       if (spin && fx) {
-        pOut[4] = smooth(fx.t) * 2 * pi;
-        pOut[12] = -0.25; pOut[14] = -2.38; pOut[15] = -0.35;
-        pOut[17] = -0.25; pOut[19] = 2.38; pOut[20] = -0.35;
+        const el = Math.max(0, b - fx.b);
+        if (el < 2.2) {
+          const uSpin = el / 2.2;
+          pOut[1] = 1.385 + 0.11 * sin(uSpin * pi);
+          pOut[4] = smooth(uSpin) * (fx.longCycle ? 4 * pi : 2 * pi);
+          pOut[12] = -0.25; pOut[14] = -2.38; pOut[15] = -0.35;
+          pOut[17] = -0.25; pOut[19] = 2.38; pOut[20] = -0.35;
+          pOut[26] = 0.18 * sin(uSpin * pi);
+        } else if (fx.longCycle && el < 4.6) {
+          const dip = sin(((el - 2.2) / 2.4) * pi);
+          pOut[0] = 0.06 * dip; pOut[1] = 1.38 - 0.24 * dip;
+          pOut[4] = -0.42 * dip; pOut[6] = 0.24 * dip; pOut[7] = 0.3 * dip;
+          pOut[9] = -0.18 * dip; pOut[10] = 0.22 * dip;
+          pOut[12] = -0.35; pOut[14] = -2.35; pOut[15] = -0.25;
+          pOut[17] = -1.2; pOut[19] = 0.85; pOut[20] = -1.35;
+          pOut[22] = -0.1 * dip; pOut[24] = 0.24 * dip;
+          pOut[25] = 0.1 * dip; pOut[27] = -0.16 * dip;
+        }
+        // For el >= 4.6, writePose() already wrote the continuous Encore/Pro groove so the dancer keeps dancing smoothly into the next SPACE!
       }
 
       // Secondary spring-damper inertia for hair tails, skirt & wings!
@@ -1916,9 +2165,9 @@
   let active = null;
   function stop() { active?.(); active = null; }
 
-  function show(host, { players, session, name, shop = false, result = false }) {
+  function show(host, { players, session, name, shop = false, result = false, preview = false, venue = null }) {
     stop();
-    if (!host || (!shop && bag.off)) return;
+    if (!host || (!shop && !preview && bag.off)) return;
     try {
       if (!renderer) renderer = new T.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'low-power' });
     } catch {
@@ -1942,6 +2191,11 @@
     scene.add(kicker);
 
     const lights = [];
+    if (venue !== null) {
+      host.classList.add('venueArt');
+      host.dataset.venue = venue;
+    }
+    if (!preview && venue === null) {
     if (!materials.has('wall')) {
       const panel = document.createElement('canvas');
       panel.width = 1536;
@@ -1988,6 +2242,7 @@
     for (let i = -14; i <= 14; i++) box(scene, '#6b6152', i * 0.62, -0.044, 0, 0.014, 0.015, 10, false);
     for (let i = -5; i <= 5; i++) box(scene, '#6b6152', 0, -0.044, i * 0.55, 18, 0.015, 0.014, false);
 
+    }
     const cast = [], effects = new Map();
     let angle = -0.15, drag = false, startX = 0, prev = 0, raf, last = '', layout = '';
     canvas.onpointerdown = shop ? (e) => { canvas.setPointerCapture(e.pointerId); drag = true; startX = e.clientX; } : null;
@@ -2073,7 +2328,8 @@
     active = () => {
       cancelAnimationFrame(raf);
       release(scene);
-      host.classList.remove('show3d');
+      host.classList.remove('show3d','venueArt');
+      delete host.dataset.venue;
       host.replaceChildren();
       canvas.onpointerdown = canvas.onpointermove = canvas.onlostpointercapture = null;
     };
@@ -2089,11 +2345,39 @@
         if (prevFx?.kind === 'F' && prevFx.t < 0.95) return;
         const spinMilestone = (msg.c || 0) > 0 && msg.c % 20 === 0;
         const kind = spinMilestone ? 'F' : grade || 'P';
-        effects.set(id, { kind, chain: msg.p || 0, b: s.beat, length: spinMilestone ? 2 : 3.5, t: 0 });
+        effects.set(id, {
+          kind,
+          chain: msg.p || 0,
+          b: s.beat,
+          snapBeat: prevFx?.snapBeat ?? Math.round(s.beat),
+          length: spinMilestone ? 2.2 : 4.4,
+          longCycle: true,
+          moveTurn: prevFx?.moveTurn ?? 0,
+          t: 0,
+        });
         return;
       }
-      const kind = msg.t === 'M' || grade === 'M' ? 'M' : s.finish ? 'F' : grade;
-      effects.set(id, { kind, chain: msg.p || 0, b: s.beat, length: kind === 'M' ? 1.2 : kind === 'F' ? 2 : 4, t: 0 });
+      const isMiss = msg.t === 'M' || grade === 'M';
+      const hasRest = Number.isInteger(msg.b) && s.barRest
+        ? s.barRest(msg.b)
+        : Boolean(s.hasRest || (s.level || 1) >= 6 || s.finish);
+      const isFin = Number.isInteger(msg.b) && s.barFinish
+        ? s.barFinish(msg.b)
+        : Boolean(s.finish);
+      const kind = isMiss ? 'M' : isFin ? 'F' : grade || 'P';
+      // Level 1..5 = 4 beats between SPACE hits (4.65b with early/late tolerance).
+      // Level 6..9 & Finish Move = 8 beats (4b Rest Showcase + 4b Next Arrow Measure = 8.85b non-stop!).
+      const length = isMiss ? 1.6 : hasRest ? 8.85 : 4.65;
+      effects.set(id, {
+        kind,
+        chain: msg.p || 0,
+        b: s.beat,
+        snapBeat: Math.round(s.beat),
+        length,
+        longCycle: hasRest,
+        moveTurn: (prevFx?.moveTurn ?? -1) + 1,
+        t: 0,
+      });
     };
   }
 
