@@ -865,14 +865,14 @@
         const pitch=h*.158;
         for(let i=0;i<6;i++){
           const sign=i<3?-1:1, X=x(i,1), Y=rowY(i);
-          const ink=sign<0?'#4de8ff':'#ff80bb';
+          const ink=sign<0?'#70e7cf':'#ff905d';
           const bright=held.has(dirs[i])||now-beams[i]<140;
           const edge=sign<0?0:w;
-          c.fillStyle=bright?ink+'55':'#101937ed';
+          c.fillStyle=bright?ink+'55':'#242724ed';
           c.fillRect(edge,Y-pitch*.48,X-edge,pitch*.96);
           line(edge,Y,X,Y,ink+'55',1);
           c.beginPath();c.arc(X,Y,sz*.62,0,Math.PI*2);
-          c.fillStyle=bright?ink:'#17213a';c.fill();
+          c.fillStyle=bright?ink:'#20211d';c.fill();
           c.lineWidth=2;c.strokeStyle=ink;c.stroke();
           arrow(i,1,bright?'white':ink,false);
           const key=J.Game.ARROWS[dirs[i]];
@@ -1138,7 +1138,7 @@
               .join(' ')
           : '';
         text(
-          resolvedMaster ? '★ MASTER BEATMAP' : nextVoc ? 'BEAT UP  /  VOCAL' : 'BEAT UP · AUTO SYNC',
+          resolvedMaster ? 'BEAT UP  /  '+keyMode+'K' : nextVoc ? 'BEAT UP  /  VOCAL' : 'BEAT UP  /  '+keyMode+'K',
           mid,
           h * 0.105,
           h * 0.078,
@@ -1150,7 +1150,7 @@
             ? `Sắp hát · "${upcomingLine}…"`
             : duet
               ? 'Duet 2 màu · Chỉ bấm mũi tên màu đậm của bạn'
-              : 'Mũi tên đã khớp chuẩn từng lời hát & nhạc nền!',
+              : n===6?'Z   A   Q      /      E   D   C':'←    ↓    ↑    →',
           mid,
           h * 0.19,
           h * 0.038,

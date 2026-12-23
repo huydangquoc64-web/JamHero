@@ -353,6 +353,21 @@
     }
 
     const previewClicks = new Set();
+    function previewTrack(song,done){
+      stopMp3Preview();
+      if(systemMuted||!song.objectUrl)return;
+      const el=new Audio(song.objectUrl);
+      previewHtmlAudio=el;
+      el.volume=volumes.backing*.85;
+      el.currentTime=Math.min(45,song.duration*.28);
+      const finish=()=>{if(previewHtmlAudio===el)stopMp3Preview()};
+      el.onended=finish;
+      el.onpause=()=>done();
+      el.play().then(()=>{
+        if(previewHtmlAudio===el)previewTimers.push(setTimeout(finish,20000));
+      }).catch(()=>{if(previewHtmlAudio===el){finish();done(true)}});
+    }
+
     function stopMp3Preview() {
       for (const osc of previewClicks) { try {osc.stop()} catch (_) {} }
       previewClicks.clear();
@@ -922,7 +937,7 @@
       startMp3Track,
       stopMp3Track,
       previewMp3Metronome,
-      stopMp3Preview,
+      previewTrack,stopMp3Preview,
       setKeyVolume,setKeySound,playArrowTick,playSpaceHit,
       playWrongKey,
       playPerfectSfx,

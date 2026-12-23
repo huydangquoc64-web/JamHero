@@ -1930,14 +1930,14 @@
     host.classList.add('show3d');
 
     const scene = new T.Scene(), camera = new T.OrthographicCamera(-2, 2, 2, -2, 0.1, 40);
-    scene.add(new T.HemisphereLight(0xfff9fe, 0xc2b0fa, 1.95));
-    const keyLight = new T.DirectionalLight(0xfff6f0, 2.15);
+    scene.add(new T.HemisphereLight(0xfff9fe, 0xd6d0bd, 1.22));
+    const keyLight = new T.DirectionalLight(0xfff6f0, 1.52);
     keyLight.position.set(3.2, 5.4, 5.5);
     scene.add(keyLight);
-    const rim = new T.DirectionalLight(0x4bf0ff, 2.2);
+    const rim = new T.DirectionalLight(0x7fd5ee, 1.4);
     rim.position.set(-2.8, 3.5, -4.2);
     scene.add(rim);
-    const kicker = new T.DirectionalLight(0xff70d8, 1.35);
+    const kicker = new T.DirectionalLight(0xff9667, 1.05);
     kicker.position.set(2.8, 2.4, -3.6);
     scene.add(kicker);
 
@@ -1948,27 +1948,25 @@
       panel.height = 512;
       const c = panel.getContext?.('2d');
       if (c) {
-        const g = c.createLinearGradient(0, 0, 1536, 0);
-        g.addColorStop(0, '#071834');
-        g.addColorStop(0.34, '#123869');
-        g.addColorStop(0.52, '#332460');
-        g.addColorStop(0.7, '#491749');
-        g.addColorStop(1, '#120f2b');
-        c.fillStyle = g;
-        c.fillRect(0, 0, 1536, 512);
-        for (let i = 0; i < 440; i++) {
-          c.fillStyle = 'rgba(255,255,255,' + (0.1 + 0.42 * (i % 4) / 4) + ')';
-          c.fillRect((i * 41.72) % 1536, (i * i * 3.65) % 512, 1 + (i % 3), 1 + (i % 3));
+        // Concentric stage panels echo the grooves in the lobby.
+        c.fillStyle='#20211e';
+        c.fillRect(0,0,1536,512);
+        c.save();
+        c.translate(768,269);
+        for(let radius=108;radius<900;radius+=14){
+          c.strokeStyle=radius<300?'#a85939':'#505048';
+          c.lineWidth=radius%56===10?3:1.5;
+          c.beginPath();c.arc(0,0,radius,0,pi*2);c.stroke();
         }
-        for (let i = 0; i < 5; i++) {
-          c.lineWidth = i === 0 ? 4 : 1;
-          c.strokeStyle = i === 0 ? '#d2ddff99' : '#b799ff44';
-          c.shadowBlur = 16;
-          c.shadowColor = '#ae72ff';
-          c.beginPath();
-          c.arc(768, 254, 151 + i * 9, 0, pi * 2);
-          c.stroke();
+        c.fillStyle='#ed663e';
+        c.beginPath();c.arc(0,0,206,0,pi*2);c.fill();
+        c.fillStyle='#ff9769';
+        for(let i=-10;i<11;i++){
+          const y=i*18;
+          const dx=Math.sqrt(206*206-y*y);
+          c.fillRect(-dx,y,dx*2,Math.max(1,i+3));
         }
+        c.restore();
       }
       const map = new T.CanvasTexture(panel);
       if (T.SRGBColorSpace) map.colorSpace = T.SRGBColorSpace;
@@ -1979,7 +1977,7 @@
     scene.add(wall);
 
     for (const s of [-1, 1]) {
-      const c = s === 1 ? '#ec62ce' : '#46f7ff';
+      const c = s === 1 ? '#f48b5b' : '#96dbcc';
       for (let i = 0; i < 5; i++) {
         const x = s * (1.8 + i * 1.07);
         const a = box(scene, c, x, 0.8, -3, 0.025, 6, 0.015, false);
@@ -1987,8 +1985,8 @@
         for (let j = 0; j < 4; j++) box(scene, c, x, 0.25 + j * 0.19, -2, 0.62, 0.039, 0.08, false);
       }
     }
-    for (let i = -14; i <= 14; i++) box(scene, '#46438b', i * 0.62, -0.044, 0, 0.014, 0.015, 10, false);
-    for (let i = -5; i <= 5; i++) box(scene, '#47498c', 0, -0.044, i * 0.55, 18, 0.015, 0.014, false);
+    for (let i = -14; i <= 14; i++) box(scene, '#6b6152', i * 0.62, -0.044, 0, 0.014, 0.015, 10, false);
+    for (let i = -5; i <= 5; i++) box(scene, '#6b6152', 0, -0.044, i * 0.55, 18, 0.015, 0.014, false);
 
     const cast = [], effects = new Map();
     let angle = -0.15, drag = false, startX = 0, prev = 0, raf, last = '', layout = '';
@@ -2053,8 +2051,8 @@
       const steady = shop || result || matchMedia('(prefers-reduced-motion:reduce)').matches;
       const pitch = steady ? 0.048 : 0.078 + 0.038 * sin(b * pi / 8);
       const focus = state?.focus || 0;
-      const aim = shop ? [1.315, 2.28, 1.94][focus] : 1.47;
-      const zoom = shop ? [1, 3.6, 1.92][focus] : 1;
+      const aim = shop ? [1.185, 2.28, 1.94][focus] : 1.47;
+      const zoom = shop ? [0.87, 3.6, 1.92][focus] : 1;
       if (camera.zoom !== zoom) { camera.zoom = zoom; camera.updateProjectionMatrix(); }
       camera.position.set(0, aim + 10 * sin(pitch), 10 * cos(pitch));
       camera.lookAt(0, aim, 0);
@@ -2114,8 +2112,8 @@
     dialog.innerHTML = `
       <div class="fashionTitle">
         <div class="shopGenderTabs" role="tablist" aria-label="Chọn khu vực Shop">
-          <button type="button" class="genderTab fem" data-g="0">♀ Shop Đồ Nữ</button>
-          <button type="button" class="genderTab male" data-g="1">♂ Shop Đồ Nam</button>
+          <button type="button" class="genderTab fem" data-g="0">Shop nữ</button>
+          <button type="button" class="genderTab male" data-g="1">Shop nam</button>
         </div>
         <strong></strong>
         <button type="button" class="closeShop" aria-label="Đóng">✕</button>
@@ -2123,7 +2121,7 @@
       <div class="fashionBody">
         <div class="mirror">
           <div class="runway"></div>
-          <button type="button" class="tryDance">Ⅱ Đứng xem</button>
+          <button type="button" class="tryDance">Ⅱ Tạm dừng</button>
           <button type="button" class="zoomDance">Toàn thân</button>
           <div class="dancePreviewBar">
             <button type="button" class="prevMove" title="Bước nhảy trước">◀</button>
@@ -2142,7 +2140,7 @@
           <div class="looks"></div>
           <div class="buy">
             <button type="button" class="resetBtn">Hoàn tác</button>
-            <button type="button" class="randomBtn" title="Phối thử ngẫu nhiên">🎲 Phối thử</button>
+            <button type="button" class="randomBtn" title="Phối thử ngẫu nhiên">Phối thử</button>
             <button type="button" class="primary"></button>
           </div>
           <small role="status"></small>
@@ -2164,7 +2162,7 @@
       moveSel.value = String(moveId);
       if (!demo) {
         demo = true;
-        q('.tryDance').textContent = 'Ⅱ Đứng xem';
+        q('.tryDance').textContent = 'Ⅱ Tạm dừng';
       }
     };
     moveSel.onchange = () => { moveId = Number(moveSel.value) || 0; syncMoveUi(); };
@@ -2177,7 +2175,7 @@
     };
     q('.tryDance').onclick = () => {
       demo = !demo;
-      q('.tryDance').textContent = demo ? 'Ⅱ Đứng xem' : '▷ Thử nhảy';
+      q('.tryDance').textContent = demo ? 'Ⅱ Tạm dừng' : '▷ Thử nhảy';
     };
 
     dialog.querySelectorAll('.genderTab').forEach((btn) => {
@@ -2224,7 +2222,7 @@
 
       dialog.querySelectorAll('.genderTab').forEach((b) => b.classList.toggle('active', Number(b.dataset.g) === gender));
       q('strong').textContent = '◆ ' + bag.coins + ' xu';
-      q('.shopBadge').textContent = `${cat.badge} · Kho trang phục ${cat.short} riêng`;
+      q('.shopBadge').textContent = `Trang phục ${cat.short.toLowerCase()}`;
       q('.activeCharNote').textContent = isActiveGender
         ? `✓ Đang ra sân với nhân vật ${cat.short}`
         : `Đang ra sân: ${CATALOG[bag.look[0]].short} · Bấm Mặc để đổi sang ${cat.short}`;

@@ -1,0 +1,375 @@
+/* JamHero / Record room */
+body{--paper:#f4f2e9;--black:#191a18;--hot:#ff663a;--line:#d3d1c7;--c:#ff805b;--p:#ff9b91;--g:#fbc768;--edge:#454642}
+#app{background:#151614}
+#app:has(.roomLobby){background:var(--paper)}
+#jh-header{background:#171815;height:clamp(54px,8vh,70px);border:0;padding:0 max(3vw,calc((100vw - 1380px)/2));gap:12px}
+#jh-header .brand{color:#faf8ee;font-size:31px;letter-spacing:-.5px}
+.brand span{color:var(--hot)}
+.brand img{filter:brightness(0) saturate(100%) invert(55%) sepia(92%) saturate(2585%) hue-rotate(333deg) brightness(108%);width:31px}
+#env-badge{display:none}
+#jh-header button:not(.brand){background:#292a27;color:#f5f1e8;border:1px solid #41423e;border-radius:7px;font-size:12px;box-shadow:none}
+#jh-header .fashionWrap{margin-left:1.5vw}
+#jh-header .rating small{color:#cecec2}
+#jh-header .meter i,.meter i,#stage #gtrack{background:var(--hot)}
+#jh-header button:not(.brand):hover{background:#40403c}
+button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #fa8648;outline-offset:2px}
+button:active:not(:disabled){transform:translateY(1px)}
+.roomLobby.lobby{width:min(94%,1380px);padding:0 0 clamp(12px,2.6vh,32px);color:var(--black);grid-template-columns:minmax(0,1.24fr) minmax(0,1fr);grid-template-rows:clamp(66px,10.8vh,98px) minmax(0,1fr) clamp(50px,7vh,68px);gap:12px clamp(18px,2.6vw,44px);font-size:clamp(12px,1vw,15px)}
+.roomLobby .lbHead{justify-content:flex-start;gap:14px;border-bottom:1px solid var(--line)}
+.roomLobby .roomHeading{font:italic 800 clamp(24px,2.6vw,39px)/1 Display;letter-spacing:-.4px}
+.roomLobby #roomCount{color:#575850;font-size:12px;white-space:nowrap}
+.roomLobby .lbHint{color:#55564d;font-size:12px;white-space:nowrap}
+.roomLobby .lbHint svg{color:#d84b20}
+#roomPlayers{flex:1;min-width:0;padding:0 0 0 12px;border-left:1px solid var(--line);scrollbar-width:thin}
+#roomPlayers .roomPlayer{background:none;border:0;box-shadow:none;color:#161713;grid-template-columns:40px 92px;padding:0 4px}
+#roomPlayers .roomPlayer small{color:#676761;font-weight:700}
+#roomPlayers .roomPlayer.ready small{color:#087044}
+#roomPlayers .roomPlayer.host small{color:#b23d13}
+#roomPlayers .person,#roomPlayers .profile-name-slot{color:#191a18}
+.roomLobby .lbLeft{grid-row:2/4;background:none;padding:0;border:0;border-radius:0;gap:12px}
+.roomLobby .lbLeft>small{display:none}
+.roomLobby .lbLeft>.lbRow{gap:22px}
+.roomLobby button[data-tab],.roomLobby .lbNav button{flex:none;border:0;border-radius:0;padding:4px 0 8px;font-weight:700;font-size:14px;color:#67675e;background:none;border-bottom:3px solid transparent}
+.roomLobby button[data-tab].on,.roomLobby .lbNav button.on{color:#171814;border-color:var(--hot)}
+.roomLobby button[data-tab]:hover{color:#c03b12}
+.roomLobby .lbList{gap:0;scrollbar-width:thin;scrollbar-color:#bbb9b0 transparent}
+.roomLobby .lbList>details{background:#e9e7dd!important;color:#26271f;border:1px solid var(--line)!important;margin-block:10px;border-radius:7px!important}
+.roomLobby .lbList>details summary,.roomLobby .lbList>details small{color:#57584e!important}
+.roomLobby .lbList>details button{color:#fff}
+#catalogRows:not(:empty){margin-top:8px}
+.roomLobby .lbTrack{padding:7px 12px;min-height:clamp(61px,8.4vh,88px);color:#20211d;border:none;border-bottom:1px solid var(--line);background:none;border-radius:0;gap:clamp(8px,1vw,16px);transition:background .15s}
+.roomLobby .lbTrack:hover{background:#e8e6db;filter:none}
+.roomLobby .lbTrack.on{background:#252622;color:white;border-radius:7px;border-color:transparent}
+.roomLobby .lbTrack.on small,.roomLobby .lbTrack.on .trackBpm,.roomLobby .lbTrack.on .trackTime{color:#dedfd6}
+.roomLobby .lbTrack.on .trackIndex{color:var(--hot)}
+.roomLobby .trackIndex,.roomLobby .trackTime,.roomLobby .trackBpm,.roomLobby .lbTrack strong{font:700 12px/1.2 Be;color:#64655d;white-space:nowrap}
+.roomLobby .trackIndex{width:19px;text-align:center}
+.roomLobby .lbTrack .sleeve{width:clamp(43px,6.3vh,64px);flex:none;border-radius:5px}
+.roomLobby .lbTrack .lbMeta{min-width:0;gap:3px}
+.roomLobby .lbMeta b,.roomLobby .lbMeta small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.roomLobby .lbMeta b{font-size:clamp(14px,1.17vw,18px)}
+.roomLobby .lbMeta small{color:#616258;font-size:12px}
+.roomLobby .lbTrack strong{width:15px;text-align:right}
+.roomLobby .lbTrack.on strong{color:var(--hot)}
+.roomLobby .trackBpm{width:74px;text-align:right}
+.roomLobby .trackTime{width:38px;text-align:right}
+.roomLobby .lbAvail em{color:#66675e;font:700 10px Be;letter-spacing:1px;text-transform:uppercase}
+.roomLobby .lbTrack.on em{color:#ffa68b}
+.recordPanel{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;flex:none;background:var(--ink);border-radius:11px;height:clamp(154px,24vh,275px);margin-bottom:12px;color:#151612;container-type:inline-size}
+.recordCopy{position:relative;width:68%;padding-left:4.4%;z-index:1}
+.recordCopy h1{font:italic 800 clamp(26px,6.7cqw,61px)/1.08 Display;margin:2.6% 0 1%;letter-spacing:-.5px;text-transform:uppercase;text-wrap:balance}
+.catalogNo{font:800 clamp(10px,1.65cqw,14px) Be;letter-spacing:1.6px}
+.byline{font-size:clamp(12px,2.2cqw,18px);font-weight:700}
+.wax{width:53%;aspect-ratio:1;position:absolute;right:-15%;top:50%;translate:0 -50%;border-radius:50%;background:repeating-radial-gradient(circle,#1c1c1c33 0 1px,#03030366 1.5px 2px,transparent 2.5px 4px),conic-gradient(#111,#454541 9%,#171815 19%,#090a09 31%,#292a28 40%,#0e0e0e 51%,#50504b 60%,#101110 70%,#080808 81%,#383834 89%,#111);box-shadow:inset 0 0 0 4px #111,0 7px 13px #231b144d;display:grid;place-items:center}
+.labelDisc{width:39%;border-radius:50%;overflow:hidden;position:relative;border:5px solid var(--ink);box-shadow:0 0 0 7px #10110f}
+.labelDisc svg{display:block;width:100%}
+.labelDisc:after{content:'';background:#1a1915;border-radius:50%;width:9%;aspect-ratio:1;position:absolute;inset:0;margin:auto}
+.grooves{position:absolute;inset:0;background:repeating-radial-gradient(circle at 89% 50%,#17191333 0 1px,transparent 1.5px 11px);mask-image:linear-gradient(90deg,transparent 30%,black 75%)}
+.auditionSample{display:flex;align-items:center;gap:15px;margin-top:4%}
+.roomLobby #listenTrack{background:#161714;color:white;border:0;border-radius:30px;padding:8px 15px;font-size:12px;min-width:105px;white-space:nowrap}
+#listenTrack span{font-size:10px}
+.wave{width:42%;height:31px;display:flex;align-items:center;justify-content:space-between}
+.wave i{background:#1d1e19;flex:0 0 1.25%;border-radius:2px}
+@media(prefers-reduced-motion:no-preference){
+ .recordPanel:has([aria-pressed=true]) .wax{animation:spinWax 4s linear infinite}
+ .recordPanel:has([aria-pressed=true]) .wave i{animation:bounceBar .55s ease-in-out infinite alternate}
+ .wave i:nth-child(3n){animation-delay:-.4s!important}.wave i:nth-child(even){animation-delay:-.2s!important}
+ .roomLobby #listenTrack:hover,.roomLobby .lbAction:hover{transform:translateY(-2px)}
+ .lbTrack:hover .sleeve{scale:1.03}
+ .sleeve{transition:scale .2s}
+}
+@keyframes spinWax{to{rotate:360deg}}
+@keyframes bounceBar{to{scale:1 .3}}
+.roomLobby .lbRight{grid-row:2;background:#20211f;color:#f7f6ef;border:0;border-radius:13px;padding:clamp(14px,2vw,30px);gap:0}
+.roomLobby .lbSetup{gap:clamp(12px,2vh,24px);scrollbar-color:#62635b transparent}
+.lbSetup>*{flex:none}
+.setupTitle{display:flex;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid #44453f;padding-bottom:clamp(10px,1.8vh,20px)}
+.setupTitle>b{font:italic 800 clamp(22px,2vw,32px)/1.1 Display;text-transform:uppercase;white-space:nowrap}
+.roomLobby #lb-who-bar{font-size:12px;color:#c1c2b9;max-width:48%;font-weight:400;text-align:right}
+.roomLobby .lbSetup button,.roomLobby .lbSetup select,.roomLobby #challengePick,.roomLobby .lbFile button,.roomLobby .lbFile select{background:#31322f!important;border:1px solid #474842!important;color:#f1f1ea!important;border-radius:6px!important;font-size:clamp(11px,1vw,14px);min-height:clamp(34px,5vh,46px);padding:6px}
+.roomLobby .lbSetup button.on,.roomLobby .lbFile button.on{background:var(--paper)!important;color:#141512!important;border-color:var(--paper)!important;font-weight:700}
+.roomLobby .lbSetup button[data-style].on{background:var(--hot)!important;border-color:var(--hot)!important}
+.roomLobby .lbSetup button:hover{border-color:#faf7ee!important}
+.roomLobby .lbSetup .lbRow>b,.roomLobby .lbSetup label[for=challengePick]{width:23%;color:#d8d9d1;font-weight:400;font-size:12px}
+.roomLobby .lbSetup .lbRow{gap:5px}
+.roomLobby #challengePick{flex:1;text-align:left}
+.roomLobby .lbSetup .battleHint,.roomLobby .lbSetup>small{font-size:11px;line-height:1.5;color:#c4c5be}
+.roomLobby .battleHint b{color:#ff926d}
+.roomLobby .cycleControls{background:none;border:0;border-top:1px solid #44453f;border-radius:0;padding:12px 0 0;gap:7px}
+.roomLobby .cycleControls .tapLaunch{background:#403029!important;color:#ffad8d!important;border-color:#81523e!important}
+.roomLobby .cycleControls>small{display:none}
+.roomLobby .cycleControls #cycleListen{font-size:11px;min-height:26px}
+.roomLobby .cycleControls small,.roomLobby .cycleControls summary{color:#c0c1b7}
+.roomLobby .lbAction{grid-row:3;background:var(--hot);color:#191a17;box-shadow:none;border:none;border-radius:10px;font-size:16px;font-weight:700}
+.roomLobby .lbLaunch{justify-content:center;gap:15px}
+.roomLobby .lbLaunch:after{content:'→';font-size:24px;line-height:1}
+.roomLobby .lbLeft:has(.lbFile) .lbList,.roomLobby .lbLeft:has([data-jam-style]) .lbList{border-radius:12px;background:#20211f;color:var(--paper);padding:13px;gap:12px}
+.roomLobby #localMusic summary{font-weight:700;color:#ff9575}
+.roomLobby #localMusic small{color:#c5c6bd}
+.roomLobby .lbFile .lbDrop{background:#302a25!important}
+.roomLobby .lbFile .bpm-card{background:#272925;border-color:#4a4b43}
+.roomLobby svg.sleeve{height:auto;aspect-ratio:1}
+.roomLobby .lbTrack .lbMeta{flex:1}
+.roomLobby .lbTrack .lbMeta>*{min-width:0}
+.roomLobby .lbTrack .lbAvail{white-space:nowrap}
+#jh-header .brand{flex-shrink:0}
+#jh-header .brand img{height:auto}
+#jh-header .brand:hover{background:transparent}
+.roomLobby .lbLeft>.lbRow{flex:none}
+.roomLobby .lbHead #roomCount{color:#54564f}
+.roomLobby .lbHead .roomHeading{flex:none}
+.roomLobby .lbList>details{margin-bottom:0}
+.roomLobby .lbSetup .lbRow{flex-wrap:nowrap}
+.roomLobby .lbSetup .studioRow{flex-wrap:wrap}
+.roomLobby .lbSetup .studioRow label{display:flex;gap:5px;align-items:center}
+.roomLobby .lbSetup .studioRow input{width:auto}
+.roomLobby .lbSetup .lbRow>label[for]{flex-shrink:0}
+.roomLobby .lbSetup .lbRow>button{line-height:1.22}
+.roomLobby .cycleControls input{color:#fff}
+@media(max-height:800px){
+ .roomLobby .lbSetup{gap:10px}
+ .roomLobby .lbRight{padding:18px}
+ .roomLobby.lobby{padding-bottom:12px;grid-template-rows:64px minmax(0,1fr) 48px}
+ .recordPanel{height:clamp(144px,22vh,182px)}
+ .roomLobby .lbTrack{min-height:58px;padding-block:5px}
+ .roomLobby .lbTrack svg.sleeve{width:43px}
+}
+@media(max-width:1100px){
+ .roomLobby.lobby{grid-template-columns:minmax(0,1.09fr) minmax(0,1fr);gap:10px 16px;width:96%}
+ .roomLobby .lbTrack{gap:9px;padding-inline:7px}
+ .roomLobby .lbTrack .lbAvail{display:none}
+ .roomLobby .lbRight{padding:15px}
+ .roomLobby #lb-who-bar{max-width:44%}
+ .roomLobby .lbHint{display:none}
+ .roomLobby .lbSetup .lbRow>b,.roomLobby .lbSetup .lbRow label[for]{width:20%;font-size:11px}
+ .roomLobby .lbSetup button{font-size:11px;padding:5px 3px}
+ .roomLobby .lbSetup .lbRow{gap:4px}
+ .roomLobby .lbLeft>.lbRow{gap:14px}
+}
+@media(max-width:900px){
+ .roomLobby .lbTrack strong,.roomLobby .trackIndex{display:none}
+ .roomLobby .lbMeta b{font-size:13px}
+ .roomLobby .lbMeta small{font-size:11px}
+ .roomLobby .trackBpm,.roomLobby .trackTime{font-size:10px;width:auto}
+ .roomLobby .lbTrack .sleeve{width:39px}
+ .roomLobby .lbRight{padding:12px}
+ .roomLobby .lbSetup .lbRow>b,.roomLobby .lbSetup .lbRow label[for]{width:19%}
+ .roomLobby .lbSetup .studioRow label{font-size:11px}
+}
+@media(max-height:640px){
+ #jh-header{height:45px}
+ #jh-header button:not(.brand){height:32px}
+ .roomLobby.lobby{grid-template-rows:49px minmax(0,1fr) 41px;gap:7px 14px;padding-bottom:7px}
+ .roomLobby .lbSetup{gap:8px}
+ .roomLobby .lbSetup .lbRow button,.roomLobby #challengePick{min-height:30px}
+ .roomLobby .lbRight{padding:11px}
+ .roomLobby .lbTrack{min-height:47px}
+ .roomLobby .lbTrack svg.sleeve{width:35px}
+ .roomLobby .lbLeft{gap:6px}
+ .recordPanel{height:122px;margin-bottom:6px}
+ .roomLobby .lbSetup .setupTitle{padding-bottom:6px}
+ .recordCopy h1{font-size:clamp(20px,5.6cqw,31px);margin:4px 0}
+ .auditionSample{margin-top:5px}
+ .roomLobby #listenTrack{min-height:28px;padding-block:5px}
+ .roomLobby .roomHeading{font-size:23px}
+ .roomLobby .lbHead{gap:9px}
+}
+@media(max-width:760px){
+ #jh-header{padding:0 3%;gap:7px;height:52px}
+ #jh-header #hdr-rating{display:none}
+ #jh-header #btn-device{margin-left:auto}
+ #jh-header .brand{font-size:23px}
+ #jh-header button:not(.brand){font-size:11px;padding:0 7px}
+ #jh-header .fashionWrap{margin:0;gap:4px}
+ .roomLobby.lobby{width:94%;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) 48px;gap:10px;padding:0 0 10px}
+ .roomLobby.lobby .lbHead{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px 12px;padding-top:7px}
+ .roomLobby #roomCount{font-size:10px}
+ .roomLobby .lbHead #roomPlayers{padding-left:7px}
+ .roomLobby .lbHead .lbNav{grid-column:1/-1;display:flex;gap:3px;min-width:0;padding:3px;background:#e0dfd5;border-radius:8px}
+ .roomLobby .lbNav button,.roomLobby .lbNav button.on{flex:1;border:0;padding:6px;font-size:13px}
+ .roomLobby .lbNav button.on{background:#222320;color:white;border-radius:6px}
+ .roomLobby.lobby .lbRight,.roomLobby.lobby .lbLeft{grid-column:1;grid-row:2}
+ .roomLobby.lobby .lbAction{grid-row:3;grid-column:1}
+ .roomLobby .lbLeft>.lbRow{justify-content:space-between;gap:0}
+ .roomLobby button[data-tab]{font-size:13px}
+ .roomLobby .lbTrack{padding:8px 6px;min-height:62px}
+ .roomLobby .lbLeft .lbTrack .sleeve{width:42px}
+ .roomLobby .recordPanel{height:clamp(135px,19vh,186px)}
+ .recordCopy h1{font-size:clamp(21px,6.9cqw,38px)}
+ .catalogNo{letter-spacing:1px}
+ .roomLobby #listenTrack{min-width:90px;padding:7px 10px}
+ .roomLobby .lbSetup .lbRow:not(.studioRow){display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;grid-template-rows:auto 1fr;gap:6px}
+ .roomLobby .lbSetup .lbRow:not(.studioRow)>b,.roomLobby .lbSetup .lbRow>label[for]{grid-area:1/1/2/-1;width:auto}
+ .roomLobby .lbSetup .lbRow:not(.studioRow)>button,.roomLobby .lbSetup .lbRow>select{grid-row:2;min-height:39px}
+ .roomLobby .lbRight{padding:15px}
+ .roomLobby .lbSetup{gap:13px}
+ .roomLobby .lbSetup .studioRow select{max-width:125px}
+ .roomLobby .lbSetup .studioRow label{flex-wrap:wrap}
+ #btn-device .hide{display:none}
+}
+@media(max-width:430px){
+ #jh-header .brand img{width:22px}
+ #jh-header .brand{font-size:21px}
+ #jh-header #btn-device{display:none}
+ #jh-header #btn-settings{margin-left:auto}
+ #jh-header .danceButton{white-space:nowrap}
+ #jh-header #fashionBtn{margin:auto}
+ .roomLobby .lbHead #roomPlayers .roomPlayer{grid-template-columns:34px 79px}
+ .roomLobby .lbHead .roomHeading{font-size:20px}
+ .roomLobby .lbTrack .lbMeta{max-width:calc(100% - 138px)}
+ .roomLobby .lbTrack .trackBpm{margin-left:auto}
+ .roomLobby .lbTrack{gap:6px}
+ .roomLobby .lbSetup .setupTitle b{font-size:20px}
+ .roomLobby .lbLeft .lbRow button[data-tab]{font-size:12px}
+}
+@media(max-width:760px) and (max-height:540px){
+ .roomLobby.lobby .lbHead{display:flex;gap:8px;flex-wrap:nowrap}
+ .roomLobby .lbHead .lbNav{flex:none;width:40%}
+ .roomLobby .lbHead #roomPlayers{flex:1}
+ .roomLobby.lobby{gap:6px;grid-template-rows:auto minmax(0,1fr) 37px}
+ .roomLobby .lbTrack{min-height:50px}
+}
+/* Performance, scoreboard and wardrobe */
+#stage,#stage.beatUp .board,#stage .field,#stage .toolbar,#stage #timing,#stage .touch-pad{background:#171815;color:#f2f0e7}
+#stage .deckinfo,#stage .hud,#stage .liveRanks,#stage .toolbar,.results .playerRow{background:#20211f;border-color:#393a36}
+#stage .deckinfo{font-size:13px}
+#stage .deckinfo strong{font-size:15px}
+#stage .hud small,#stage .liveTitle,#stage .liveMetrics,#stage .toolbar .hint,.results .scoreCaption span,.results .scoreMeta{color:#c7c6be}
+#stage .liveEntry,.results .playerRow{background:#2e2f2b;border-color:#484943;border-radius:8px}
+#stage .liveEntry.mine,.results .playerRow.mine{background:#36291f;border-color:#a95634;box-shadow:inset 3px 0 var(--hot)}
+#stage .liveEntry.mine .liveScore{color:#ffd8b8}
+#stage button,.fashion button,.fashion select,.scoreSheet button,#modal button,dialog button,dialog select{background:#30312c;color:#f7f5eb;border:1px solid #494a44;border-radius:6px;box-shadow:none}
+#stage button:hover,dialog button:hover,.scoreSheet button:hover{border-color:var(--hot)}
+#stage .arrow-grid button:active,#stage button.end,#stage .space-trigger:active,dialog button.primary,.scoreSheet button.primary,#modal .primary{background:var(--hot);color:#191914;border-color:transparent;box-shadow:none}
+#stage .space-trigger{color:#ffdb85;border-color:#b4954b}
+#stage .runway,.runway.podium,.mirror .runway{background:#171815}
+#stage .track{background:#363730}
+#stage .dancerTag{background:#121311ce}
+#stage .board{border-inline:1px solid #383931}
+#app:has(.scoreSheet){background:var(--paper)}
+.results.scoreSheet{color:#1e1f1a}
+.results .scoreHero{background:#1b1c19;border:none;color:#f7f6ec;border-radius:12px;box-shadow:inset 6px 0 var(--hot)}
+.results .scoreHero small{color:#cfcec6}
+.results .scoreTitle small,.results #res-status{color:#b53b12}
+.results .scoreMeta,.results .scoreCaption span,.results .scoreTable .scoreRow:not(.playerRow),.results .scoreTable .scoreRow:not(.playerRow)>*{color:#51534e}
+.results .scoreMeta b{color:#a13b14!important}
+.results .scoreMeta:has(b){border-color:#d6d4c9!important}
+.results .playerRow{color:#faf9f1}
+.results .actions button{min-width:130px;min-height:41px}
+.results .podium{border-color:#cac8bc}
+dialog.fashion,dialog.studio,dialog.lyricEditor,dialog.tapSync,#veil .modal{background:#20211e;color:#f5f3e9;border-color:#52534b!important;border-radius:14px}
+.fashion::backdrop,dialog::backdrop{background:#151612b5;backdrop-filter:blur(6px)}
+.fashion .fashionTitle{background:#181916}
+.fashion .shopGenderTabs{background:none;padding:0;border:0}
+.fashion .shopGenderTabs .genderTab.active{background:#f5f2e8;box-shadow:none;color:#1e1f1a;border-color:transparent}
+.fashion[data-gender] .shopSubHdr{background:none;border:none;padding:0 0 5px}
+.fashion[data-gender] button.picked{color:#ffb692;background:#402b22;border-color:var(--hot)}
+.fashion .pieces button{border-radius:8px}
+.fashion .pieces button small,.fashion section>small{color:#cfcec5}
+.fashion .mirror button,.fashion .mirror select{background:#1b1c19e8;color:#fff;border-color:#64665e}
+.fashion .buy .primary{background:var(--hot);color:#1b1c19}
+.fashion .buy .primary:disabled{background:#484942;color:#f4f2e9;opacity:1}
+.fashion nav button{background:#292a27}
+.fashion .pieces button:hover{border-color:#ff9062}
+.fashion .mirror{background:#191a18}
+#stage .toolbar #gdel[aria-pressed=true]{background:#9d2535;color:white}
+#app .lbLeft .lbList{scrollbar-width:thin}
+.roomLobby .lbTrack .lbAvail:empty{display:none}
+.roomLobby .lbSetup{padding-right:2px}
+.roomLobby .lbSetup #lyricsBtn{color:#ffab88!important}
+.roomLobby .lbSetup .studioRow{padding:9px 0;border-block:1px solid #40413d}
+.roomLobby .lbSetup .studioRow select{font-size:11px}
+.roomLobby .lbSetup .lbRow .on:disabled{color:#21221d!important}
+.roomLobby .lbSetup .lbRow button{white-space:normal}
+.roomLobby .lbTrack .trackIndex{font-size:11px}
+@media(min-width:1101px) and (min-height:801px){
+ .roomLobby .lbList>details{margin-top:5px}
+ .roomLobby .lbSetup{gap:clamp(12px,1.8vh,20px)}
+}
+@media(max-width:760px){
+ .roomLobby.lobby .lbHead #roomPlayers{grid-column:3}
+ .roomLobby .lbSetup .lbRow:not(.studioRow)>b,.roomLobby .lbSetup .lbRow>label[for]{grid-area:1/1/2/2;white-space:nowrap}
+ .roomLobby .lbSetup .lbRow>select{width:100%}
+ #jh-header #btn-device{display:inline-flex}
+ #jh-header #btn-settings{margin-left:0}
+ .roomLobby .lbNav button{min-height:37px}
+ .roomLobby .lbSetup .lbRow:not(.studioRow)>button,.roomLobby .lbSetup .lbRow>select{min-height:42px}
+ .roomLobby .lbHead .roomHeading{font-size:19px}
+ .roomLobby .lbLeft .lbRow button[data-tab]{font-size:12px;min-height:37px}
+ .roomLobby .lbLeft>.lbRow{padding:0 2px}
+ .roomLobby .lbLeft .lbTrack{min-height:60px}
+ .roomLobby .lbLeft .lbRow>.on{opacity:1}
+ .roomLobby .lbSetup .lbRow #challengePick{grid-column:1/-1}
+ .roomLobby .lbHead{border:0}
+ #stage .deckinfo strong{font-size:12px}
+ #stage .deckinfo{font-size:11px}
+ #stage .hud small{letter-spacing:0}
+ .scoreSheet .actions button{min-width:auto}
+}
+@media(max-width:380px){
+ #jh-header{gap:4px;padding:0 6px}
+ #jh-header .brand{font-size:19px}
+ #jh-header .brand img{width:18px}
+ #jh-header button:not(.brand){font-size:10px;padding:0 5px}
+ .roomLobby.lobby .lbHead{gap:7px}
+ .roomLobby .trackBpm{display:none}
+ .roomLobby .lbTrack .lbMeta{max-width:none}
+ .roomLobby .lbHead .roomHeading{font-size:17px}
+}
+@media(max-height:540px) and (max-width:760px){
+ .roomLobby .lbHead .roomHeading{display:none}
+ .roomLobby .lbHead .lbNav button{font-size:11px;padding-inline:2px}
+}
+@media(prefers-reduced-motion:reduce){.roomLobby *{animation:none!important;transition:none!important}}
+#stage .liveEntry,#stage .liveEntry.mine,#stage .liveRanks,#stage .hud{background:transparent;box-shadow:none}
+#stage .liveEntry:before{background:#2a2b27;border-color:#4d4d45}
+#stage .liveEntry.mine:before{background:#3b2b22;border-color:#935332;box-shadow:inset 3px 0 var(--hot)}
+.fashion[data-gender] .buy button.primary{background:var(--hot);color:#171915;border:none}
+.fashion[data-gender] .buy button.primary:disabled{background:#474942;color:white;opacity:1}
+#stage .liveTitle{border-bottom:1px solid #45463f;padding-bottom:6px}
+.roomLobby #catalogRows .lbMeta{max-width:none}
+.roomLobby .lbLeft>.lbList .lbFile{justify-content:flex-start;padding:5px}
+.roomLobby .lbFile #localMusic{padding-bottom:6px;line-height:1.7}
+.roomLobby .lbFile #localMusic summary{font:italic 800 24px Display;text-transform:uppercase;color:#f6f3e8}
+.roomLobby #localMusic button{max-width:100%}
+.roomLobby .lbFile #btn-file-drop{min-height:clamp(105px,20vh,184px)!important;gap:8px;background:#352a21!important;border:1px dashed #ff946a;color:#ffac89}
+.roomLobby .lbFile #btn-file-drop:hover{background:#443426!important}
+.roomLobby .lbFile #btn-file-drop b{font-size:17px}
+.roomLobby .lbFile #btn-file-drop small,.roomLobby .lbFile small{color:#d0cfc4;line-height:1.55}
+.roomLobby .lbFile #btn-file-drop svg{width:28px;height:28px}
+.roomLobby .lbFile label[for=input-chart-file]{padding:8px 10px!important;border-color:#80533c!important;background:#3c2d21!important;color:#ffac89}
+.roomLobby .lbFile .bpm-card{padding:12px!important;gap:10px}
+.roomLobby .lbFile .bpm-card b{color:#f3f1e7!important}
+.roomLobby .lbFile .jamBanner{display:flex;align-items:center;gap:22px;background:#93d5bf;color:#17201b;padding:18px;border-radius:8px}
+.jamBanner .sleeve{width:22%;min-width:58px;max-width:108px}
+.jamBanner b{font:italic 800 clamp(28px,3vw,48px) Display;text-transform:uppercase}
+.jamBanner div{display:grid;gap:4px}
+.roomLobby .lbFile .jamBanner small{color:#1e3b33}
+.roomLobby .lbFile:has(.jamBanner) .lbRow{flex-wrap:wrap}
+.roomLobby .lbSetup .lbRow:has([data-style]) button{font-weight:700}
+.roomLobby .lbSetup label:has(#allowHolds){cursor:pointer}
+.roomLobby .lbSetup #allowHolds{width:16px;height:16px}
+.roomLobby .lbSetup .studioRow label:has(#spaceEvery){min-width:0}
+.roomLobby .lbSetup .studioRow #spaceEvery{max-width:none}
+@media(max-width:760px){
+ .roomLobby .lbLeft>.lbRow button[data-tab]{padding-inline:3px}
+ .roomLobby #roomPlayers{grid-column:3/-1;padding-left:6px;justify-content:flex-start}
+ .roomLobby .lbSetup .studioRow button{flex:1 0 34%}
+ .roomLobby .lbSetup .studioRow{justify-content:space-between;gap:7px}
+ .roomLobby .lbSetup .studioRow label:has(#spaceEvery){flex-grow:1;flex-wrap:nowrap}
+ .roomLobby .lbSetup .studioRow select{flex:1}
+ .roomLobby .lbRight .lbSetup .setupTitle{display:grid;gap:6px}
+ .roomLobby .lbRight #lb-who-bar{max-width:100%;text-align:left}
+ .roomLobby .lbTrack .trackTime{margin-left:6px}
+ #jh-header button:not(.brand){min-height:39px}
+ #stage .liveTitle{border:none;padding:0}
+}
+@media(max-height:600px){
+ .roomLobby .lbFile .jamBanner{padding:10px}
+ .roomLobby .lbFile .jamBanner .sleeve{max-width:49px;min-width:0}
+ .roomLobby .lbSetup .battleHint{font-size:10px}
+}
+@media (prefers-reduced-motion:no-preference){
+ @keyframes lobbyIn{from{opacity:.65;translate:0 4px}}
+ .roomLobby .recordPanel{animation:lobbyIn .18s ease-out}
+}

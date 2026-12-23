@@ -234,7 +234,7 @@
     if(!box)return;
     const rows=localRows.slice().sort((a,b)=>b.at-a.at);
     const active=personal.get(state.customSong)?.key;
-    box.innerHTML='<summary>Nhạc của tôi · '+rows.length+'</summary><small>'+
+    box.innerHTML='<summary>Đã lưu · '+rows.length+'</summary><small>'+
       (libraryError?'Không thể lưu trên trình duyệt này.':'Tự lưu trên trình duyệt này, gồm lời và beatmap.')+'</small><div style="overflow:auto;max-height:165px"></div>';
     const list=box.querySelector('div');
     rows.forEach(row=>{
@@ -355,9 +355,9 @@
     const baseline=clamp(song.defaultCycleMs??0);
     let ms=clamp(readCycle(song));
     panel.innerHTML=`
-      ${host?`<button class="tapLaunch" id="tapCycle"><span>▶</span> Nghe nhạc &amp; bấm Space</button>
-      <small>Chọn bất kỳ đoạn nào để căn vòng beat.</small>`:''}
-      <div><small id="cycleInfo" aria-live="polite"></small>${song.isMp3?'<button id="cycleListen">Nghe thử</button>':''}</div>
+      ${host?`<button class="tapLaunch" id="tapCycle"><span>▶</span> Căn nhịp bằng Space</button>
+      <small>Bấm Space theo nhạc để căn nhịp.</small>`:''}
+      <div><small id="cycleInfo" aria-live="polite"></small>${song.isMp3?'<button id="cycleListen">Thử nhịp</button>':''}</div>
       <details><summary>Chỉnh nâng cao</summary>
       <div><label>Offset vòng beat <input id="cycleMs" type="number" step="1" min="${min}" max="${max}" ${host?'':'disabled'}> ms</label>
       <label>Space đầu <input id="cycleFirst" type="number" step=".001" min="${(first+min)/1000}" max="${(first+max)/1000}" ${host?'':'disabled'}> s</label></div>
@@ -635,8 +635,8 @@
           </button>
           <span id="env-badge" class="env-pill">LOCAL</span>
           <span id="fashionBtn" class="fashionWrap">
-            <button type="button" id="shopFemBtn" class="danceButton femShopBtn" title="Mở Shop Đồ Nữ · 3D">♀ Shop Nữ</button>
-            <button type="button" id="shopMaleBtn" class="danceButton maleShopBtn" title="Mở Shop Đồ Nam · 3D">♂ Shop Nam</button>
+            <button type="button" id="shopFemBtn" class="danceButton femShopBtn" title="Mở Shop Đồ Nữ · 3D">Shop nữ</button>
+            <button type="button" id="shopMaleBtn" class="danceButton maleShopBtn" title="Mở Shop Đồ Nam · 3D">Shop nam</button>
           </span>
           <button id="danceBtn" class="danceButton" hidden>3D</button>
           <div class="rating push" id="hdr-rating" title="Đồng → Bạc → Vàng → Bạch Kim → Kim Cương → Cao Thủ">
@@ -645,7 +645,7 @@
             <div class="meter"><i id="hdr-meter"></i></div>
           </div>
           <button id="btn-device" title="Mã thiết bị">${icon('smartphone')}<span class="hide">Mã thiết bị</span></button>
-          <button id="btn-settings" title="Cài đặt & Calibration">${icon('settings')}</button>
+          <button id="btn-settings" title="Cài đặt" aria-label="Cài đặt">${icon('settings')}</button>
         </header>
         <main id="main"></main>
       `;
@@ -713,7 +713,37 @@
 
   // ===========================================================================
   // Shared voice room lobby
+  // Record sleeves and the turntable use the same ink for each track.
+  const inks=['#ff6339','#ff95b3','#a4baee','#efc34d','#8ad6be','#eabd9a','#cbd878'];
+  function coverArt(i){
+    const repeat=(n,f)=>Array.from({length:n},(_,k)=>f(k)).join('');
+    const art=[
+      repeat(9,k=>`<ellipse cx="50" cy="50" rx="20" ry="47" transform="rotate(${20*k} 50 50)"/>`),
+      repeat(7,k=>`<path d="M-8 ${8+k*14} Q24 ${-20+k*14} 50 ${9+k*14} T110 ${8+k*14}" stroke-width="8"/>`),
+      repeat(12,k=>`<circle cx="45" cy="100" r="${k*8+5}" stroke-width="4"/>`),
+      repeat(6,k=>`<rect width="61" height="61" x="19" y="19" stroke-width="3" transform="rotate(${k*12} 50 50)"/>`),
+      repeat(15,k=>`<path fill="#161817" d="M45 0h10l-5 50Z" transform="rotate(${24*k} 50 50)"/>`),
+    ][i%5];
+    return `<svg class="sleeve" aria-hidden="true" viewBox="0 0 100 100" style="background:${inks[i%inks.length]}" fill="none" stroke="#181917" stroke-width="2">${art}<circle cx="50" cy="50" r="9" fill="#fffbea"/></svg>`;
+  }
+  function recordPanel(song){
+    if(!song)return '';
+    const i=Math.max(0,Math.floor(Number(state.selectedBuiltInIdx)||0));
+    return `<div class="recordPanel" style="--ink:${inks[i%inks.length]}">
+      <div class="grooves" aria-hidden="true"></div>
+      <div class="wax" aria-hidden="true"><div class="labelDisc">${coverArt(i)}</div></div>
+      <div class="recordCopy">
+        <div class="catalogNo">JH &nbsp; / &nbsp; ${song.isBuiltIn?String(i+1).padStart(2,'0'):'LOCAL'} &nbsp; + &nbsp; ${song.bpm} BPM</div>
+        <h1>${escapeHtml(song.title)}</h1>
+        <div class="byline">${escapeHtml(song.artist||'JamHero')}</div>
+        ${song.objectUrl?`<div class="auditionSample"><button id="listenTrack" aria-pressed="false"><span>▶</span> Nghe thử</button>
+        <div class="wave" aria-hidden="true">${Array.from({length:48},(_,k)=>`<i style="height:${20+65*Math.abs(Math.sin(k*.26+i)*Math.cos(k*3.8))}%"></i>`).join('')}</div></div>`:''}
+      </div>
+    </div>`;
+  }
+
   function renderLobby(main) {
+    if($id('listenTrack')?.getAttribute('aria-pressed')==='true')audio.stopMp3Preview();
     $id('fashionBtn').hidden=false;
     $id('danceBtn').hidden=true;
     const isHost = bridge.isEffectiveHost();
@@ -729,19 +759,18 @@
 
     const indices = Songs.BUILTIN_SONGS.map((_, i) => i);
     const start = Songs.libraryStart || 0;
-    const builtInHtml = indices.slice(start).concat(indices.slice(0,start)).map(i => {
+    const builtInHtml = recordPanel(state.songTab===0?activeSong:null) + indices.slice(start).concat(indices.slice(0,start)).map(i => {
       const s = Songs.BUILTIN_SONGS[i];
-      const rec = profile.records[s.id];
+      const rec = profile.records[beatUpOn()?'beatup-'+s.id:s.id];
       const gradeTxt = rec ? rec.grade : '—';
       return `
         <button class="lbTrack ${i === state.selectedBuiltInIdx ? 'on' : ''}" data-song-idx="${i}" ${lock}>
-          <span class="lbCover" style="background-position:${((s.coverIdx % 4) * 100) / 3}% 35%;${s.coverIdx === 4 ? 'filter:hue-rotate(65deg)' : ''}"></span>
-          <span class="lbMeta">
-            <b>${escapeHtml(s.title)}</b>
-            <small>${s.artist ? escapeHtml(s.artist)+' · ' : ''}${s.bpm} BPM · ${Songs.formatDuration(s.duration)}</small>
-            <span class="lbStars">${'★'.repeat(s.stars)}<span>${'★'.repeat(5 - s.stars)}</span></span>
-          </span>
-          <span class="lbAvail"><em>${s.masterBeatmap?(s.masterBeatmap.notes.some(n=>n[1])?'LYRICS':'BEATMAP'):s.isMp3?'MP3':s.artist?'MIDI':'RANKED'}</em></span>
+          <span class="trackIndex">${i===state.selectedBuiltInIdx?'▶':String(i+1).padStart(2,'0')}</span>
+          ${coverArt(i)}
+          <span class="lbMeta"><b>${escapeHtml(s.title)}</b><small>${escapeHtml(s.artist||'JamHero')}</small></span>
+          <span class="lbAvail"><em>${s.masterBeatmap?(s.masterBeatmap.notes.some(n=>n[1])?'Lời hát':'Beatmap'):s.isMp3?'MP3':'MIDI'}</em></span>
+          <span class="trackBpm">${s.bpm} BPM</span>
+          <span class="trackTime">${Songs.formatDuration(s.duration)}</span>
           <strong>${gradeTxt}</strong>
         </button>`;
     }).join('') + `
@@ -764,28 +793,28 @@
     const savedOffset = Number(profile.settings.audioOffset) || 0;
 
     const customHtml = `
-      <div class="lbFile"><details open id="localMusic" style="width:100%;flex:none;cursor:pointer"></details>
+      <div class="lbFile">${state.songTab===1&&cs?.objectUrl?recordPanel(cs):''}<details open id="localMusic" style="width:100%;flex:none;cursor:pointer"></details>
         <label for="input-audio-file" id="btn-file-drop" class="lbDrop" style="display:flex;align-items:center;justify-content:center;cursor:pointer;text-align:center;border-radius:10px;background:#191f30;min-height:92px;padding:10px">
           ${icon('upload')}
           <b>${state.mp3Analyzing
             ? 'Đang phân tích BPM & nhịp Beat từ MP3…'
             : cs
-              ? '1. Nhạc: ' + escapeHtml(cs.title)
-              : 'Bước 1: Bấm chọn hoặc kéo thả file nhạc .mp3 / .wav / .mid'}</b>
+              ? '' + escapeHtml(cs.title)
+              : 'Chọn hoặc thả nhạc vào đây'}</b>
           <small>${cs?.isMp3
-            ? 'Bấm vào đây để đổi bài MP3 khác (có thể chọn kèm luôn file .jamhero.json / .lrc)'
+            ? 'Bấm để đổi bài hoặc thả thêm file.'
             : state.pendingChartLabel
               ? `Đã giữ sẵn "${escapeHtml(state.pendingChartLabel)}" · Giờ hãy chọn file .mp3!`
-              : 'Chọn tệp nhạc và beatmap của bạn hoặc ghi nhịp trong Beat Up.'}</small>
+              : 'MP3, WAV, MIDI · Có thể chọn kèm lời LRC và beatmap JSON.'}</small>
         </label>
         <input id="input-audio-file" multiple style="position:absolute;width:1px;height:1px;opacity:0;pointer-events:none" type="file" accept=".mp3,.wav,.ogg,.m4a,.aac,.flac,.mid,.midi,.json,.lrc,.txt" />
 
         <div class="bpm-card" style="padding:8px 10px">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-            <b style="font-size:12px;color:#d6e4ff">2. Beatmap &amp; Lời hát (.jamhero.json / .lrc):</b>
+            <b style="font-size:12px;color:#d6e4ff">Beatmap và lời hát</b>
             <div style="display:flex;gap:6px;flex-wrap:wrap">
               <label for="input-chart-file" style="cursor:pointer;padding:4px 9px;border-radius:7px;background:#162440;border:1px solid #3f6298;font-size:11px;font-weight:700;color:var(--c)">
-                📂 Chọn file .json / .lrc
+                Thêm JSON / LRC
               </label>
               ${cs && cs.isMp3 ? `<button id="btn-open-lyric-studio" style="padding:4px 9px;min-height:26px;font-size:11px">✎ Sửa lời / Mốc</button>` : ''}
             </div>
@@ -799,8 +828,8 @@
                 : state.pendingChartLabel
                   ? `⏳ Đã nạp chờ "${escapeHtml(state.pendingChartLabel)}" — Hãy chọn file nhạc .mp3 ở Bước 1.`
                   : cs?.isMp3
-                    ? 'Đang dùng Beatmap tự động theo nhạc (bấm "📂 Chọn file .json / .lrc" nếu bạn có file Beatmap thủ công).'
-                    : 'Mẹo: Bạn có thể chọn file .mp3 trước, rồi nạp file .jamhero.json hoặc .lrc tại đây.'}
+                    ? 'Đang tạo nốt tự động theo nhạc.'
+                    : 'Nếu chưa có beatmap, game sẽ tự tạo nốt theo bài hát.'}
           </small>
         </div>
 
@@ -875,6 +904,7 @@
 
     const jamHtml = `
       <div class="lbFile">
+        <div class="jamBanner">${coverArt(['Rock','Pop','Lo-fi','Funk'].indexOf(state.jamCfg.style)+1)}<div><b>${escapeHtml(state.jamCfg.style)} Jam</b><small>${Number(state.jamCfg.bpm)} BPM · Tông ${escapeHtml(state.jamCfg.tone)}</small></div></div>
         <b>Thể loại nhạc nền</b>
         <div class="lbRow">
           ${['Rock', 'Pop', 'Lo-fi', 'Funk'].map((st) =>
@@ -895,15 +925,15 @@
       <div ${state.countdownActive?"inert":""} class="lobby roomLobby lbPage${state.mobileLobbyStep}">
         <div class="lbHead">
           <b class="roomHeading">Sảnh nhảy</b>
-          <span id="roomCount"></span>
-          ${beatUpOn()?`<span class="lbHint">${icon('headphones')} Beat Up · Bấm đúng hướng tại vạch sáng</span>` : `<span class="lbHint">${icon('headphones')} Choreography · Bấm <b>SPACE</b> ở phách 4 · Miss vẫn tính lượt</span>`}
+          <span id="roomCount"></span><div id="roomPlayers" aria-label="Thành viên phòng"></div>
+          ${beatUpOn()?`<span class="lbHint">${icon('headphones')} Beat Up · Bấm khi mũi tên chạm đích</span>` : `<span class="lbHint">${icon('headphones')} Audition · Bấm <b>Space</b> ở phách 4</span>`}
           <div class="lbNav lbRow">
             <button class="${state.mobileLobbyStep === 0 ? 'on' : ''}" data-mob="0">Bài nhạc</button>
             <button class="${state.mobileLobbyStep === 1 ? 'on' : ''}" data-mob="1">Thiết lập</button>
           </div>
         </div>
 
-        <div id="roomPlayers" aria-label="Thành viên phòng"></div>
+
         <section class="lbLeft">
           <div class="lbRow">
             ${tabs.map((t, i) => `
@@ -913,12 +943,12 @@
             `).join('')}
           </div>
           <div class="lbList">${[builtInHtml, customHtml, jamHtml][state.songTab]}</div>
-          <small>${isHost?'Chọn bài và bắt đầu cùng những người đã sẵn sàng.':'Chủ phòng chọn bài và thiết lập. Bấm Sẵn sàng để vào lượt tiếp theo.'}</small>
+          <small>${isHost?'Chọn bài để nghe thử và thiết lập trận.':'Chủ phòng chọn bài và thiết lập. Bấm Sẵn sàng để vào lượt tiếp theo.'}</small>
         </section>
 
         <section class="lbRight">
           <div class="lbSetup">
-            <div class="lbWho" id="lb-who-bar"></div>
+            <div class="setupTitle"><b>Thiết lập trận</b><div class="lbWho" id="lb-who-bar"></div></div>
             ${isRank?'':`<div class="lbRow">
               <b>Lối chơi</b>
               <button data-style="0" class="${!beatUpOn()?'on':''}" ${lock}>Audition</button>
@@ -926,25 +956,14 @@
               ${beatUpOn()?`<button id="lyricsBtn" ${getActiveSong()?lock:'disabled'}>${activeChartEntry?.cues?.length || (activeHasMaster ? '★' : '＋')} Lời hát</button>`:''}
             </div>`}
             ${beatUpOn()?`<div class="lbRow studioRow">${isHost&&activeSong?.isBuiltIn&&charts.has(activeSong)?'<button id="chartReset" title="Khôi phục beatmap của thư viện">Mặc định</button>':''}<button id="studioBtn" ${activeSong?lock:'disabled'}>● Ghi nhịp</button>
-            <label>Space <select id="spaceEvery" ${lock}>${[[-1,'Theo câu / 4 phách'],[4,'4 tiếng / phách'],[8,'8 tiếng / phách'],[0,'Tắt']].map(([v,name])=>'<option value="'+v+'" '+(v===state.spaceEvery?'selected':'')+'>'+name+'</option>').join('')}</select></label>
+            <label>Space <select id="spaceEvery" ${lock}>${[[-1,'Tự động'],[4,'Mỗi 4 nhịp'],[8,'Mỗi 8 nhịp'],[0,'Tắt']].map(([v,name])=>'<option value="'+v+'" '+(v===state.spaceEvery?'selected':'')+'>'+name+'</option>').join('')}</select></label>
             <label><input id="allowHolds" type="checkbox" ${state.allowHolds?'checked':''} ${lock}> Nốt giữ</label></div>
-            <small class="cyan">${activeChartEntry?.masterBeatmap?.notes?.some(a=>['voice','voiceSpace'].includes(a[6]))?'Đã áp dụng bản ghi · '+activeChartEntry.masterBeatmap.notes.filter(a=>['voice','voiceSpace'].includes(a[6])).length+' tiếng':activeHasMaster?'Beatmap 4 cấp độ':activeChartEntry?.cues?.length?'Theo lời LRC':'Tự động theo nhạc'} · ${!state.spaceEvery?'Đã tắt Space':activeChartEntry?.masterBeatmap?.notes?.some(a=>a[6]==='voiceSpace')?'Space theo mốc đã đánh dấu':'Space theo lời hát · Bài không lời dùng nốt gần phách cuối chu kỳ.'}</small>`:''}
-            ${!beatUpOn()?`<small class="battleHint"><b>Del</b> từ cấp 6 · Đảo 3 phím đỏ +30% · Finish có 1 phím đỏ.${state.mode>=2?' 3 Perfect liên tiếp (×2) khóa điểm từ lượt sau. Đạt Perfect để phá khóa.':''}</small>`:''}
-            ${activeSong&&!beatUpOn()?'<div id="cycleControls" class="cycleControls"></div>':''}
-
-
+            <small class="cyan">${activeChartEntry?.masterBeatmap?.notes?.some(a=>['voice','voiceSpace'].includes(a[6]))?'Đã áp dụng bản ghi · '+activeChartEntry.masterBeatmap.notes.filter(a=>['voice','voiceSpace'].includes(a[6])).length+' tiếng':activeHasMaster?'Beatmap 4 cấp độ':activeChartEntry?.cues?.length?'Theo lời LRC':'Tự động theo nhạc'} · ${!state.spaceEvery?'Đã tắt Space':activeChartEntry?.masterBeatmap?.notes?.some(a=>a[6]==='voiceSpace')?'Space theo mốc đã đánh dấu':'Space theo lời hoặc phách cuối chu kỳ.'}</small>`:''}
             <div class="lbRow">
-              <b>Chế độ phím</b>
-              <button class="${state.keyMode === 4 ? 'on' : ''}" data-keymode="4" ${lock}>4 Phím (←↓↑→)</button>
-              ${beatUpOn()?`<button class="${state.keyMode===6?'on':''}" data-keymode="6" ${lock}>6 Phím (↙←↖↗→↘)</button>`:''}
-              ${beatUpOn()?'':`<button class="${state.keyMode === 8 ? 'on' : ''}" data-keymode="8" ${lock}>8 Phím (Numpad / QWE)</button>`}
-            </div>
-
-            <div class="lbRow">
-              <b>Tính điểm</b>
-              ${Game.SCORING_MODES.map((sm) =>
-                `<button class="${state.scoringMode === sm.id ? 'on' : ''}" data-scoremode="${sm.id}" title="${sm.desc}" ${lock}>${beatUpOn()&&sm.id==='audition'?'Classic':sm.name}</button>`
-              ).join('')}
+              <b>Phím</b>
+              <button class="${state.keyMode === 4 ? 'on' : ''}" data-keymode="4" ${lock}>4K &nbsp; ← ↓ ↑ →</button>
+              ${beatUpOn()?`<button class="${state.keyMode===6?'on':''}" data-keymode="6" ${lock}>6K &nbsp; ↙ ← ↖ ↗ → ↘</button>`:''}
+              ${beatUpOn()?'':`<button class="${state.keyMode === 8 ? 'on' : ''}" data-keymode="8" ${lock}>8K &nbsp; Numpad</button>`}
             </div>
 
             <div class="lbRow">
@@ -955,12 +974,23 @@
             </div>
 
             <div class="lbRow">
+              <b>Tính điểm</b>
+              ${Game.SCORING_MODES.map((sm) =>
+                `<button class="${state.scoringMode === sm.id ? 'on' : ''}" data-scoremode="${sm.id}" title="${sm.desc}" ${lock}>${sm.id==='audition'?'Classic':sm.name}</button>`
+              ).join('')}
+            </div>
+
+            <div class="lbRow">
               <label for="challengePick">Mục tiêu cá nhân</label>
               <select id="challengePick" style="max-width:100%;min-width:0;background:#142136;color:#f2f5ff;border:1px solid #384961;border-radius:7px;padding:7px">
                 <option value="">Tắt</option>
                 ${Object.entries(Game.challenges).filter(([id])=>id!==(beatUpOn()?'streak':'combo')).map(([id,title])=>`<option value="${id}" ${id===chosenGoal()?'selected':''}>${title}</option>`).join('')}
               </select>
             </div>
+            ${!beatUpOn()?`<small class="battleHint"><b>Del</b> từ cấp 6 · Bấm ngược 3 phím đỏ để thêm 30% điểm. Finish có 1 phím đỏ.${state.mode>=2?' 3 Perfect liên tiếp (×2) khóa điểm từ lượt sau. Đạt Perfect để phá khóa.':''}</small>`:''}
+            ${activeSong&&!beatUpOn()?'<div id="cycleControls" class="cycleControls"></div>':''}
+
+
           </div>
         </section>
 
@@ -981,16 +1011,25 @@
     }
     updateLobbyWhoBar();
     wireLobbyEvents(main, isHost, waitingCustom);
+    const listen=$id('listenTrack');
+    if(listen)listen.onclick=()=>{
+      const update=on=>{
+        listen.setAttribute('aria-pressed',String(on));
+        listen.innerHTML=on?'<span>■</span> Dừng':'<span>▶</span> Nghe thử';
+      };
+      if(listen.getAttribute('aria-pressed')==='true'){audio.stopMp3Preview();update(false);return}
+      update(true);
+      audio.previewTrack(activeSong,failed=>{
+        update(false);
+        if(failed)toast('Không thể phát đoạn nhạc này.');
+      });
+    };
+    main.querySelectorAll('button[data-tab],button[data-style],button[data-diff],button[data-keymode],button[data-scoremode],button[data-song-idx]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.classList.contains('on'))));
     $id('challengePick')?.addEventListener('change',e=>{
       goals[goalMode()]=e.target.value;
     });
     mountCycle(activeSong,isHost);
-    const selected = state.selectedBuiltInIdx>0 && main.querySelector('.lbTrack.on');
-    if (selected) {
-      const list = selected.closest('.lbList');
-      const gap = selected.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom;
-      if (gap > 0) list.scrollTop += gap + 6;
-    }
+
   }
 
   function selectedFile(){
@@ -1033,13 +1072,13 @@
       item.classList.toggle('ready',ready.includes(p.id));
       item.lastChild.textContent=p.id===host?'Chủ phòng':ready.includes(p.id)?'✓ Sẵn sàng':'Đang chờ';
     }
-    $id('roomCount').textContent=ready.length+' / '+participantList.length+' tham gia';
+    $id('roomCount').textContent=ready.length+' / '+participantList.length+' sẵn sàng';
     const status=$id('lb-who-bar');
     const song=getActiveSong();
-    status.textContent=fileMissing()?(state.hostTitle&&!bridge.isEffectiveHost()?'Cần bản nhạc · '+state.hostTitle:'Chờ chọn nhạc'):song.title+' · '+song.bpm+' BPM';
+    status.textContent=fileMissing()?(state.hostTitle&&!bridge.isEffectiveHost()?'Cần bản nhạc · '+state.hostTitle:'Chờ chọn nhạc'):state.songTab===2?song.title:song.title+' · '+song.bpm+' BPM';
     const btn=$id('lb-action-btn');
     btn.querySelector('.lbLaunch').textContent=state.countdownActive?'Đang vào trận…':
-      fileMissing()?'Chờ nhạc':bridge.isEffectiveHost()?'Bắt đầu nhảy · '+ready.length+' người':
+      fileMissing()?'Chờ nhạc':bridge.isEffectiveHost()?'Bắt đầu · '+ready.length+' người':
       state.ready?'✓ Đã sẵn sàng · Hủy':'Sẵn sàng';
     btn.disabled=state.countdownActive || (fileMissing() && !(window.matchMedia('(max-width:760px)').matches && !state.mobileLobbyStep));
   }

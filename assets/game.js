@@ -1274,8 +1274,8 @@
         bgGrad.addColorStop(0.45, `rgba(255, 46, 147, ${0.10 + beatPulse * 0.1})`);
         bgGrad.addColorStop(1, 'rgba(8, 12, 23, 0)');
       } else {
-        bgGrad.addColorStop(0, `rgba(0, 240, 255, ${0.07 + beatPulse * 0.12})`);
-        bgGrad.addColorStop(0.55, `rgba(110, 56, 220, ${0.05 + beatPulse * 0.06})`);
+        bgGrad.addColorStop(0, `rgba(255, 134, 70, ${0.07 + beatPulse * 0.12})`);
+        bgGrad.addColorStop(0.55, `rgba(162, 119, 64, ${0.05 + beatPulse * 0.06})`);
         bgGrad.addColorStop(1, 'rgba(8, 12, 23, 0)');
       }
       ctx.fillStyle = bgGrad;
@@ -1316,7 +1316,7 @@
           `CẤP ${displayBar.level} · LƯỢT ${displayBar.turn}/${displayBar.turns}`;
         const hint = isDuet ? (myColorHex === '#00f0ff' ? 'PHÍM CYAN' : 'PHÍM HỒNG') : `${bpm} BPM`;
         const status = displayBar.isFinish?'1 ĐỎ · ĐẢO CHIỀU':displayBar.del?'DEL · 3 ĐỎ · +30%':hint;
-        ctx.fillStyle = inRest ? '#bc8aff' : displayBar.isFinish ? '#ffd166' : isDuet ? myColorHex : '#c7d6ec';
+        ctx.fillStyle = inRest ? '#bc8aff' : displayBar.isFinish ? '#ffd166' : isDuet ? myColorHex : '#eceae1';
         ctx.fillText(`${stage} · ${status}`, w / 2, topY, panelW);
       }
 
@@ -1325,10 +1325,10 @@
       const stripH = Math.min(116, Math.max(66, h * 0.255));
 
       ctx.save();
-      ctx.fillStyle = inRest ? '#12132cdd' : '#050b1def';
-      ctx.strokeStyle = inRest ? '#bc8affbb' : isFever ? '#ffd166' : displayBar?.isFinish ? '#ffd166aa' : '#2d3d61';
+      ctx.fillStyle = inRest ? '#12132cdd' : '#131412fa';
+      ctx.strokeStyle = inRest ? '#bc8affbb' : isFever ? '#ffd166' : displayBar?.isFinish ? '#ffd166aa' : '#626158';
       ctx.lineWidth = isFever || inRest ? 2.5 : 1.5;
-      ctx.shadowColor = inRest ? '#bc8aff66' : isFever ? '#ffd16688' : '#00f0ff33';
+      ctx.shadowColor = inRest ? '#bc8aff66' : isFever ? '#ffd16688' : '#16171433';
       ctx.shadowBlur = isFever ? 24 : 12;
       ctx.beginPath();
       ctx.roundRect(panelX, stripY - stripH / 2, panelW, stripH, 18);
@@ -1381,7 +1381,7 @@
         ctx.fillText('NGHỈ  ·  '+(1+Math.min(3,Math.floor(frac*4)))+' / 4',w/2,stripY);
       } else {
         ctx.font = 'bold 16px Be, sans-serif';
-        ctx.fillStyle = '#8fa3c8';
+        ctx.fillStyle = '#dddace';
         ctx.textAlign = 'center';
         ctx.fillText('Đang đếm nhịp mở đầu… Chuẩn bị!', w / 2, stripY);
       }
@@ -1394,8 +1394,8 @@
 
       ctx.beginPath();
       ctx.roundRect(trackX, barY - barH / 2, trackW, barH, 13);
-      ctx.fillStyle = '#0c1324';
-      ctx.strokeStyle = inRest ? '#5b4b8a' : '#33466e';
+      ctx.fillStyle = '#242521';
+      ctx.strokeStyle = inRest ? '#5b4b8a' : '#68665d';
       ctx.lineWidth = 2;
       ctx.fill();
       ctx.stroke();
@@ -1443,12 +1443,12 @@
         ctx.beginPath();
         ctx.moveTo(bx, barY - barH / 2);
         ctx.lineTo(bx, barY + barH / 2);
-        ctx.strokeStyle = b === 3 && !inRest && !skipping ? '#ffd166' : isCurrentBeat ? '#00f0ff' : 'rgba(255,255,255,0.22)';
+        ctx.strokeStyle = b === 3 && !inRest && !skipping ? '#ffd166' : isCurrentBeat ? '#6ee4c8' : 'rgba(255,255,255,0.22)';
         ctx.lineWidth = b === 3 ? 2.5 : isCurrentBeat ? 2 : 1;
         ctx.stroke();
 
         ctx.font = isCurrentBeat ? 'bold 12px Be, sans-serif' : 'bold 11px Be, sans-serif';
-        ctx.fillStyle = b === 3 && !inRest && !skipping ? '#ffd166' : isCurrentBeat ? '#ffffff' : '#7f90b4';
+        ctx.fillStyle = b === 3 && !inRest && !skipping ? '#ffd166' : isCurrentBeat ? '#ffffff' : '#b8b8ad';
         ctx.textAlign = 'center';
         ctx.fillText(
           inRest ? `NGHỈ ${b + 1}` : skipping ? 'BỎ QUA '+(b+1) : b === 3 ? 'BEAT 4 · SPACE' : `BEAT ${b + 1}`,
@@ -1463,8 +1463,8 @@
       ctx.save();
       ctx.beginPath();
       ctx.arc(ballX, barY, inZone ? 16 : 13, 0, Math.PI * 2);
-      ctx.fillStyle = inRest ? '#bc8aff' : inZone ? '#ffffff' : isFever ? '#ffd166' : '#00f0ff';
-      ctx.shadowColor = inRest ? '#bc8aff' : inZone ? '#ffd166' : '#00f0ff';
+      ctx.fillStyle = inRest ? '#bc8aff' : inZone ? '#ffffff' : isFever ? '#ffd166' : '#6ee4c8';
+      ctx.shadowColor = inRest ? '#bc8aff' : inZone ? '#ffd166' : '#6ee4c8';
       ctx.shadowBlur = inZone ? 28 : 16;
       ctx.fill();
       ctx.restore();
