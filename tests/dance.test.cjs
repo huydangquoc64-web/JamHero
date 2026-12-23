@@ -178,7 +178,7 @@ test('Level 6..9 & Finish Move sustain non-stop 8-beat choreography across the 4
     dancer.move(beat, 8, null, 0, { demo: true, moveId: mv });
     const out = [];
     dancer.root.traverse((o) => {
-      if (o.isGroup) out.push(+o.rotation.x.toFixed(3), +o.rotation.y.toFixed(3), +o.rotation.z.toFixed(3), +o.position.x.toFixed(3), +o.position.y.toFixed(3));
+      if (o.isBone || o.isGroup) out.push(+o.rotation.x.toFixed(3), +o.rotation.y.toFixed(3), +o.rotation.z.toFixed(3), +o.position.x.toFixed(3), +o.position.y.toFixed(3));
     });
     return out.join(',');
   };
@@ -225,28 +225,24 @@ test('Level 6..9 & Finish Move sustain non-stop 8-beat choreography across the 4
     });
     assert.equal(typeof onHit, 'function');
 
-    // Simulate turns from last turn of Lv5 through Lv6, Lv7, Lv8, Lv9, Finish Move, and back into Lv6!
     const slice = bars.slice(lv6Idx - 1, Math.min(bars.length, lv6Idx + 23));
     let clockMs = 100;
     for (let k = 0; k < slice.length - 1; k++) {
       curBar = slice[k];
       const nextBar = slice[k + 1];
-      // Alternate early (-0.28b) and late (+0.28b) SPACE hits to stress-test maximum gap (~8.56 beats!)
       const jitter = k % 2 === 0 ? -0.28 : 0.28;
       const hitBeat = curBar.spaceTargetTime / beatSec + jitter;
       const nextHitBeat = nextBar.spaceTargetTime / beatSec + (k % 2 === 0 ? 0.28 : -0.28);
       curBeat = hitBeat;
       onHit('me', { t: 'H', b: curBar.id, j: 'P', c: k + 10, p: k + 5 });
 
-      // Step every 0.5 beats across the entire rest measure AND next arrow measure right up to nextHitBeat
       for (let b = hitBeat + 0.25; b <= nextHitBeat; b += 0.5) {
         curBeat = b;
         clockMs += 40;
         rafCb(clockMs);
-        // Verify dancer never dropped into the static idle elbow pose (-1.42 rad) on any beat!
         let foundIdle = false;
         renderedScene.traverse((o) => {
-          if (o.isGroup && Math.abs(o.rotation.z - -1.42) < 1e-4) foundIdle = true;
+          if ((o.isBone || o.isGroup) && Math.abs(o.rotation.z - -1.42) < 1e-4) foundIdle = true;
         });
         assert.equal(foundIdle, false, `Dancer dropped to idle at beat ${b.toFixed(2)} (level ${curBar.level})`);
       }
@@ -257,4 +253,43 @@ test('Level 6..9 & Finish Move sustain non-stop 8-beat choreography across the 4
   }
 });
 
+test('v4 SkinnedMesh + Skeleton rig, 1024x1024 UV Garment Atlas, BackSide outline, and MToon Rim-Light shader work seamlessly', () => {
+  const scene = new THREE.Scene();
+  const d = Dance.model(scene, [0, 0, 0, 0, 0, 0, 0, 1, 3]);
+  d.move(1.25, 8, { kind: 'P', chain: 4, t: 0.25 }, 0, { demo: true, moveId: 4 });
+  scene.updateMatrixWorld(true);
 
+  const skinned = [];
+  d.root.traverse((o) => { if (o.isSkinnedMesh) skinned.push(o); });
+  assert.equal(skinned.length, 2, 'Character must have 1 unified SkinnedMesh body + 1 unified SkinnedMesh BackSide outline');
+
+  const body = skinned.find((m) => m.material.side !== THREE.BackSide);
+  const outline = skinned.find((m) => m.material.side === THREE.BackSide);
+  assert.ok(body && outline, 'Must include both front-side MToon body and BackSide outline SkinnedMesh');
+  assert.ok(body.skeleton.bones.length >= 16, 'Humanoid skeleton must bind >= 16 bones');
+  assert.equal(body.material.map.image.width, 1024);
+  assert.equal(body.material.map.image.height, 1024);
+
+  // Verify MToon Fresnel rim-light shader injection compiles cleanly
+  const mockShader = { fragmentShader: THREE.ShaderLib.toon.fragmentShader };
+  body.material.onBeforeCompile(mockShader);
+  assert.ok(mockShader.fragmentShader.includes('rimMToon'), 'MToon rim light GLSL must be injected');
+
+  // Verify multi-bone smooth skinWeight normalization & CPU applyBoneTransform deformation
+  const sw = body.geometry.attributes.skinWeight;
+  let multiBoneVerts = 0;
+  const v = new THREE.Vector3();
+  body.skeleton.update();
+  for (let i = 0; i < sw.count; i++) {
+    const sum = sw.getX(i) + sw.getY(i) + sw.getZ(i) + sw.getW(i);
+    assert.ok(Math.abs(sum - 1) < 1e-3, `Vertex ${i} skinWeight sum must equal 1 (got ${sum})`);
+    const nonZero = [sw.getX(i), sw.getY(i), sw.getZ(i), sw.getW(i)].filter((w) => w > 0.05).length;
+    if (nonZero >= 2) multiBoneVerts++;
+    if (i % 50 === 0) {
+      v.fromBufferAttribute(body.geometry.attributes.position, i);
+      body.applyBoneTransform(i, v);
+      assert.ok(Number.isFinite(v.x) && Number.isFinite(v.y) && Number.isFinite(v.z));
+    }
+  }
+  assert.ok(multiBoneVerts > 400, `Expected >400 smoothly blended joint vertices across shoulders/elbows/waist/hips/knees, got ${multiBoneVerts}`);
+});

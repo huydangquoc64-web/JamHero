@@ -373,19 +373,49 @@
     return mesh(p, (geometries['tor' + tubeR] ??= new T.TorusGeometry(1, tubeR, 10, 32)), c, x, y, z, r, r, r, lit);
   }
 
-  // Closed elliptical loft with optional smooth pleats or integrated anime nose peak (nose > 0).
-  function shape(parent, col, rows, segments = 28, pleats = 0, lit = true, nose = 0) {
-    const gKey = JSON.stringify(['s', rows, segments, pleats, nose]);
+  // UV Atlas Bands (8 horizontal strips on a 1024x1024 CanvasTexture, 128px each with 12px safe margin):
+  // 0: Pure White Solid (vertexColor passthrough), 1: Hair Ombre + Angel-Ring, 2: Jacket/Top Badges & Ribbed Hem,
+  // 3: Sleeve Stripes & Ribbed Cuff, 4: Tartan Plaid / Pleated Skirt, 5: Stitched Cargo / Denim Pants,
+  // 6: Sheer Idol Thigh-High Stocking + Garter, 7: Cross-Laced Multi-Panel Sneaker
+  const BAND_SOLID = 0, BAND_HAIR = 1, BAND_TOP = 2, BAND_SLEEVE = 3, BAND_SKIRT = 4, BAND_PANTS = 5, BAND_STOCKING = 6, BAND_SHOE = 7;
+
+  function atlasV(band, lv) {
+    const yPx = band * 128 + 12 + (1 - clamp(lv, 0, 1)) * 104;
+    return 1 - yPx / 1024;
+  }
+
+  function weldRingSeamNormals(g, rowsCount, stride) {
+    const nAttr = g.attributes.normal;
+    if (!nAttr) return;
+    const arr = nAttr.array;
+    for (let i = 0; i < rowsCount; i++) {
+      const a = i * stride * 3;
+      const b = (i * stride + stride - 1) * 3;
+      let nx = arr[a] + arr[b], ny = arr[a + 1] + arr[b + 1], nz = arr[a + 2] + arr[b + 2];
+      const len = Math.hypot(nx, ny, nz) || 1;
+      nx /= len; ny /= len; nz /= len;
+      arr[a] = arr[b] = nx;
+      arr[a + 1] = arr[b + 1] = ny;
+      arr[a + 2] = arr[b + 2] = nz;
+    }
+    nAttr.needsUpdate = true;
+  }
+
+  // Closed elliptical loft with optional smooth pleats, integrated anime nose peak, and UV band mapping.
+  function shape(parent, col, rows, segments = 28, pleats = 0, lit = true, nose = 0, uvBand = BAND_SOLID) {
+    const gKey = JSON.stringify(['s4', rows, segments, pleats, nose, uvBand]);
     if (!geometries[gKey]) {
       const g = new T.BufferGeometry(), pos = [], uv = [], indices = [];
       const spanY = Math.max(1e-4, rows.at(-1)[0] - rows[0][0]);
       rows.forEach(([y, w, d, x = 0, z = 0, nPeak = 0], i) => {
+        const lv = (y - rows[0][0]) / spanY;
+        const vCoord = uvBand < 0 ? lv : atlasV(uvBand, lv);
         for (let j = 0; j <= segments; j++) {
           const u = j / segments, t = (u - 0.5) * 2 * pi;
           const k = 1 + pleats * cos(14 * t);
           const frontNose = (nose || nPeak) ? (nPeak || 0) * Math.pow(Math.max(0, cos(t)), 26) : 0;
           pos.push(x + sin(t) * w * k, y, z + cos(t) * d * k + frontNose);
-          uv.push(u, (y - rows[0][0]) / spanY);
+          uv.push(uvBand === BAND_SOLID ? 0.5 : u, vCoord);
           if (i && j) {
             const b = i * (segments + 1) + j, a = b - segments - 1;
             indices.push(a - 1, a, b, b, b - 1, a - 1);
@@ -396,47 +426,51 @@
       g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
       g.setIndex(indices);
       g.computeVertexNormals();
+      weldRingSeamNormals(g, rows.length, segments + 1);
       geometries[gKey] = g;
     }
-    return mesh(parent, geometries[gKey], col, 0, 0, 0, 1, 1, 1, lit);
+    const m = mesh(parent, geometries[gKey], uvBand > 0 ? '#ffffff' : col, 0, 0, 0, 1, 1, 1, lit);
+    m.userData.uvBand = uvBand;
+    return m;
   }
 
-  // Open-front C-arc garment shell (for open jackets, blazers, overshirts, vests with real thickness!).
-  // t runs around the sides & back from +gapAngle to (2*pi - gapAngle), where 0 is +Z (front chest).
-  function openGarment(parent, col, rows, gapHalfAngle = 0.42, thick = 0.015, segments = 26) {
-    const gKey = JSON.stringify(['og', rows, gapHalfAngle, thick, segments]);
+  // Open-front C-arc garment shell (for open jackets, blazers, bombers, overshirts, vests with real thickness & UV badges!).
+  function openGarment(parent, col, rows, gapHalfAngle = 0.42, thick = 0.015, segments = 26, uvBand = BAND_SOLID) {
+    const gKey = JSON.stringify(['og4', rows, gapHalfAngle, thick, segments, uvBand]);
     if (!geometries[gKey]) {
-      const g = new T.BufferGeometry(), pos = [], indices = [];
+      const g = new T.BufferGeometry(), pos = [], uv = [], indices = [];
       const ringLen = (segments + 1) * 2;
+      const spanY = Math.max(1e-4, rows.at(-1)[0] - rows[0][0]);
       rows.forEach(([y, w, d, x = 0, z = 0], i) => {
-        // Outer arc from +gapHalfAngle around pi (back) to 2*pi - gapHalfAngle
+        const lv = (y - rows[0][0]) / spanY;
+        const vOuter = atlasV(uvBand, lv);
+        const vInner = atlasV(BAND_SOLID, 0.5);
         for (let j = 0; j <= segments; j++) {
-          const t = gapHalfAngle + (j / segments) * (2 * pi - 2 * gapHalfAngle);
+          const u = j / segments;
+          const t = gapHalfAngle + u * (2 * pi - 2 * gapHalfAngle);
           pos.push(x + sin(t) * w, y, z + cos(t) * d);
+          uv.push(uvBand === BAND_SOLID ? 0.5 : u, vOuter);
         }
-        // Inner lining arc (slightly smaller by thick)
         for (let j = 0; j <= segments; j++) {
-          const t = gapHalfAngle + (j / segments) * (2 * pi - 2 * gapHalfAngle);
+          const u = j / segments;
+          const t = gapHalfAngle + u * (2 * pi - 2 * gapHalfAngle);
           pos.push(x + sin(t) * Math.max(0.01, w - thick), y, z + cos(t) * Math.max(0.01, d - thick));
+          uv.push(0.5, uvBand > 0 ? atlasV(uvBand, 0.5) : vInner);
         }
         if (i > 0) {
           const cur = i * ringLen, prv = (i - 1) * ringLen;
           for (let j = 0; j < segments; j++) {
-            // Outer wall
             const a0 = prv + j, a1 = prv + j + 1, b0 = cur + j, b1 = cur + j + 1;
             indices.push(a0, a1, b1, b1, b0, a0);
-            // Inner wall (reversed winding)
             const ia0 = prv + segments + 1 + j, ia1 = ia0 + 1, ib0 = cur + segments + 1 + j, ib1 = ib0 + 1;
             indices.push(ia0, ib1, ia1, ib1, ia0, ib0);
           }
-          // Left & right front lapel edge caps!
           const lOut0 = prv, lIn0 = prv + segments + 1, lOut1 = cur, lIn1 = cur + segments + 1;
           indices.push(lIn0, lOut0, lOut1, lOut1, lIn1, lIn0);
           const rOut0 = prv + segments, rIn0 = prv + ringLen - 1, rOut1 = cur + segments, rIn1 = cur + ringLen - 1;
           indices.push(rOut0, rIn0, rIn1, rIn1, rOut1, rOut0);
         }
       });
-      // Top & bottom hem caps
       const topBase = (rows.length - 1) * ringLen;
       for (let j = 0; j < segments; j++) {
         indices.push(j, j + 1, segments + 1 + j + 1, segments + 1 + j + 1, segments + 1 + j, j);
@@ -444,46 +478,53 @@
         indices.push(to0, ti1, to1, ti1, to0, ti0);
       }
       g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
       g.setIndex(indices);
       g.computeVertexNormals();
       geometries[gKey] = g;
     }
-    return mesh(parent, geometries[gKey], col, 0, 0, 0, 1, 1, 1, true);
+    const m = mesh(parent, geometries[gKey], uvBand > 0 ? '#ffffff' : col, 0, 0, 0, 1, 1, 1, true);
+    m.userData.uvBand = uvBand;
+    return m;
   }
 
-  // Curved diamond-blade 3D anime hair / wing feather lock along a smooth CatmullRomCurve3!
-  function hairLock(parent, col, points, wRoot = 0.032, wMid = 0.045, thick = 0.018, steps = 14, lit = true) {
-    const gKey = JSON.stringify(['hl', points, wRoot, wMid, thick, steps]);
+  // Curved diamond-blade 3D anime hair / wing feather lock along a smooth CatmullRomCurve3 with Ombre + Angel-Ring UV!
+  function hairLock(parent, col, points, wRoot = 0.032, wMid = 0.045, thick = 0.018, steps = 16, lit = true, uvBand = BAND_HAIR) {
+    const gKey = JSON.stringify(['hl4', points, wRoot, wMid, thick, steps, uvBand]);
     if (!geometries[gKey]) {
       const curve = new T.CatmullRomCurve3(points.map((v) => new T.Vector3(...v)));
       const pts = curve.getPoints(steps);
       const frames = curve.computeFrenetFrames(steps, false);
-      const g = new T.BufferGeometry(), pos = [], indices = [];
+      const g = new T.BufferGeometry(), pos = [], uv = [], indices = [];
       const upRef = new T.Vector3(0, 0, 1);
+      const outDir = pts[0].clone().sub(new T.Vector3(0, 0.06, -0.04));
+      outDir.addScaledVector(frames.tangents[0], -outDir.dot(frames.tangents[0]));
+      if (outDir.lengthSq() < 1e-5) outDir.copy(upRef);
+      outDir.normalize();
       for (let i = 0; i <= steps; i++) {
-        const u = i / steps;
-        // Swell softly in the middle and taper cleanly to a fine anime tip at u=1
-        const env = u < 0.35
-          ? lerp(wRoot, wMid, smooth(u / 0.35))
-          : lerp(wMid, 0.002, Math.pow((u - 0.35) / 0.65, 1.15));
-        const th = thick * (1 - 0.85 * u * u);
+        const uStep = i / steps;
+        const env = uStep < 0.35
+          ? lerp(wRoot, wMid, smooth(uStep / 0.35))
+          : lerp(wMid, 0.002, Math.pow((uStep - 0.35) / 0.65, 1.12));
+        const th = thick * (1 - 0.84 * uStep * uStep);
         const p = pts[i];
         const tang = frames.tangents[i];
-        // Stable outward normal facing away from head center (0, 0.08, 0)
-        let outDir = p.clone().sub(new T.Vector3(0, 0.06, -0.02));
         outDir.addScaledVector(tang, -outDir.dot(tang));
         if (outDir.lengthSq() < 1e-5) outDir.copy(upRef);
         outDir.normalize();
         const sideDir = new T.Vector3().crossVectors(tang, outDir).normalize();
 
-        // 4-point diamond blade cross-section: [outer ridge, +side, inner back, -side]
         const ring = [
-          p.clone().addScaledVector(outDir, th * 0.72),
+          p.clone().addScaledVector(outDir, th * 0.75),
           p.clone().addScaledVector(sideDir, env),
           p.clone().addScaledVector(outDir, -th * 0.45),
           p.clone().addScaledVector(sideDir, -env),
         ];
-        for (const rv of ring) pos.push(rv.x, rv.y, rv.z);
+        const vCoord = atlasV(uvBand, 1 - uStep);
+        ring.forEach((rv, k) => {
+          pos.push(rv.x, rv.y, rv.z);
+          uv.push(uvBand === BAND_SOLID ? 0.5 : 0.2 + k * 0.2, vCoord);
+        });
         if (i > 0) {
           const cur = i * 4, prv = (i - 1) * 4;
           for (let k = 0; k < 4; k++) {
@@ -493,11 +534,14 @@
         }
       }
       g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+      g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
       g.setIndex(indices);
       g.computeVertexNormals();
       geometries[gKey] = g;
     }
-    return mesh(parent, geometries[gKey], col, 0, 0, 0, 1, 1, 1, lit);
+    const m = mesh(parent, geometries[gKey], uvBand > 0 ? '#ffffff' : col, 0, 0, 0, 1, 1, 1, lit);
+    m.userData.uvBand = uvBand;
+    return m;
   }
 
   function piping(p, c, points, r = 0.006, lit = true) {
@@ -680,250 +724,738 @@
     return mat;
   }
 
-  // Merge rigid Toon parts per joint into 1 vertex-colored draw call + 1 crisp BackSide Anime Outline mesh!
-  function batchJoints(root) {
-    ensureRamps();
-    const groups = [];
-    root.traverse((node) => { if (node.isGroup) groups.push(node); });
-    if (!materials.has('cloth')) {
-      materials.set(
-        'cloth',
-        T.MeshToonMaterial
-          ? new T.MeshToonMaterial({ vertexColors: true, gradientMap: toonRamp })
-          : new T.MeshPhongMaterial({ vertexColors: true, shininess: 24 })
-      );
-    }
-    if (!materials.has('outline')) {
-      materials.set('outline', new T.MeshBasicMaterial({ color: '#141028', side: T.BackSide }));
-    }
-    for (const joint of groups) {
-      const parts = joint.children.filter((o) => o.isMesh && o.material.userData?.batchable && !o.material.map);
-      if (parts.length < 2) continue;
-      const count = parts.reduce((n, o) => n + o.geometry.attributes.position.count, 0);
-      const xyz = new Float32Array(count * 3), outXyz = new Float32Array(count * 3), normal = new Float32Array(count * 3), rgb = new Float32Array(count * 3), indices = [];
-      const v = new T.Vector3(), nrm = new T.Vector3(), mat = new T.Matrix3();
-      const outThick = joint.userData?.thinOutline ? 0.0028 : 0.0042;
-      let offset = 0;
-      for (const part of parts) {
-        part.updateMatrix();
-        mat.getNormalMatrix(part.matrix);
-        const { attributes, index } = part.geometry;
-        for (let i = 0; i < attributes.position.count; i++) {
-          const k = (i + offset) * 3;
-          v.fromBufferAttribute(attributes.position, i).applyMatrix4(part.matrix);
-          nrm.fromBufferAttribute(attributes.normal, i).applyNormalMatrix(mat).normalize();
-          v.toArray(xyz, k);
-          nrm.toArray(normal, k);
-          outXyz[k] = v.x + nrm.x * outThick;
-          outXyz[k + 1] = v.y + nrm.y * outThick;
-          outXyz[k + 2] = v.z + nrm.z * outThick;
-          part.material.color.toArray(rgb, k);
-        }
-        for (let i = 0; i < index.count; i++) indices.push(index.getX(i) + offset);
-        offset += attributes.position.count;
-        joint.remove(part);
-      }
-      const g = new T.BufferGeometry();
-      g.setAttribute('position', new T.BufferAttribute(xyz, 3));
-      g.setAttribute('normal', new T.BufferAttribute(normal, 3));
-      g.setAttribute('color', new T.BufferAttribute(rgb, 3));
-      g.setIndex(indices);
-      g.userData.batch = true;
-      joint.add(new T.Mesh(g, materials.get('cloth')));
+  function mixHex(a, b, t) {
+    return '#' + new T.Color(a).lerp(new T.Color(b), clamp(t, 0, 1)).getHexString();
+  }
 
-      // Inverted-hull anime ink outline
-      const go = new T.BufferGeometry();
-      go.setAttribute('position', new T.BufferAttribute(outXyz, 3));
-      go.setAttribute('normal', new T.BufferAttribute(normal, 3));
-      go.setIndex(indices);
-      go.userData.batch = true;
-      joint.add(new T.Mesh(go, materials.get('outline')));
+  function applyMToonRim(mat) {
+    if (!T.MeshToonMaterial || !(mat instanceof T.MeshToonMaterial)) return mat;
+    mat.customProgramCacheKey = () => 'jamhero_mtoon_rim_v4';
+    mat.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `float rimMToon = pow(1.0 - clamp(abs(normal.z), 0.0, 1.0), 3.0) * smoothstep(-0.35, 0.55, normal.y);
+        outgoingLight += vec3(0.10, 0.19, 0.27) * rimMToon;
+        #include <opaque_fragment>`
+      );
+    };
+    return mat;
+  }
+
+  // Cached 1024x1024 8-Band Procedural Garment & Hair UV Texture Atlas per outfit signature
+  const outfitCache = new Map();
+  function makeOutfitAtlas(v) {
+    const [male, skinIdx, , , topIdx, botIdx, shoeIdx, , hairColIdx] = v;
+    const mKey = `atlas_v4_${male}_${skinIdx}_${topIdx}_${botIdx}_${shoeIdx}_${hairColIdx}`;
+    if (outfitCache.has(mKey)) {
+      const cached = outfitCache.get(mKey);
+      outfitCache.delete(mKey);
+      outfitCache.set(mKey, cached);
+      return cached;
     }
+    ensureRamps();
+
+    const cat = CATALOG[male];
+    const skin = SHARED.skin[skinIdx][1];
+    const [, hair, streak, shade] = SHARED.hairColor[hairColIdx];
+    const [, topCol, topAcc] = cat.top[topIdx];
+    const [, botCol, botAcc] = cat.bottom[botIdx];
+    const [, shoeCol, shoeAcc] = cat.shoe[shoeIdx];
+    const sleeveCol = male && (topIdx === 1 || topIdx === 9) ? topAcc : topCol;
+    const sleeveAcc = male && (topIdx === 1 || topIdx === 9) ? topCol : topAcc;
+    const glowSole = (!male && shoeIdx === 3) || (male && [1, 5].includes(shoeIdx));
+
+    const cv = document.createElement('canvas');
+    cv.width = 1024;
+    cv.height = 1024;
+    const c = cv.getContext?.('2d');
+    if (c) {
+      const pFill = (d, col) => {
+        if (typeof Path2D !== 'undefined') {
+          c.fillStyle = col;
+          c.fill(new Path2D(d));
+        }
+      };
+      const pStroke = (d, col, lw = 3) => {
+        if (typeof Path2D !== 'undefined') {
+          c.strokeStyle = col;
+          c.lineWidth = lw;
+          c.lineCap = 'round';
+          c.stroke(new Path2D(d));
+        }
+      };
+      const ell = (x, y, rx, ry, col) => {
+        c.fillStyle = col;
+        c.beginPath();
+        c.ellipse(x, y, rx, ry, 0, 0, pi * 2);
+        c.fill();
+      };
+
+      // ---- BAND 0 (y=0..128): Pure White Solid Passthrough (multiplied by vertexColors) ----
+      c.fillStyle = '#ffffff';
+      c.fillRect(0, 0, 1024, 128);
+
+      // ---- BAND 1 (y=128..256): Silky Ombre Hair + Glossy Zig-Zag Anime Angel-Ring ----
+      const hGrad = c.createLinearGradient(0, 128, 0, 256);
+      hGrad.addColorStop(0, shade);
+      hGrad.addColorStop(0.28, hair);
+      hGrad.addColorStop(0.72, hair);
+      hGrad.addColorStop(1, mixHex(hair, streak, 0.72));
+      c.fillStyle = hGrad;
+      c.fillRect(0, 128, 1024, 128);
+      for (let x = 0; x < 1024; x += 32) {
+        c.fillStyle = (x / 32) % 2 ? 'rgba(18,10,36,0.13)' : 'rgba(255,255,255,0.08)';
+        c.fillRect(x, 128, 14, 128);
+      }
+      // Sawtooth Anime Angel-Ring highlight band around y=162..178
+      let zig = 'M0 172 ';
+      for (let x = 0; x <= 1024; x += 32) zig += `L${x + 16} ${x % 64 === 0 ? 158 : 164} L${x + 32} 174 `;
+      zig += 'L1024 182 ';
+      for (let x = 1024; x >= 0; x -= 32) zig += `L${x - 16} ${x % 64 === 0 ? 168 : 174} L${x - 32} 182 `;
+      zig += 'Z';
+      pFill(zig, mixHex(streak, '#ffffff', 0.42));
+      c.fillStyle = 'rgba(255,255,255,0.42)';
+      c.fillRect(0, 166, 1024, 4);
+
+      // ---- BAND 2 (y=256..384): Jacket / Bomber / Crop Top Badges & 3-Stripe Ribbed Waistband ----
+      const tGrad = c.createLinearGradient(0, 256, 0, 384);
+      tGrad.addColorStop(0, mixHex(topCol, '#ffffff', 0.1));
+      tGrad.addColorStop(0.65, topCol);
+      tGrad.addColorStop(1, mixHex(topCol, '#141229', 0.18));
+      c.fillStyle = tGrad;
+      c.fillRect(0, 256, 1024, 128);
+      // Top collar accent + bottom 3-stripe collegiate ribbed waistband (y=354..384)
+      c.fillStyle = '#1b1d36';
+      c.fillRect(0, 256, 1024, 14);
+      c.fillRect(0, 354, 1024, 30);
+      c.fillStyle = topAcc;
+      c.fillRect(0, 266, 1024, 4);
+      c.fillRect(0, 358, 1024, 4);
+      c.fillRect(0, 368, 1024, 4);
+      c.fillStyle = '#ffffff';
+      c.fillRect(0, 363, 1024, 3);
+      for (let x = 8; x < 1024; x += 16) {
+        c.fillStyle = 'rgba(255,255,255,0.14)';
+        c.fillRect(x, 354, 3, 30);
+      }
+      // Front zipper placket teeth along u=0 & u=1 (for openGarment lapels)
+      c.fillStyle = '#dfe6fa';
+      c.fillRect(0, 268, 12, 88);
+      c.fillRect(1012, 268, 12, 88);
+      for (let y = 272; y < 352; y += 8) {
+        c.fillStyle = '#252844';
+        c.fillRect(0, y, 8, 3);
+        c.fillRect(1016, y, 8, 3);
+      }
+      // Right-front chest Collegiate Diamond/Shield Patch (u≈0.068 -> x=70, y=300, 3:1 UV-aspect compensated!)
+      pFill('M28 298 L70 286 L112 298 L70 310 Z', '#ffffff');
+      pFill('M36 298 L70 289 L104 298 L70 307 Z', topAcc);
+      c.fillStyle = '#ffffff';
+      c.fillRect(36, 315, 68, 7);
+      c.fillStyle = topAcc;
+      c.fillRect(42, 317, 56, 3.5);
+      // Left-front chest Varsity Circle Emblem + Accent Bars (u≈0.932 -> x=954, y=299, rx=38, ry=13 -> perfectly round in 3D!)
+      ell(954, 299, 38, 13, '#ffffff');
+      ell(954, 299, 30, 10, '#1b1d36');
+      pStroke('M960 293 L960 303 Q960 306 946 305', topAcc, 4);
+      c.fillStyle = topAcc;
+      c.fillRect(920, 318, 68, 5);
+      c.fillStyle = '#ffffff';
+      c.fillRect(920, 326, 68, 3.5);
+      // Center Star Emblem (rx=54, ry=18 -> symmetric 5-point star on 3D hoodies/jerseys & jacket backs!)
+      pFill('M512 284 L530 297 L564 299 L538 308 L546 322 L512 314 L478 322 L486 308 L460 299 L494 297 Z', topAcc);
+      pFill('M512 289 L524 298 L546 300 L529 306 L534 316 L512 310 L490 316 L495 306 L478 300 L500 298 Z', '#ffffff');
+
+      // ---- BAND 3 (y=384..512): Sleeve Stripes, Outer Racing Piping & 3-Stripe Ribbed Cuff ----
+      c.fillStyle = sleeveCol;
+      c.fillRect(0, 384, 1024, 128);
+      for (const sx of [256, 768]) {
+        c.fillStyle = sleeveAcc;
+        c.fillRect(sx - 16, 404, 32, 82);
+        c.fillStyle = '#ffffff';
+        c.fillRect(sx - 4, 404, 8, 82);
+      }
+      // Upper-arm double sport bands + shoulder patch (y=406..424)
+      c.fillStyle = sleeveAcc;
+      c.fillRect(0, 408, 1024, 7);
+      c.fillStyle = '#ffffff';
+      c.fillRect(0, 418, 1024, 5);
+      // Bottom 3-stripe ribbed wrist cuff (y=484..512)
+      c.fillStyle = '#1b1d36';
+      c.fillRect(0, 484, 1024, 28);
+      c.fillStyle = '#ffffff';
+      c.fillRect(0, 490, 1024, 3.5);
+      c.fillStyle = sleeveAcc;
+      c.fillRect(0, 497, 1024, 3.5);
+
+      // ---- BAND 4 (y=512..640): Authentic K-Pop Tartan Plaid / Pleated Skirt ----
+      c.fillStyle = botCol;
+      c.fillRect(0, 512, 1024, 128);
+      if (!male && (botIdx === 0 || botIdx === 1)) {
+        for (let x = 0; x < 1024; x += 64) {
+          c.fillStyle = 'rgba(20,18,44,0.34)';
+          c.fillRect(x, 512, 26, 128);
+          c.fillStyle = mixHex(botAcc, '#ffffff', 0.25) + '66';
+          c.fillRect(x + 36, 512, 10, 128);
+          c.fillStyle = 'rgba(255,255,255,0.72)';
+          c.fillRect(x + 12, 512, 2.2, 128);
+          c.fillStyle = botAcc;
+          c.fillRect(x + 48, 512, 2.5, 128);
+        }
+        for (let y = 516; y < 636; y += 28) {
+          c.fillStyle = 'rgba(20,18,44,0.28)';
+          c.fillRect(0, y, 1024, 11);
+          c.fillStyle = 'rgba(255,255,255,0.68)';
+          c.fillRect(0, y + 5, 1024, 2);
+          c.fillStyle = botAcc;
+          c.fillRect(0, y + 18, 1024, 2.5);
+        }
+      } else {
+        for (let x = 64; x < 1024; x += 128) {
+          c.fillStyle = 'rgba(255,255,255,0.16)';
+          c.fillRect(x, 512, 3, 128);
+        }
+      }
+      c.fillStyle = '#ffffff';
+      c.fillRect(0, 617, 1024, 4);
+      c.fillStyle = botAcc;
+      c.fillRect(0, 623, 1024, 5);
+
+      // ---- BAND 5 (y=640..768): Double-Stitched Cargo / Denim / Street Pants ----
+      c.fillStyle = botCol;
+      c.fillRect(0, 640, 1024, 128);
+      const pWash = c.createLinearGradient(340, 640, 684, 640);
+      pWash.addColorStop(0, 'rgba(255,255,255,0)');
+      pWash.addColorStop(0.5, 'rgba(255,255,255,0.15)');
+      pWash.addColorStop(1, 'rgba(255,255,255,0)');
+      c.fillStyle = pWash;
+      c.fillRect(340, 640, 344, 128);
+      for (const sx of [256, 768]) {
+        c.fillStyle = botAcc;
+        c.fillRect(sx - 5, 640, 3, 128);
+        c.fillRect(sx + 3, 640, 2, 128);
+      }
+      c.fillStyle = 'rgba(18,16,38,0.26)';
+      c.fillRect(0, 702, 1024, 2.5);
+      c.fillRect(0, 751, 1024, 17);
+      c.fillStyle = botAcc;
+      c.fillRect(0, 749, 1024, 3);
+
+      // ---- BAND 6 (y=768..896): Zettai-Ryouiki Bare Thigh + Sleek Garter + Sheer Idol Stocking ----
+      c.fillStyle = skin;
+      c.fillRect(0, 768, 1024, 45);
+      c.fillStyle = 'rgba(255,105,135,0.12)';
+      c.fillRect(0, 800, 1024, 13);
+      // Sleek refined garter cuff + thin accent line (y=813..820)
+      c.fillStyle = '#1b1930';
+      c.fillRect(0, 813, 1024, 7);
+      c.fillStyle = botAcc;
+      c.fillRect(0, 815, 1024, 2.2);
+      // Sheer nylon stocking with warm skin-sheer shin center (y=820..896)
+      c.fillStyle = '#222038';
+      c.fillRect(0, 820, 1024, 76);
+      const sheerFront = c.createLinearGradient(310, 820, 714, 820);
+      sheerFront.addColorStop(0, '#222038');
+      sheerFront.addColorStop(0.5, mixHex('#24223a', skin, 0.46));
+      sheerFront.addColorStop(1, '#222038');
+      c.fillStyle = sheerFront;
+      c.fillRect(310, 820, 404, 76);
+
+      // ---- BAND 7 (y=896..1024): Cross-Laced Multi-Panel Street Sneaker ----
+      c.fillStyle = shoeCol;
+      c.fillRect(0, 896, 1024, 128);
+      // Padded ankle collar (top)
+      c.fillStyle = '#1e2038';
+      c.fillRect(0, 896, 1024, 20);
+      c.fillStyle = shoeAcc;
+      c.fillRect(0, 914, 1024, 5);
+      // Dynamic side vector swooshes (around x=256 and x=768)
+      pFill('M150 976 Q250 936 360 956 L345 978 Q245 958 165 988 Z', shoeAcc);
+      pFill('M874 976 Q774 936 664 956 L679 978 Q779 958 859 988 Z', shoeAcc);
+      // Dark front tongue + 5 crisp cross-laced white shoelace bars (around u=0.5 -> x=512)
+      c.fillStyle = '#1e2038';
+      c.fillRect(466, 916, 92, 66);
+      for (let i = 0; i < 5; i++) {
+        const ly = 922 + i * 11;
+        pStroke(`M458 ${ly} L566 ${ly + 5}`, '#ffffff', 4.2);
+        pStroke(`M566 ${ly} L458 ${ly + 5}`, '#eef3ff', 4.2);
+      }
+      // Chunky sculpted platform midsole + tread (y=990..1024)
+      c.fillStyle = glowSole ? shoeAcc : '#ffffff';
+      c.fillRect(0, 990, 1024, 24);
+      c.fillStyle = '#1b1d34';
+      c.fillRect(0, 1014, 1024, 10);
+    }
+
+    const map = new T.CanvasTexture(cv);
+    if (T.SRGBColorSpace) map.colorSpace = T.SRGBColorSpace;
+    map.anisotropy = 4;
+    const mat = T.MeshToonMaterial
+      ? applyMToonRim(new T.MeshToonMaterial({ map, vertexColors: true, gradientMap: toonRamp }))
+      : new T.MeshPhongMaterial({ map, vertexColors: true, shininess: 24 });
+    // One runway renders at most five outfits. Retain a few recent shop previews.
+    outfitCache.set(mKey, mat);
+    if (outfitCache.size > 8) {
+      const oldest = outfitCache.keys().next().value;
+      const stale = outfitCache.get(oldest);
+      outfitCache.delete(oldest);
+      stale.map.dispose();
+      stale.dispose();
+    }
+    return mat;
+  }
+
+  // Build a continuous multi-bone skinned loft in root-local bind space with welded seam normals!
+  // Each ring: { y, w, d, x=0, z=0, idx:[b0,b1,b2,b3], wt:[w0,w1,w2,w3], col='#ffffff', uvBand=0, lv=null, thin=false }
+  function makeSkinnedTube(rings, segments = 28, pleats = 0) {
+    const stride = segments + 1;
+    const vCount = rings.length * stride;
+    const pos = new Float32Array(vCount * 3);
+    const uv = new Float32Array(vCount * 2);
+    const col = new Float32Array(vCount * 3);
+    const skinIdx = new Uint16Array(vCount * 4);
+    const skinWt = new Float32Array(vCount * 4);
+    const outThick = new Float32Array(vCount);
+    const indices = [];
+    const spanY = Math.max(1e-4, rings.at(-1).y - rings[0].y);
+    const tmpCol = new T.Color();
+
+    rings.forEach((r, i) => {
+      const band = r.uvBand ?? BAND_SOLID;
+      const lv = r.lv ?? (r.y - rings[0].y) / spanY;
+      const vCoord = atlasV(band, lv);
+      tmpCol.set(band > 0 ? '#ffffff' : (r.col || '#ffffff'));
+      const rx = r.x || 0, rz = r.z || 0;
+      const thk = r.thin ? 0.0026 : 0.004;
+      for (let j = 0; j <= segments; j++) {
+        const vi = i * stride + j;
+        const u = j / segments, t = (u - 0.5) * 2 * pi;
+        const k = pleats ? 1 + pleats * cos(14 * t) : 1;
+        pos[vi * 3] = rx + sin(t) * r.w * k;
+        pos[vi * 3 + 1] = r.y;
+        pos[vi * 3 + 2] = rz + cos(t) * r.d * k;
+        uv[vi * 2] = band === BAND_SOLID ? 0.5 : u;
+        uv[vi * 2 + 1] = vCoord;
+        col[vi * 3] = tmpCol.r;
+        col[vi * 3 + 1] = tmpCol.g;
+        col[vi * 3 + 2] = tmpCol.b;
+        for (let b = 0; b < 4; b++) {
+          skinIdx[vi * 4 + b] = r.idx[b] || 0;
+          skinWt[vi * 4 + b] = r.wt[b] || 0;
+        }
+        outThick[vi] = thk;
+        if (i > 0 && j > 0) {
+          const b = vi, a = b - stride;
+          indices.push(a - 1, a, b, b, b - 1, a - 1);
+        }
+      }
+    });
+
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.BufferAttribute(pos, 3));
+    g.setAttribute('uv', new T.BufferAttribute(uv, 2));
+    g.setAttribute('color', new T.BufferAttribute(col, 3));
+    g.setAttribute('skinIndex', new T.Uint16BufferAttribute(skinIdx, 4));
+    g.setAttribute('skinWeight', new T.Float32BufferAttribute(skinWt, 4));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    weldRingSeamNormals(g, rings.length, stride);
+    g.userData.outThick = outThick;
+    return g;
+  }
+
+  // Assemble all continuous multi-bone tubes + all bone-attached meshes into ONE unified SkinnedMesh + ONE BackSide Outline SkinnedMesh!
+  function assembleSkinnedCharacter(root, bones, face, customGeos, atlasMat) {
+    ensureRamps();
+    if (!materials.has('outlineSkin')) {
+      materials.set('outlineSkin', new T.MeshBasicMaterial({ color: '#141028', side: T.BackSide }));
+    }
+    const outlineMat = materials.get('outlineSkin');
+
+    // Add a delicate 0.0024 BackSide anime jawline outline directly onto the head for the V-line face!
+    if (face && face.parent) {
+      const fg = face.geometry;
+      const fPos = fg.attributes.position, fNrm = fg.attributes.normal;
+      const foXyz = new Float32Array(fPos.count * 3);
+      for (let i = 0; i < fPos.count; i++) {
+        foXyz[i * 3] = fPos.getX(i) + fNrm.getX(i) * 0.0024;
+        foXyz[i * 3 + 1] = fPos.getY(i) + fNrm.getY(i) * 0.0024;
+        foXyz[i * 3 + 2] = fPos.getZ(i) + fNrm.getZ(i) * 0.0024;
+      }
+      const foG = new T.BufferGeometry();
+      foG.setAttribute('position', new T.BufferAttribute(foXyz, 3));
+      foG.setAttribute('normal', fNrm);
+      foG.setIndex(fg.index);
+      foG.userData.batch = true;
+      face.parent.add(new T.Mesh(foG, outlineMat));
+    }
+
+    root.position.set(0, 0, 0);
+    root.rotation.set(0, 0, 0);
+    root.updateMatrixWorld(true);
+
+    const boneMap = new Map();
+    bones.forEach((b, idx) => boneMap.set(b, idx));
+
+    const rigidParts = [];
+    root.traverse((obj) => {
+      if (!obj.isMesh || obj === face || !obj.material?.userData?.batchable || obj.material.map) return;
+      let p = obj.parent, bIdx = -1, thin = false;
+      while (p && p !== root) {
+        if (p.userData?.thinOutline) thin = true;
+        if (bIdx < 0 && boneMap.has(p)) bIdx = boneMap.get(p);
+        p = p.parent;
+      }
+      if (bIdx >= 0) rigidParts.push({ mesh: obj, bIdx, thin });
+    });
+
+    let totalVerts = customGeos.reduce((s, g) => s + g.attributes.position.count, 0);
+    totalVerts += rigidParts.reduce((s, r) => s + r.mesh.geometry.attributes.position.count, 0);
+
+    const xyz = new Float32Array(totalVerts * 3);
+    const outXyz = new Float32Array(totalVerts * 3);
+    const nrm = new Float32Array(totalVerts * 3);
+    const uvs = new Float32Array(totalVerts * 2);
+    const rgb = new Float32Array(totalVerts * 3);
+    const sIdx = new Uint16Array(totalVerts * 4);
+    const sWt = new Float32Array(totalVerts * 4);
+    const indices = [];
+
+    let offset = 0;
+    // 1. Copy continuous multi-bone skinned tubes (waist/torso, arms/sleeves, legs/stockings/pants)
+    for (const cg of customGeos) {
+      const pA = cg.attributes.position, nA = cg.attributes.normal, uA = cg.attributes.uv, cA = cg.attributes.color;
+      const siA = cg.attributes.skinIndex, swA = cg.attributes.skinWeight;
+      const thArr = cg.userData.outThick;
+      const cnt = pA.count;
+      xyz.set(pA.array, offset * 3);
+      nrm.set(nA.array, offset * 3);
+      uvs.set(uA.array, offset * 2);
+      rgb.set(cA.array, offset * 3);
+      sIdx.set(siA.array, offset * 4);
+      sWt.set(swA.array, offset * 4);
+      for (let i = 0; i < cnt; i++) {
+        const k = (offset + i) * 3, th = thArr ? thArr[i] : 0.004;
+        outXyz[k] = xyz[k] + nrm[k] * th;
+        outXyz[k + 1] = xyz[k + 1] + nrm[k + 1] * th;
+        outXyz[k + 2] = xyz[k + 2] + nrm[k + 2] * th;
+      }
+      const idxArr = cg.index.array;
+      for (let i = 0; i < idxArr.length; i++) indices.push(idxArr[i] + offset);
+      offset += cnt;
+      cg.dispose();
+    }
+
+    // 2. Bake bone-attached rigid parts (hair, open jackets, skirts, hands, laced sneakers, accessories)
+    const vTmp = new T.Vector3(), nTmp = new T.Vector3(), nMat = new T.Matrix3();
+    const solidV = atlasV(BAND_SOLID, 0.5);
+    for (const { mesh: part, bIdx, thin } of rigidParts) {
+      nMat.getNormalMatrix(part.matrixWorld);
+      const { attributes, index } = part.geometry;
+      const pA = attributes.position, nA = attributes.normal, uA = attributes.uv;
+      const useUv = (part.userData.uvBand || 0) > 0 && !!uA;
+      const pCol = part.material.color;
+      const th = thin ? 0.0014 : 0.0038;
+      for (let i = 0; i < pA.count; i++) {
+        const vi = offset + i, k = vi * 3;
+        vTmp.fromBufferAttribute(pA, i).applyMatrix4(part.matrixWorld);
+        nTmp.fromBufferAttribute(nA, i).applyNormalMatrix(nMat).normalize();
+        xyz[k] = vTmp.x; xyz[k + 1] = vTmp.y; xyz[k + 2] = vTmp.z;
+        nrm[k] = nTmp.x; nrm[k + 1] = nTmp.y; nrm[k + 2] = nTmp.z;
+        outXyz[k] = vTmp.x + nTmp.x * th;
+        outXyz[k + 1] = vTmp.y + nTmp.y * th;
+        outXyz[k + 2] = vTmp.z + nTmp.z * th;
+        uvs[vi * 2] = useUv ? uA.getX(i) : 0.5;
+        uvs[vi * 2 + 1] = useUv ? uA.getY(i) : solidV;
+        rgb[k] = pCol.r; rgb[k + 1] = pCol.g; rgb[k + 2] = pCol.b;
+        sIdx[vi * 4] = bIdx;
+        sWt[vi * 4] = 1;
+      }
+      if (index) {
+        for (let i = 0; i < index.count; i++) indices.push(index.getX(i) + offset);
+      } else {
+        for (let i = 0; i < pA.count; i++) indices.push(i + offset);
+      }
+      offset += pA.count;
+      part.parent?.remove(part);
+    }
+
+    const gBody = new T.BufferGeometry();
+    gBody.setAttribute('position', new T.BufferAttribute(xyz, 3));
+    gBody.setAttribute('normal', new T.BufferAttribute(nrm, 3));
+    gBody.setAttribute('uv', new T.BufferAttribute(uvs, 2));
+    gBody.setAttribute('color', new T.BufferAttribute(rgb, 3));
+    gBody.setAttribute('skinIndex', new T.Uint16BufferAttribute(sIdx, 4));
+    gBody.setAttribute('skinWeight', new T.Float32BufferAttribute(sWt, 4));
+    gBody.setIndex(indices);
+    gBody.userData.batch = true;
+
+    const gOut = new T.BufferGeometry();
+    gOut.setAttribute('position', new T.BufferAttribute(outXyz, 3));
+    gOut.setAttribute('normal', new T.BufferAttribute(nrm, 3));
+    gOut.setAttribute('skinIndex', new T.Uint16BufferAttribute(sIdx, 4));
+    gOut.setAttribute('skinWeight', new T.Float32BufferAttribute(sWt, 4));
+    gOut.setIndex(indices);
+    gOut.userData.batch = true;
+
+    const skeleton = new T.Skeleton(bones);
+    const smBody = new T.SkinnedMesh(gBody, atlasMat);
+    const smOut = new T.SkinnedMesh(gOut, outlineMat);
+    smBody.frustumCulled = false;
+    smOut.frustumCulled = false;
+    root.add(smBody);
+    root.add(smOut);
+    root.updateMatrixWorld(true);
+    smBody.bind(skeleton);
+    smOut.bind(skeleton, smBody.bindMatrix);
   }
 
   function release(root) {
-    root.traverse((n) => { if (n.geometry?.userData.batch) n.geometry.dispose(); });
+    const skeletons = new Set();
+    root.traverse(n => {
+      if (n.geometry?.userData.batch) n.geometry.dispose();
+      if (n.isSkinnedMesh) skeletons.add(n.skeleton);
+    });
+    // Body and outline share a bone texture.
+    for (const skeleton of skeletons) skeleton.dispose();
   }
 
   // ============================================================================
   // 3. CURVED RIBBON-BLADE ANIME HAIRSTYLES & FEATHERED/MECHA ACCESSORIES
   // ============================================================================
-  function buildHair(head, tails, male, style, hair, streak, shade, accent) {
-    // Smooth cranial base cap recessed slightly on +Z so forehead skin never gets a flat horizontal cut!
-    oval(head, shade, 0, 0.055, -0.058, 0.198, 0.215, 0.18);
-    oval(head, hair, 0, 0.145, -0.028, 0.201, 0.148, 0.188);
-
-    // Signature Anime "Angel-Ring" crown highlight arc across upper bangs!
-    piping(head, streak, [[-0.12, 0.168, 0.152], [-0.055, 0.185, 0.18], [0, 0.178, 0.186], [0.06, 0.186, 0.178], [0.12, 0.166, 0.152]], 0.005, false);
+  function buildHair(head, tails, addBone, male, style, hair, streak, shade, accent) {
+    // Seamless cranial hair cap mapped to BAND_HAIR (ombre + Angel-Ring gloss) recessed on +Z so forehead skin stays clean!
+    oval(head, shade, 0, 0.052, -0.058, 0.198, 0.212, 0.18);
+    shape(
+      head,
+      hair,
+      [
+        [-0.04, 0.188, 0.17, 0, -0.046],
+        [0.05, 0.202, 0.185, 0, -0.036],
+        [0.14, 0.198, 0.183, 0, -0.028],
+        [0.215, 0.142, 0.138, 0, -0.018],
+        [0.252, 0.02, 0.02, 0, -0.012],
+      ],
+      32,
+      0,
+      true,
+      0,
+      BAND_HAIR
+    );
 
     if (!male) {
       // ---------------- FEMALE CURVED RIBBON-BLADE HAIRSTYLES (0..7) ----------------
       const bangCurves = style === 2
         ? [ // Blunt Hime fringe
-            [[-0.105, 0.235, 0.06], [-0.115, 0.155, 0.174], [-0.11, 0.032, 0.176]],
-            [[-0.052, 0.245, 0.07], [-0.055, 0.162, 0.184], [-0.05, 0.026, 0.183]],
-            [[0.004, 0.25, 0.07], [0.004, 0.165, 0.188], [0.003, 0.024, 0.185]],
-            [[0.056, 0.245, 0.07], [0.06, 0.162, 0.184], [0.055, 0.028, 0.182]],
-            [[0.108, 0.235, 0.06], [0.116, 0.155, 0.173], [0.11, 0.035, 0.175]],
+            [[-0.095, 0.242, 0.05], [-0.112, 0.185, 0.155], [-0.114, 0.105, 0.18], [-0.108, 0.032, 0.176]],
+            [[-0.048, 0.25, 0.06], [-0.054, 0.19, 0.166], [-0.054, 0.108, 0.188], [-0.05, 0.026, 0.183]],
+            [[0.002, 0.254, 0.06], [0.003, 0.192, 0.17], [0.003, 0.11, 0.191], [0.002, 0.024, 0.185]],
+            [[0.05, 0.25, 0.06], [0.056, 0.19, 0.166], [0.057, 0.108, 0.188], [0.054, 0.028, 0.182]],
+            [[0.098, 0.242, 0.05], [0.114, 0.185, 0.155], [0.115, 0.105, 0.179], [0.108, 0.035, 0.175]],
           ]
-        : [ // Soft parted K-Pop idol bangs sweeping naturally down to eyebrow height
-            [[-0.04, 0.245, 0.06], [-0.108, 0.168, 0.174], [-0.148, 0.032, 0.152]],
-            [[-0.02, 0.25, 0.07], [-0.058, 0.166, 0.185], [-0.078, 0.022, 0.178]],
-            [[0.01, 0.252, 0.07], [0.006, 0.166, 0.188], [-0.008, 0.018, 0.182]],
-            [[0.03, 0.25, 0.07], [0.064, 0.168, 0.185], [0.088, 0.024, 0.176]],
-            [[0.048, 0.245, 0.06], [0.116, 0.168, 0.172], [0.152, 0.032, 0.148]],
+        : [ // Soft curved K-Pop idol bangs arching smoothly down to brow level
+            [[-0.04, 0.248, 0.05], [-0.098, 0.198, 0.152], [-0.132, 0.112, 0.172], [-0.146, 0.032, 0.154]],
+            [[-0.018, 0.254, 0.06], [-0.052, 0.2, 0.166], [-0.072, 0.112, 0.186], [-0.074, 0.024, 0.18]],
+            [[0.006, 0.256, 0.06], [0.004, 0.202, 0.17], [-0.002, 0.112, 0.19], [-0.005, 0.022, 0.183]],
+            [[0.028, 0.254, 0.06], [0.058, 0.2, 0.166], [0.08, 0.112, 0.186], [0.084, 0.026, 0.178]],
+            [[0.046, 0.248, 0.05], [0.106, 0.198, 0.15], [0.138, 0.112, 0.17], [0.15, 0.032, 0.15]],
           ];
-      bangCurves.forEach((pts, idx) => {
-        hairLock(head, idx === 3 ? streak : hair, pts, 0.046, 0.054, 0.018, 14);
+      bangCurves.forEach((pts) => {
+        hairLock(head, hair, pts, 0.052, 0.058, 0.015, 16);
       });
 
-      // Cheek-framing sidelocks (hug jawline gracefully!)
+      // Cheek-framing S-curve sidelocks hugging V-line jaw
       for (const s of [-1, 1]) {
-        const yTip = style === 2 ? -0.34 : style === 3 ? -0.19 : -0.28;
+        const yTip = style === 2 ? -0.35 : style === 3 ? -0.19 : -0.29;
         hairLock(
           head,
           hair,
           [
-            [s * 0.11, 0.22, 0.07],
-            [s * 0.168, 0.11, 0.095],
-            [s * 0.172, -0.03, 0.098],
-            [s * 0.148, yTip * 0.62, 0.102],
-            [s * (style === 3 ? 0.115 : 0.135), yTip, 0.095],
+            [s * 0.11, 0.222, 0.07],
+            [s * 0.172, 0.112, 0.096],
+            [s * 0.176, -0.03, 0.1],
+            [s * 0.146, yTip * 0.62, 0.104],
+            [s * (style === 3 ? 0.115 : 0.132), yTip, 0.096],
           ],
-          0.032,
-          0.042,
-          0.02,
-          14
+          0.036,
+          0.048,
+          0.019,
+          16
         );
-        // Secondary temple lock
         hairLock(
           head,
           shade,
           [
-            [s * 0.14, 0.19, 0.01],
-            [s * 0.19, 0.06, 0.015],
-            [s * 0.182, -0.11, 0.02],
+            [s * 0.142, 0.192, 0.01],
+            [s * 0.194, 0.062, 0.016],
+            [s * 0.184, -0.115, 0.022],
           ],
-          0.028,
-          0.034,
+          0.03,
+          0.036,
           0.018,
-          10
+          12
         );
       }
 
       if (style === 0) {
-        // 0: Tóc đôi Ánh sao (Multi-Ribbon Flowing S-Curve Twin-tails!)
+        // 0: Tóc đôi Ánh sao (Cohesive Voluminous S-Wave Idol Twin-Tails with Curled Flared Tips!)
         for (const s of [-1, 1]) {
-          const t = group(head, s * 0.155, 0.165, -0.095);
-          t.userData.thinOutline = true;
+          const t = addBone(head, s * 0.156, 0.172, -0.078, true);
           tails.push(t);
-          torus(t, accent, 0, 0.01, 0, 0.048, 0.018);
-          for (const bs of [-1, 1]) box(t, accent, bs * 0.042, 0.028, 0.015, 0.052, 0.024, 0.014).rotation.z = -bs * 0.35;
-          // 3 layered ribbon locks per twin-tail for lush anime silhouette
-          hairLock(t, hair, [[0, 0.02, 0], [s * 0.09, -0.18, -0.05], [s * 0.14, -0.48, -0.08], [s * 0.09, -0.82, -0.04]], 0.042, 0.068, 0.034, 16);
-          hairLock(t, shade, [[0, 0.01, -0.02], [s * 0.04, -0.22, -0.1], [s * 0.06, -0.52, -0.12], [s * 0.03, -0.76, -0.08]], 0.036, 0.054, 0.028, 14);
-          hairLock(t, streak, [[s * 0.02, 0.01, 0.02], [s * 0.12, -0.2, -0.02], [s * 0.16, -0.46, -0.04], [s * 0.13, -0.72, -0.01]], 0.018, 0.026, 0.015, 14);
-        }
-      } else if (style === 1) {
-        // 1: Đuôi ngựa Idol (High Bouncy Multi-Blade Ponytail + Satin Ribbon)
-        const t = group(head, 0, 0.195, -0.145);
-        t.userData.thinOutline = true;
-        tails.push(t);
-        torus(t, accent, 0, 0.01, 0, 0.054, 0.02);
-        for (const s of [-1, 1]) box(t, accent, s * 0.062, 0.025, 0.015, 0.072, 0.032, 0.016).rotation.z = -s * 0.3;
-        hairLock(t, hair, [[0, 0.03, 0], [0, -0.14, -0.12], [0, -0.44, -0.15], [0, -0.76, -0.09]], 0.05, 0.082, 0.04, 16);
-        for (const s of [-1, 1]) {
-          hairLock(t, s > 0 ? streak : shade, [[0, 0.02, 0], [s * 0.07, -0.18, -0.1], [s * 0.09, -0.46, -0.12], [s * 0.05, -0.7, -0.07]], 0.032, 0.048, 0.026, 14);
-        }
-      } else if (style === 2 || style === 5) {
-        // 2: Hime thẳng mượt / 5: Xoăn sóng Hàn (Multi-blade flowing back sheet)
-        const wavy = style === 5;
-        const t = group(head, 0, 0.11, -0.13);
-        t.userData.thinOutline = true;
-        tails.push(t);
-        for (let k = -2; k <= 2; k++) {
-          const sx = k * 0.062;
-          const waveX = wavy ? (k % 2 ? 0.045 : -0.045) : 0;
+          torus(t, accent, 0, 0.008, 0, 0.046, 0.016);
+          for (const bs of [-1, 1]) {
+            oval(t, accent, bs * 0.038, 0.024, 0.018, 0.032, 0.016, 0.012).rotation.z = -bs * 0.35;
+          }
+          // Main wide lush S-wave ribbon body (cohesive anime twin-tail volume!)
           hairLock(
             t,
-            Math.abs(k) === 2 ? streak : k % 2 ? shade : hair,
+            hair,
+            [
+              [0, 0.015, 0],
+              [s * 0.092, 0.072, -0.015],
+              [s * 0.168, -0.11, -0.035],
+              [s * 0.112, -0.39, -0.048],
+              [s * 0.188, -0.64, -0.02],
+              [s * 0.148, -0.79, 0.025],
+            ],
+            0.058,
+            0.104,
+            0.044,
+            22
+          );
+          // Overlapping outer wave curl
+          hairLock(
+            t,
+            hair,
+            [
+              [s * 0.01, 0.02, 0.01],
+              [s * 0.11, 0.082, 0],
+              [s * 0.195, -0.1, -0.015],
+              [s * 0.145, -0.37, -0.025],
+              [s * 0.235, -0.61, 0.005],
+              [s * 0.205, -0.74, 0.045],
+            ],
+            0.042,
+            0.072,
+            0.03,
+            20
+          );
+          // Inner shadow volume curl
+          hairLock(
+            t,
+            shade,
+            [
+              [0, 0.01, -0.018],
+              [s * 0.068, 0.045, -0.048],
+              [s * 0.125, -0.16, -0.075],
+              [s * 0.085, -0.43, -0.082],
+              [s * 0.135, -0.69, -0.045],
+            ],
+            0.045,
+            0.076,
+            0.034,
+            18
+          );
+        }
+      } else if (style === 1) {
+        // 1: Đuôi ngựa Idol (High Bouncy S-Wave Ponytail + Satin Ribbon)
+        const t = addBone(head, 0, 0.198, -0.145, true);
+        tails.push(t);
+        torus(t, accent, 0, 0.01, 0, 0.054, 0.02);
+        for (const s of [-1, 1]) {
+          oval(t, accent, s * 0.048, 0.025, 0.018, 0.042, 0.02, 0.014).rotation.z = -s * 0.3;
+        }
+        hairLock(t, hair, [[0, 0.03, 0], [0, 0.08, -0.08], [0, -0.16, -0.16], [0, -0.46, -0.14], [0, -0.78, -0.08]], 0.056, 0.096, 0.044, 18);
+        for (const s of [-1, 1]) {
+          hairLock(t, hair, [[0, 0.02, 0], [s * 0.06, 0.05, -0.07], [s * 0.1, -0.18, -0.13], [s * 0.08, -0.48, -0.12], [s * 0.11, -0.72, -0.06]], 0.038, 0.058, 0.028, 16);
+        }
+      } else if (style === 2 || style === 5) {
+        // 2: Hime thẳng mượt / 5: Xoăn sóng Hàn
+        const wavy = style === 5;
+        const t = addBone(head, 0, 0.11, -0.13, true);
+        tails.push(t);
+        for (let k = -2; k <= 2; k++) {
+          const sx = k * 0.064;
+          const waveX = wavy ? (k % 2 ? 0.048 : -0.048) : 0;
+          hairLock(
+            t,
+            hair,
             [
               [sx * 0.8, 0.06, 0],
               [sx + waveX, -0.18, -0.07],
               [sx - waveX, -0.48, -0.09],
-              [sx * 1.1 + waveX, -0.78, -0.05],
+              [sx * 1.15 + waveX, -0.8, -0.05],
             ],
-            0.045,
-            0.064,
+            0.046,
+            0.066,
             0.03,
             16
           );
         }
       } else if (style === 3) {
-        // 3: Bob ngắn năng động (Curved Inward C-Curl Blades + Pastel Hairclips)
+        // 3: Bob ngắn năng động
         for (let k = -3; k <= 3; k++) {
           const ang = (k / 3) * 1.35 + pi;
-          const rx = sin(ang) * 0.185, rz = cos(ang) * 0.175;
-          hairLock(head, Math.abs(k) === 2 ? streak : hair, [[rx * 0.7, 0.18, rz * 0.7], [rx * 1.04, 0.02, rz * 1.04], [rx * 0.84, -0.185, rz * 0.84]], 0.042, 0.056, 0.026, 12);
+          const rx = sin(ang) * 0.186, rz = cos(ang) * 0.176;
+          hairLock(head, hair, [[rx * 0.7, 0.18, rz * 0.7], [rx * 1.05, 0.02, rz * 1.05], [rx * 0.84, -0.188, rz * 0.84]], 0.044, 0.058, 0.026, 14);
         }
         for (let i = 0; i < 2; i++) {
           box(head, i ? accent : '#ffffff', 0.152, 0.095 + i * 0.026, 0.148, 0.055, 0.01, 0.008, false).rotation.set(0, 0.58, -0.28);
         }
       } else if (style === 4) {
-        // 4: Búi đôi Na Tra (Sculpted Space Buns + Curled Ribbons)
+        // 4: Búi đôi Na Tra
         for (const s of [-1, 1]) {
-          const b = group(head, s * 0.158, 0.215, -0.045);
-          b.userData.thinOutline = true;
+          const b = addBone(head, s * 0.158, 0.215, -0.045, true);
           tails.push(b);
           oval(b, hair, 0, 0.032, 0, 0.088, 0.084, 0.086);
           torus(b, accent, 0, 0.004, 0, 0.072, 0.016);
-          hairLock(b, streak, [[0, 0, 0.03], [s * 0.05, -0.16, 0.05], [s * 0.03, -0.34, 0.02]], 0.016, 0.024, 0.012, 12);
+          hairLock(b, hair, [[0, 0, 0.03], [s * 0.06, -0.16, 0.05], [s * 0.03, -0.35, 0.02]], 0.018, 0.026, 0.013, 14);
         }
       } else if (style === 6) {
-        // 6: Wolf Cut cá tính (Feathered Outward-Flipped Layers)
-        const t = group(head, 0, 0.06, -0.14);
-        t.userData.thinOutline = true;
+        // 6: Wolf Cut cá tính
+        const t = addBone(head, 0, 0.06, -0.14, true);
         tails.push(t);
         for (let k = -2; k <= 2; k++) {
           const sx = k * 0.065;
-          hairLock(t, Math.abs(k) === 2 ? streak : hair, [[sx * 0.7, 0.08, 0], [sx, -0.14, -0.05], [sx * 1.45, -0.38, -0.09]], 0.038, 0.052, 0.024, 12);
+          hairLock(t, hair, [[sx * 0.7, 0.08, 0], [sx, -0.14, -0.05], [sx * 1.48, -0.39, -0.09]], 0.04, 0.054, 0.024, 14);
         }
       } else {
-        // 7: Tết bím đôi (Woven Twin Shoulder Braids)
+        // 7: Tết bím đôi
         for (const s of [-1, 1]) {
-          const t = group(head, s * 0.145, 0.01, -0.05);
-          t.userData.thinOutline = true;
+          const t = addBone(head, s * 0.145, 0.01, -0.05, true);
           tails.push(t);
           for (let k = 0; k < 6; k++) {
             oval(t, k % 2 ? hair : shade, s * 0.014, -0.062 * k, 0.024 * k, 0.045 - k * 0.0035, 0.048, 0.04);
           }
           torus(t, accent, s * 0.014, -0.37, 0.145, 0.03, 0.012);
-          hairLock(t, hair, [[s * 0.014, -0.37, 0.145], [s * 0.02, -0.46, 0.16], [s * 0.01, -0.54, 0.15]], 0.028, 0.034, 0.02, 10);
+          hairLock(t, hair, [[s * 0.014, -0.37, 0.145], [s * 0.02, -0.46, 0.16], [s * 0.01, -0.54, 0.15]], 0.028, 0.034, 0.02, 12);
         }
       }
     } else {
       // ---------------- MALE CURVED RIBBON-BLADE HAIRSTYLES (0..7) ----------------
-      // Clean tapered undercut sides & back nape blades
       for (const s of [-1, 1]) {
-        hairLock(head, shade, [[s * 0.13, 0.2, 0.04], [s * 0.182, 0.08, 0.055], [s * 0.172, -0.065, 0.072]], 0.028, 0.036, 0.018, 10);
+        hairLock(head, shade, [[s * 0.132, 0.2, 0.04], [s * 0.186, 0.08, 0.055], [s * 0.174, -0.068, 0.072]], 0.03, 0.038, 0.018, 12);
       }
       for (let k = -2; k <= 2; k++) {
-        hairLock(head, shade, [[k * 0.055, 0.16, -0.14], [k * 0.06, 0.02, -0.185], [k * 0.05, -0.11, -0.165]], 0.036, 0.044, 0.02, 10);
+        hairLock(head, shade, [[k * 0.055, 0.16, -0.14], [k * 0.06, 0.02, -0.185], [k * 0.05, -0.11, -0.165]], 0.036, 0.045, 0.02, 12);
       }
 
       if (style === 0) {
-        // 0: Two-Block Hàn Quốc (Lush 7/3 Swept K-Pop Curtain Locks)
+        // 0: Two-Block Hàn Quốc (Lush Gap-Free M-Arch 7/3 Swept K-Pop Curtain Locks!)
         const locks = [
-          [[-0.05, 0.245, 0.05], [-0.135, 0.165, 0.165], [-0.168, 0.015, 0.138]],
-          [[-0.035, 0.25, 0.06], [-0.095, 0.168, 0.182], [-0.115, 0.018, 0.17]],
-          [[-0.015, 0.255, 0.07], [-0.045, 0.168, 0.188], [-0.052, 0.026, 0.182]],
-          [[0.02, 0.255, 0.07], [0.048, 0.17, 0.188], [0.052, 0.024, 0.182]],
-          [[0.04, 0.25, 0.06], [0.102, 0.17, 0.18], [0.125, 0.018, 0.166]],
-          [[0.055, 0.245, 0.05], [0.152, 0.158, 0.142], [0.172, 0.012, 0.115]],
+          [[-0.045, 0.255, 0.05], [-0.145, 0.195, 0.152], [-0.185, 0.075, 0.148], [-0.172, -0.005, 0.128]],
+          [[-0.028, 0.262, 0.06], [-0.102, 0.205, 0.175], [-0.13, 0.088, 0.176], [-0.116, 0.014, 0.165]],
+          [[-0.005, 0.266, 0.07], [-0.044, 0.206, 0.186], [-0.058, 0.096, 0.188], [-0.046, 0.024, 0.18]],
+          [[0.008, 0.268, 0.072], [0.005, 0.21, 0.184], [-0.008, 0.128, 0.186]],
+          [[0.014, 0.268, 0.07], [0.048, 0.208, 0.188], [0.062, 0.096, 0.188], [0.048, 0.024, 0.18]],
+          [[0.034, 0.262, 0.06], [0.108, 0.205, 0.174], [0.136, 0.088, 0.172], [0.122, 0.014, 0.16]],
+          [[0.052, 0.254, 0.05], [0.158, 0.188, 0.142], [0.19, 0.072, 0.132], [0.176, -0.008, 0.112]],
+          [[-0.01, 0.258, -0.02], [-0.09, 0.252, 0.08], [-0.145, 0.165, 0.135]],
+          [[0.02, 0.26, -0.02], [0.1, 0.255, 0.08], [0.155, 0.165, 0.132]],
         ];
-        locks.forEach((pts, i) => hairLock(head, i === 3 ? streak : hair, pts, 0.048, 0.058, 0.022, 14));
+        locks.forEach((pts, i) => hairLock(head, hair, pts, i >= 7 ? 0.038 : 0.054, i >= 7 ? 0.05 : 0.065, 0.02, 16));
       } else if (style === 1) {
-        // 1: Tóc dựng Anime Street (Sculpted Swept Curved Blades — NOT cones!)
+        // 1: Tóc dựng Anime Street
         const spikes = [
           [[0, 0.22, 0.05], [-0.02, 0.31, 0.12], [-0.04, 0.37, 0.17]],
           [[-0.05, 0.21, 0.04], [-0.12, 0.29, 0.09], [-0.18, 0.34, 0.12]],
@@ -934,50 +1466,48 @@
           [[0, 0.245, 0.09], [-0.01, 0.155, 0.188], [-0.01, 0.025, 0.182]],
           [[0.05, 0.24, 0.08], [0.085, 0.155, 0.182], [0.095, 0.03, 0.172]],
         ];
-        spikes.forEach((pts, i) => hairLock(head, i % 3 === 0 ? streak : hair, pts, 0.048, 0.06, 0.026, 12));
+        spikes.forEach((pts) => hairLock(head, hair, pts, 0.048, 0.06, 0.026, 14));
       } else if (style === 2) {
         // 2: Undercut Vuốt ngược + Loose Front Strand
         for (let k = -2; k <= 2; k++) {
-          hairLock(head, k === 1 ? streak : hair, [[k * 0.045, 0.19, 0.155], [k * 0.052, 0.285, 0.04], [k * 0.04, 0.24, -0.11]], 0.048, 0.058, 0.026, 12);
+          hairLock(head, hair, [[k * 0.045, 0.19, 0.155], [k * 0.052, 0.285, 0.04], [k * 0.04, 0.24, -0.11]], 0.048, 0.058, 0.026, 14);
         }
-        hairLock(head, streak, [[0.03, 0.24, 0.12], [0.075, 0.155, 0.188], [0.062, 0.022, 0.182]], 0.026, 0.034, 0.016, 12);
+        hairLock(head, hair, [[0.03, 0.24, 0.12], [0.075, 0.155, 0.188], [0.062, 0.022, 0.182]], 0.026, 0.034, 0.016, 14);
       } else if (style === 3) {
-        // 3: Xoăn Layer Lãng tử (S-Curved Wavy Locks)
+        // 3: Xoăn Layer Lãng tử
         for (let k = -2; k <= 2; k++) {
           const sx = k * 0.056;
-          hairLock(head, k === -1 ? streak : hair, [[sx * 0.6, 0.25, 0.06], [sx + 0.022, 0.165, 0.184], [sx - 0.018, 0.025, 0.178]], 0.046, 0.056, 0.022, 14);
+          hairLock(head, hair, [[sx * 0.6, 0.25, 0.06], [sx + 0.022, 0.165, 0.184], [sx - 0.018, 0.025, 0.178]], 0.046, 0.056, 0.022, 14);
         }
       } else if (style === 4) {
-        // 4: Mullet Hiện đại (Parted Front + Wolf Mullet Tail)
+        // 4: Mullet Hiện đại
         for (let k = -2; k <= 2; k++) {
           const sx = k * 0.052;
-          hairLock(head, k === 1 ? streak : hair, [[sx * 0.5, 0.25, 0.06], [sx * 1.1, 0.165, 0.182], [sx * 1.25, 0.028, 0.17]], 0.044, 0.052, 0.02, 12);
+          hairLock(head, hair, [[sx * 0.5, 0.25, 0.06], [sx * 1.1, 0.165, 0.182], [sx * 1.25, 0.028, 0.17]], 0.044, 0.052, 0.02, 14);
         }
-        const t = group(head, 0, 0.02, -0.15);
-        t.userData.thinOutline = true;
+        const t = addBone(head, 0, 0.02, -0.15, true);
         tails.push(t);
         for (let k = -1; k <= 1; k++) {
-          hairLock(t, k === 1 ? streak : hair, [[k * 0.055, 0.06, 0], [k * 0.075, -0.12, -0.05], [k * 0.11, -0.29, -0.08]], 0.042, 0.056, 0.024, 12);
+          hairLock(t, hair, [[k * 0.055, 0.06, 0], [k * 0.075, -0.12, -0.05], [k * 0.11, -0.29, -0.08]], 0.042, 0.056, 0.024, 14);
         }
       } else if (style === 5) {
-        // 5: Anime Bất đối xứng (Diagonal Swept Fringe)
+        // 5: Anime Bất đối xứng
         for (let j = 0; j < 5; j++) {
           const x0 = -0.095 + j * 0.046;
-          hairLock(head, j === 1 ? streak : hair, [[x0, 0.25, 0.06], [x0 + 0.035, 0.16, 0.186], [x0 + 0.065, 0.005 + j * 0.018, 0.175]], 0.046, 0.056, 0.02, 12);
+          hairLock(head, hair, [[x0, 0.25, 0.06], [x0 + 0.035, 0.16, 0.186], [x0 + 0.065, 0.005 + j * 0.018, 0.175]], 0.046, 0.056, 0.02, 14);
         }
       } else if (style === 6) {
-        // 6: Samurai Buộc nửa (High Topknot Blade Bundle + Loose Locks)
-        const b = group(head, 0, 0.235, -0.09);
-        b.userData.thinOutline = true;
+        // 6: Samurai Buộc nửa
+        const b = addBone(head, 0, 0.235, -0.09, true);
         tails.push(b);
         torus(b, accent, 0, 0, 0, 0.044, 0.014);
-        hairLock(b, hair, [[0, 0.01, 0], [0, 0.11, -0.06], [0, 0.04, -0.18]], 0.044, 0.058, 0.03, 12);
+        hairLock(b, hair, [[0, 0.01, 0], [0, 0.11, -0.06], [0, 0.04, -0.18]], 0.044, 0.058, 0.03, 14);
         for (let k = -2; k <= 2; k++) {
           const sx = k * 0.052;
-          hairLock(head, k === 1 ? streak : hair, [[sx * 0.5, 0.245, 0.06], [sx * 1.1, 0.16, 0.182], [sx * 1.2, 0.025, 0.168]], 0.042, 0.05, 0.018, 12);
+          hairLock(head, hair, [[sx * 0.5, 0.245, 0.06], [sx * 1.1, 0.16, 0.182], [sx * 1.2, 0.025, 0.168]], 0.042, 0.05, 0.018, 14);
         }
       } else {
-        // 7: Buzz Cut Phá cách (Clean Street Crop + Razor Brow Slits)
+        // 7: Buzz Cut Phá cách
         oval(head, hair, 0, 0.135, -0.012, 0.205, 0.152, 0.198);
         box(head, shade, 0.12, 0.145, 0.168, 0.01, 0.06, 0.02).rotation.z = 0.24;
         box(head, shade, 0.138, 0.14, 0.158, 0.01, 0.055, 0.02).rotation.z = 0.24;
@@ -985,7 +1515,7 @@
     }
   }
 
-  function buildAccessories(head, chest, wings, male, extra, access, accent, ink, silver, white) {
+  function buildAccessories(head, chest, wings, addBone, male, extra, access, accent, ink, silver, white) {
     if (extra === 1) return null;
     let halo = null;
     if (extra === 0) {
@@ -997,7 +1527,7 @@
         torus(head, access, s * 0.238, -0.015, 0, 0.038, 0.008, false).rotation.y = pi / 2;
       }
     } else if (extra === 2) {
-      // Kính râm Y2K / Kính Đen Ngầu (aligned cleanly with anime eye height!)
+      // Kính râm Y2K / Kính Đen Ngầu
       for (const s of [-1, 1]) {
         oval(head, male ? ink : access, s * 0.074, -0.018, 0.168, 0.074, male ? 0.044 : 0.038, 0.024);
         oval(head, '#14162b', s * 0.074, -0.018, 0.174, 0.065, male ? 0.037 : 0.031, 0.02);
@@ -1021,7 +1551,7 @@
         // Nơ Đại Idol (Nữ)
         oval(head, access, 0, 0.252, -0.035, 0.036, 0.032, 0.034);
         for (const s of [-1, 1]) {
-          hairLock(head, access, [[0, 0.252, -0.035], [s * 0.095, 0.285, -0.045], [s * 0.165, 0.245, -0.055]], 0.028, 0.056, 0.022, 10);
+          hairLock(head, access, [[0, 0.252, -0.035], [s * 0.095, 0.285, -0.045], [s * 0.165, 0.245, -0.055]], 0.028, 0.056, 0.022, 10, true, BAND_SOLID);
         }
       } else {
         // Mũ Snapback Ngược (Nam)
@@ -1032,8 +1562,7 @@
     } else if (extra === 6) {
       // Sculpted Upward-Sweeping Feather Angel Wings (Nữ) / Cyber Mecha Thruster Wings (Nam)!
       for (const s of [-1, 1]) {
-        const w = group(chest, s * 0.075, 0.52, -0.155);
-        w.userData.thinOutline = true;
+        const w = addBone(chest, s * 0.075, 0.52, -0.155, true);
         wings.push({ g: w, s });
         for (let k = 0; k < 5; k++) {
           const yTip = 0.34 - k * 0.115;
@@ -1050,7 +1579,8 @@
             male ? 0.052 : 0.068,
             0.018,
             14,
-            k < 3
+            k < 3,
+            BAND_SOLID
           );
         }
       }
@@ -1095,165 +1625,163 @@
     const [, accessCol] = cat.extra[extraIdx];
 
     const ink = '#20223b', darkInner = '#252844', white = '#f9fbff', silver = '#d4def5';
-    const root = group(scene), hip = group(root, 0, 1.34), chest = group(hip), head = group(chest, 0, male ? 0.92 : 0.895, 0.012);
-    head.userData.thinOutline = true;
-    const limbs = [], tails = [], wings = [], skirt = group(hip);
+    const atlasMat = makeOutfitAtlas(v);
+    const bones = [], customGeos = [];
+    const addBone = (parent, x = 0, y = 0, z = 0, thin = false) => {
+      const b = new T.Bone();
+      b.position.set(x, y, z);
+      if (thin) b.userData.thinOutline = true;
+      parent.add(b);
+      bones.push(b);
+      return b;
+    };
+
+    const root = group(scene);
+    const hip = addBone(root, 0, 1.34, 0);                            // bone 0
+    const chest = addBone(hip, 0, 0, 0);                              // bone 1
+    const head = addBone(chest, 0, male ? 0.92 : 0.895, 0.012, true); // bone 2
+    const skirt = addBone(hip, 0, 0, 0);                              // bone 3
+    const limbs = [], tails = [], wings = [];
     const worn = group(chest);
-    worn.scale.x = male ? 1.13 : 1;
+    const wScale = male ? 1.13 : 1;
+    worn.scale.x = wScale;
 
     // Ground stage shadow
     oval(root, '#0d0a22', 0, 0.006, 0, 0.46, 0.009, 0.22, false);
 
-    // -------------------- ANATOMICAL BASE & STRICT NON-CLIPPING TORSO --------------------
-    shape(hip, botCol, [[-0.13, 0.128, 0.084], [-0.065, 0.204, 0.134], [0.05, 0.19, 0.125], [0.145, 0.148, 0.098]]);
-    // Sculpted neck & clavicle base
+    // -------------------- CONTINUOUS SKINNED TORSO (HIP <-> CHEST) & OPEN-GARMENT TOPS --------------------
     shape(worn, skin, [[0.605, 0.094, 0.082], [0.7, male ? 0.062 : 0.049, 0.055], [0.825, 0.072, 0.07]]);
 
-    if (!male) {
-      // FEMALE TORSO: Skin waist + inner crop/bodice strictly inside r <= 0.194, z <= 0.010
-      const bareMid = [0, 1, 2, 4, 6, 7, 8, 9].includes(topIdx);
-      shape(worn, bareMid ? skin : darkInner, [
-        [0.014, 0.186, 0.124],
-        [0.18, 0.13, 0.094],
-        [0.295, 0.126, 0.094],
-      ]);
-      // Inner top / bust (strictly smaller than outer jackets so ZERO poke-through!)
-      const innerCol = topIdx === 1 ? topCol : topIdx === 5 ? white : [0, 7, 9].includes(topIdx) ? darkInner : topCol;
-      shape(worn, innerCol, [
-        [0.285, 0.134, 0.098],
-        [0.42, 0.176, 0.128, 0, 0.008],
-        [0.495, 0.194, 0.14, 0, 0.01],
-        [0.565, 0.188, 0.118],
-        [0.625, 0.145, 0.082],
-      ]);
+    const torsoRings = [];
+    const pushTorso = (yRel, w, d, zOff, col) => {
+      const wc = smooth((yRel + 0.03) / 0.25);
+      torsoRings.push({ y: 1.34 + yRel, w: w * wScale, d, z: zOff, idx: [0, 1, 0, 0], wt: [1 - wc, wc, 0, 0], col });
+    };
 
-      // Outer Female Tops (all outer shells >= 0.214 width, >= 0.158 depth -> 100% clean clearance!)
+    if (!male) {
+      const bareMid = [0, 1, 2, 4, 6, 7, 8, 9].includes(topIdx);
+      const midCol = bareMid ? skin : darkInner;
+      const innerCol = topIdx === 1 ? topCol : topIdx === 5 ? white : [0, 7, 9].includes(topIdx) ? darkInner : topCol;
+      // Seamless skinned Female pelvis -> hourglass waist -> bust/bodice
+      pushTorso(-0.11, 0.145, 0.095, 0, botCol);
+      pushTorso(-0.02, 0.192, 0.128, 0, botCol);
+      pushTorso(0.018, 0.184, 0.122, 0, botCol);
+      pushTorso(0.022, 0.182, 0.121, 0, midCol);
+      pushTorso(0.11, 0.146, 0.102, 0, midCol);
+      pushTorso(0.195, 0.128, 0.093, 0, midCol);
+      pushTorso(0.282, 0.132, 0.096, 0, midCol);
+      pushTorso(0.286, 0.135, 0.099, 0, innerCol);
+      pushTorso(0.42, 0.176, 0.128, 0.008, innerCol);
+      pushTorso(0.495, 0.194, 0.14, 0.01, innerCol);
+      pushTorso(0.565, 0.188, 0.118, 0.004, innerCol);
+      pushTorso(0.625, 0.145, 0.082, 0, innerCol);
+      customGeos.push(makeSkinnedTube(torsoRings, 32));
+
       if (topIdx === 0 || topIdx === 9) {
-        // 0: Open Cropped Racing Jacket / 9: Open Y2K Cropped Puffer over dark crop tank!
+        // 0: Open Cropped Racing Jacket / 9: Open Y2K Cropped Puffer with UV Chest Badges & Ribbed Hem!
         piping(worn, topAcc, [[-0.12, 0.49, 0.135], [0, 0.505, 0.154], [0.12, 0.49, 0.135]], 0.006, false);
         openGarment(worn, topCol, [
-          [0.31, 0.196, 0.146],
-          [0.45, 0.226, 0.168, 0, 0.008],
-          [0.56, 0.242, 0.154],
-          [0.64, 0.165, 0.112],
-        ], 0.44, 0.016);
+          [0.31, 0.198, 0.148],
+          [0.45, 0.228, 0.17, 0, 0.008],
+          [0.56, 0.244, 0.156],
+          [0.64, 0.166, 0.112],
+        ], 0.43, 0.016, 30, BAND_TOP);
         openGarment(worn, topAcc, [[0.625, 0.138, 0.105], [0.695, 0.122, 0.096]], 0.52, 0.014);
-        for (const s of [-1, 1]) piping(worn, topAcc, [[s * 0.092, 0.63, 0.092], [s * 0.102, 0.46, 0.156], [s * 0.088, 0.315, 0.138]], 0.0055);
+        for (const s of [-1, 1]) piping(worn, topAcc, [[s * 0.092, 0.63, 0.092], [s * 0.102, 0.46, 0.158], [s * 0.088, 0.315, 0.14]], 0.0055);
       } else if (topIdx === 1) {
-        // 1: Sailor Idol Crop Top (clean outer sailor collar + satin bow outside bodice!)
         shape(worn, topAcc, [[0.545, 0.222, 0.154, 0, 0.006], [0.635, 0.214, 0.134]]);
         shape(worn, white, [[0.285, 0.142, 0.104], [0.315, 0.148, 0.108]]);
         box(worn, topAcc, 0, 0.535, -0.148, 0.32, 0.18, 0.016);
         for (const s of [-1, 1]) box(worn, topAcc, s * 0.048, 0.515, 0.164, 0.072, 0.04, 0.016).rotation.z = -s * 0.28;
         oval(worn, white, 0, 0.515, 0.172, 0.02, 0.02, 0.014);
       } else if (topIdx === 2) {
-        // 2: Off-shoulder Knit Sweater (wide folded off-shoulder collar + bare shoulders)
         shape(worn, skin, [[0.555, 0.19, 0.12], [0.635, 0.155, 0.086]]);
         shape(worn, topAcc, [[0.505, 0.238, 0.162, 0, 0.008], [0.568, 0.236, 0.154, 0, 0.006]], 32, 0.018);
         tube(worn, ink, 0, 0.705, 0, 0.056, 0.02);
       } else if (topIdx === 3) {
-        // 3: Cyber Neon Corset
         shape(worn, topCol, [[0.18, 0.148, 0.108], [0.3, 0.138, 0.102], [0.47, 0.208, 0.152, 0, 0.01], [0.545, 0.198, 0.132]]);
         for (const s of [-1, 0, 1]) {
           piping(worn, topAcc, [[s * 0.074, 0.19, 0.112], [s * 0.088, 0.36, 0.132], [s * 0.094, 0.52, 0.156]], 0.005, false);
         }
         tube(worn, topAcc, 0, 0.705, 0, 0.058, 0.02, 0.058, 1, false);
       } else if (topIdx === 4) {
-        // 4: Bunny Crop Hoodie
-        shape(worn, topCol, [[0.29, 0.184, 0.138], [0.46, 0.224, 0.164, 0, 0.008], [0.61, 0.228, 0.138], [0.66, 0.138, 0.106]]);
+        shape(worn, topCol, [[0.29, 0.186, 0.14], [0.46, 0.226, 0.166, 0, 0.008], [0.61, 0.228, 0.138], [0.66, 0.138, 0.106]], 32, 0, true, 0, BAND_TOP);
         oval(worn, topCol, 0, 0.635, -0.11, 0.16, 0.082, 0.108);
         for (const s of [-1, 1]) piping(worn, topAcc, [[s * 0.044, 0.625, 0.115], [s * 0.05, 0.45, 0.168]], 0.0055);
       } else if (topIdx === 5) {
-        // 5: Open Academy Blazer over White Shirt + Ribbon Tie!
         openGarment(worn, topCol, [
-          [0.21, 0.184, 0.138],
-          [0.45, 0.22, 0.162, 0, 0.006],
-          [0.58, 0.232, 0.146],
+          [0.21, 0.186, 0.14],
+          [0.45, 0.222, 0.164, 0, 0.006],
+          [0.58, 0.234, 0.148],
           [0.645, 0.152, 0.106],
-        ], 0.38, 0.015);
+        ], 0.38, 0.015, 30, BAND_TOP);
         box(worn, topAcc, 0, 0.48, 0.154, 0.04, 0.2, 0.014);
       } else if (topIdx === 6) {
-        // 6: Star Tube + Choker
         shape(worn, skin, [[0.54, 0.192, 0.122], [0.635, 0.15, 0.084]]);
         box(worn, topAcc, 0, 0.465, 0.154, 0.052, 0.052, 0.014, false).rotation.z = 0.785;
         tube(worn, ink, 0, 0.706, 0, 0.056, 0.022);
       } else if (topIdx === 7) {
-        // 7: Open Red Leather Moto Vest over Dark Crop Top
         openGarment(worn, topCol, [
-          [0.28, 0.186, 0.138],
-          [0.46, 0.222, 0.164, 0, 0.008],
-          [0.6, 0.224, 0.138],
-        ], 0.42, 0.015);
+          [0.28, 0.188, 0.14],
+          [0.46, 0.224, 0.166, 0, 0.008],
+          [0.6, 0.226, 0.14],
+        ], 0.42, 0.015, 28, BAND_TOP);
         for (const s of [-1, 1]) box(worn, silver, s * 0.095, 0.54, 0.154, 0.055, 0.085, 0.012).rotation.z = s * 0.32;
       } else {
-        // 8: Sparkling Stage Halter Top
         shape(worn, skin, [[0.545, 0.19, 0.12], [0.635, 0.15, 0.084]]);
         for (const s of [-1, 1]) piping(worn, topAcc, [[s * 0.075, 0.54, 0.125], [s * 0.038, 0.69, 0.06], [0, 0.71, -0.055]], 0.0075);
         oval(worn, topAcc, 0, 0.525, 0.152, 0.024, 0.032, 0.014, false);
       }
     } else {
-      // MALE TORSO: Athletic V-taper inner tee/shirt + genuinely open layered jackets/coats!
       const innerTee = [1, 4, 7].includes(topIdx) ? white : darkInner;
-      shape(worn, innerTee, [
-        [0.02, 0.186, 0.126],
-        [0.2, 0.172, 0.118],
-        [0.42, 0.204, 0.136],
-        [0.58, 0.218, 0.128],
-        [0.655, 0.152, 0.088],
-      ]);
+      pushTorso(-0.08, 0.16, 0.105, 0, botCol);
+      pushTorso(0.015, 0.186, 0.126, 0, botCol);
+      pushTorso(0.02, 0.186, 0.126, 0, innerTee);
+      pushTorso(0.14, 0.174, 0.118, 0, innerTee);
+      pushTorso(0.26, 0.182, 0.124, 0, innerTee);
+      pushTorso(0.42, 0.204, 0.136, 0, innerTee);
+      pushTorso(0.58, 0.218, 0.128, 0, innerTee);
+      pushTorso(0.655, 0.152, 0.088, 0, innerTee);
+      customGeos.push(makeSkinnedTube(torsoRings, 32));
 
       if (topIdx === 0 || topIdx === 3 || topIdx === 8) {
-        // 0: Open Techwear Cyan Jacket / 3: Open Leather Biker Jacket / 8: Pro Moto Jacket
         openGarment(worn, topCol, [
-          [0.085, 0.212, 0.148],
-          [0.34, 0.224, 0.156],
-          [0.56, 0.252, 0.162],
+          [0.085, 0.214, 0.15],
+          [0.34, 0.226, 0.158],
+          [0.56, 0.254, 0.164],
           [0.645, 0.168, 0.114],
-        ], topIdx === 8 ? 0.26 : 0.42, 0.016);
+        ], topIdx === 8 ? 0.26 : 0.42, 0.016, 30, BAND_TOP);
         openGarment(worn, ink, [[0.63, 0.136, 0.104], [0.705, 0.122, 0.096]], 0.48, 0.014);
-        // Inner chest graphic / harness accent
         box(worn, topAcc, 0, 0.49, 0.14, 0.12, 0.028, 0.01, topIdx === 0 ? false : true);
-        for (const s of [-1, 1]) {
-          piping(worn, topAcc, [[s * 0.098, 0.63, 0.094], [s * 0.11, 0.38, 0.154], [s * 0.098, 0.1, 0.144]], 0.0055, topIdx !== 0);
-        }
       } else if (topIdx === 1) {
-        // 1: Open College Varsity Bomber over crisp White Tee!
+        // 1: Open College Varsity Bomber with UV Ribbed Waistband & Embroidered Varsity Crest!
         openGarment(worn, topCol, [
-          [0.09, 0.214, 0.15],
-          [0.36, 0.228, 0.16],
-          [0.57, 0.254, 0.162],
-          [0.645, 0.162, 0.11],
-        ], 0.38, 0.016);
-        openGarment(worn, topAcc, [[0.075, 0.21, 0.148], [0.115, 0.216, 0.152]], 0.38, 0.017);
-        oval(worn, topAcc, -0.125, 0.5, 0.148, 0.032, 0.038, 0.014);
+          [0.085, 0.216, 0.152],
+          [0.36, 0.23, 0.162],
+          [0.57, 0.256, 0.164],
+          [0.648, 0.164, 0.112],
+        ], 0.38, 0.017, 30, BAND_TOP);
       } else if (topIdx === 2) {
-        // 2: Oversized Street Hoodie + Silver Cuban Chain
-        shape(worn, topCol, [[0.06, 0.216, 0.154], [0.34, 0.23, 0.164], [0.57, 0.254, 0.16], [0.65, 0.158, 0.114]]);
+        shape(worn, topCol, [[0.06, 0.218, 0.156], [0.34, 0.232, 0.166], [0.57, 0.256, 0.162], [0.65, 0.158, 0.114]], 32, 0, true, 0, BAND_TOP);
         oval(worn, topCol, 0, 0.64, -0.112, 0.17, 0.088, 0.115);
         piping(worn, silver, [[-0.085, 0.625, 0.095], [-0.048, 0.485, 0.168], [0.048, 0.485, 0.168], [0.085, 0.625, 0.095]], 0.0065);
       } else if (topIdx === 4) {
-        // 4: Open Executive Suit Blazer over White Shirt + Crimson Slim Tie!
         box(worn, '#c9184a', 0, 0.45, 0.142, 0.034, 0.28, 0.01);
         openGarment(worn, topCol, [
-          [0.07, 0.212, 0.148],
-          [0.36, 0.222, 0.154],
-          [0.57, 0.252, 0.16],
+          [0.07, 0.214, 0.15],
+          [0.36, 0.224, 0.156],
+          [0.57, 0.254, 0.162],
           [0.645, 0.16, 0.108],
-        ], 0.36, 0.016);
-        box(worn, topAcc, 0.125, 0.51, 0.152, 0.042, 0.014, 0.012);
+        ], 0.36, 0.016, 28, BAND_TOP);
       } else if (topIdx === 5) {
-        // 5: Street Basketball Jersey
-        shape(worn, topCol, [[0.06, 0.208, 0.146], [0.36, 0.218, 0.152], [0.58, 0.23, 0.142], [0.645, 0.14, 0.098]]);
-        tube(worn, topAcc, 0, 0.64, 0.01, 0.115, 0.024, 0.106);
-        for (const s of [-1, 1]) box(worn, topAcc, s * 0.03, 0.44, 0.156, 0.024, 0.14, 0.012);
+        shape(worn, topCol, [[0.06, 0.21, 0.148], [0.36, 0.22, 0.154], [0.58, 0.232, 0.144], [0.645, 0.14, 0.098]], 32, 0, true, 0, BAND_TOP);
       } else if (topIdx === 6) {
-        // 6: Cyber Neon Armor Jacket + Pauldrons + Glowing Core
         openGarment(worn, topCol, [
-          [0.09, 0.214, 0.15],
-          [0.38, 0.228, 0.16],
-          [0.58, 0.258, 0.164],
+          [0.09, 0.216, 0.152],
+          [0.38, 0.23, 0.162],
+          [0.58, 0.26, 0.166],
           [0.65, 0.165, 0.112],
-        ], 0.34, 0.017);
+        ], 0.34, 0.017, 30, BAND_TOP);
         for (const s of [-1, 1]) {
           const pad = box(worn, topCol, s * 0.24, 0.605, 0, 0.125, 0.062, 0.158);
           pad.rotation.z = -s * 0.26;
@@ -1261,47 +1789,58 @@
         }
         oval(worn, topAcc, 0, 0.49, 0.144, 0.042, 0.042, 0.016, false);
       } else if (topIdx === 7) {
-        // 7: Open Relaxed Overshirt over Crisp White Tee
         openGarment(worn, topCol, [
-          [0.065, 0.214, 0.15],
-          [0.36, 0.226, 0.158],
-          [0.57, 0.25, 0.158],
+          [0.065, 0.216, 0.152],
+          [0.36, 0.228, 0.16],
+          [0.57, 0.252, 0.16],
           [0.645, 0.158, 0.108],
-        ], 0.4, 0.015);
+        ], 0.4, 0.015, 28, BAND_TOP);
       } else {
-        // 9: Open Street Puffer Vest over Hoodie
         openGarment(worn, topCol, [
-          [0.09, 0.224, 0.16],
-          [0.36, 0.238, 0.17],
-          [0.57, 0.252, 0.164],
+          [0.09, 0.226, 0.162],
+          [0.36, 0.24, 0.172],
+          [0.57, 0.254, 0.166],
           [0.645, 0.162, 0.116],
-        ], 0.36, 0.018);
+        ], 0.36, 0.018, 28, BAND_TOP);
         oval(worn, topAcc, 0, 0.645, -0.112, 0.168, 0.084, 0.114);
       }
     }
 
-    // -------------------- WAIST BELT, SMOOTH BOX-PLEATED SKIRTS & CHAINS --------------------
-    shape(hip, botCol, [[-0.09, 0.218, 0.148], [0.018, 0.214, 0.148], [0.105, 0.194, 0.134], [0.14, 0.178, 0.126]]);
+    // -------------------- WAIST BELT, TARTAN BOX-PLEATED SKIRTS & CHAINS --------------------
+    const femSkirt = !male && [0, 1, 5, 7].includes(botIdx);
+    const femShorts = !male && botIdx === 3;
+    shape(
+      hip,
+      botCol,
+      [
+        [-0.085, 0.155, 0.112],
+        [-0.03, 0.218, 0.148],
+        [0.04, 0.214, 0.148],
+        [0.112, 0.194, 0.134],
+        [0.14, 0.178, 0.126],
+      ],
+      32,
+      0,
+      true,
+      0,
+      femSkirt ? BAND_SOLID : BAND_PANTS
+    );
     tube(hip, ink, 0, 0.112, 0, 0.214, 0.052, 0.158, 0.94);
     box(hip, silver, 0, 0.112, 0.164, 0.074, 0.046, 0.012);
     box(hip, ink, 0, 0.112, 0.172, 0.042, 0.024, 0.009);
 
-    const femSkirt = !male && [0, 1, 5, 7].includes(botIdx);
-    const femShorts = !male && botIdx === 3;
     if (femSkirt) {
       if (botIdx === 0) {
-        // Smooth 96-segment box-pleated skirt + clean offset trim stripe (zero z-fighting!)
-        shape(skirt, botCol, [[-0.295, 0.345, 0.29], [-0.145, 0.298, 0.242], [0.03, 0.238, 0.178], [0.085, 0.214, 0.15]], 96, 0.032);
-        shape(skirt, botAcc, [[-0.278, 0.344, 0.289], [-0.258, 0.336, 0.282]], 96, 0.032);
+        // 96-segment box-pleated Tartan Plaid skirt mapped to BAND_SKIRT!
+        shape(skirt, botCol, [[-0.295, 0.348, 0.292], [-0.145, 0.298, 0.242], [0.03, 0.238, 0.178], [0.085, 0.214, 0.15]], 96, 0.032, true, 0, BAND_SKIRT);
       } else if (botIdx === 1) {
-        // Double-tier idol ruffle skirt
-        shape(skirt, botCol, [[-0.165, 0.325, 0.272], [-0.035, 0.268, 0.212], [0.085, 0.214, 0.15]], 96, 0.038);
+        shape(skirt, botCol, [[-0.165, 0.325, 0.272], [-0.035, 0.268, 0.212], [0.085, 0.214, 0.15]], 96, 0.038, true, 0, BAND_SKIRT);
         shape(skirt, botAcc, [[-0.305, 0.382, 0.322], [-0.18, 0.315, 0.262], [-0.14, 0.285, 0.228]], 96, 0.042);
       } else if (botIdx === 5) {
-        shape(skirt, botCol, [[-0.305, 0.288, 0.23], [-0.14, 0.26, 0.202], [0.085, 0.214, 0.15]], 40, 0);
+        shape(skirt, botCol, [[-0.305, 0.288, 0.23], [-0.14, 0.26, 0.202], [0.085, 0.214, 0.15]], 44, 0, true, 0, BAND_SKIRT);
         box(skirt, botAcc, 0.062, -0.11, 0.204, 0.015, 0.35, 0.012);
       } else {
-        shape(skirt, botCol, [[-0.335, 0.26, 0.208], [-0.15, 0.252, 0.196], [0.085, 0.214, 0.15]], 40, 0);
+        shape(skirt, botCol, [[-0.335, 0.26, 0.208], [-0.15, 0.252, 0.196], [0.085, 0.214, 0.15]], 44, 0, true, 0, BAND_SKIRT);
         piping(skirt, botAcc, [[-0.22, -0.325, 0.115], [0.075, -0.325, 0.195], [0.085, 0.06, 0.154]], 0.006);
       }
     }
@@ -1310,7 +1849,6 @@
     }
 
     // -------------------- SEAMLESS ANIME V-LINE HEAD + LIVE MULTI-EXPRESSION FACE --------------------
-    // 64-segment smooth anime head with integrated subtle front nose peak at y = -0.056 (NO potato ball!)
     const faceRows = male
       ? [
           [-0.198, 0.012, 0.014, 0, 0.076, 0],
@@ -1336,7 +1874,7 @@
           [0.172, 0.108, 0.112, 0, 0, 0],
           [0.201, 0.01, 0.01, 0, 0, 0],
         ];
-    const face = shape(head, skin, faceRows, 64, 0, true, 1);
+    const face = shape(head, skin, faceRows, 64, 0, true, 1, -1);
     const faceMats = {
       open: makeup(skin, iris, male, 'open'),
       blink: makeup(skin, iris, male, 'blink'),
@@ -1352,41 +1890,61 @@
       box(head, topAcc, s * 0.18, -0.096 - drop, 0.026, 0.02, 0.02, 0.008, false).rotation.z = 0.785;
     }
 
-    buildHair(head, tails, male, hairStyle, hair, streak, shade, topAcc);
-    const halo = buildAccessories(head, chest, wings, male, extraIdx, accessCol, topAcc, ink, silver, white);
+    buildHair(head, tails, addBone, male, hairStyle, hair, streak, shade, topAcc);
+    const halo = buildAccessories(head, chest, wings, addBone, male, extraIdx, accessCol, topAcc, ink, silver, white);
 
-    // -------------------- ARMS -> ELBOWS -> ARTICULATED WRISTS/HANDS & LEGS -> SNEAKERS --------------------
+    // -------------------- CONTINUOUS SKINNED ARMS/SLEEVES & LEGS/STOCKINGS/PANTS --------------------
     const bareUpperArm = (!male && [2, 3, 6, 7, 8].includes(topIdx)) || (male && topIdx === 5);
     const bareForearm = (!male && [1, 3, 6, 7, 8].includes(topIdx)) || (male && [5, 7].includes(topIdx));
+    const fullSleeve = !bareUpperArm && !bareForearm;
     const sleeveCol = male && (topIdx === 1 || topIdx === 9) ? topAcc : topCol;
 
     for (const s of [-1, 1]) {
-      const arm = group(chest, s * (male ? 0.262 : 0.214), 0.582);
-      const elbow = group(arm, 0, -0.345);
-      const hand = group(elbow, 0, -0.315);
-      hand.userData.thinOutline = true;
-      const leg = group(hip, s * (male ? 0.108 : 0.099));
-      const knee = group(leg, 0, -0.634);
-      const foot = group(knee, 0, -0.634);
+      const armX = s * (male ? 0.258 : 0.198);
+      const legX = s * (male ? 0.108 : 0.099);
+      const arm = addBone(chest, armX, 0.582, 0);
+      const elbow = addBone(arm, 0, -0.345, 0);
+      const hand = addBone(elbow, 0, -0.315, 0, true);
+      const leg = addBone(hip, legX, 0, 0);
+      const knee = addBone(leg, 0, -0.634, 0);
+      const foot = addBone(knee, 0, -0.634, 0);
+      const bArm = bones.indexOf(arm), bElbow = bones.indexOf(elbow), bHand = bones.indexOf(hand);
+      const bLeg = bones.indexOf(leg), bKnee = bones.indexOf(knee), bFoot = bones.indexOf(foot);
 
-      // Upper arm
-      const uCol = bareUpperArm ? skin : sleeveCol;
-      const uRad = bareUpperArm ? (male ? 0.064 : 0.051) : 0.084;
-      oval(arm, uCol, 0, 0, 0, uRad, uRad, uRad);
-      shape(arm, uCol, [[-0.355, uRad * 0.88, uRad * 0.88], [-0.175, uRad, uRad], [0.015, uRad * 0.96, uRad * 0.96]]);
-      if (!bareUpperArm && ((!male && topIdx === 0) || (male && [0, 1, 8].includes(topIdx)))) {
-        tube(arm, topAcc, 0, -0.15, 0, 0.09, 0.032);
-      }
+      // 1. CONTINUOUS 19-RING SKINNED ARM / SLEEVE WITH CLOSED INWARD-CURVED DELTOID CAP!
+      const armY = [-0.656, -0.62, -0.57, -0.5, -0.44, -0.395, -0.365, -0.345, -0.325, -0.29, -0.242, -0.238, -0.16, -0.08, -0.02, 0.022, 0.052, 0.072];
+      const armRings = armY.map((ya) => {
+        const uUp = smooth((ya + 0.435) / 0.18);
+        const capU = ya > -0.02 ? smooth((ya + 0.02) / 0.092) : 0;
+        const wChest = ya > -0.07 ? smooth((ya + 0.07) / 0.142) * 0.72 : 0;
+        const wWrist = ya < -0.59 ? smooth((-0.59 - ya) / 0.075) * 0.32 : 0;
+        const wArm = uUp * (1 - wChest);
+        const wElb = (1 - uUp) * (1 - wWrist);
+        const isUpper = ya >= -0.24;
+        const clothed = fullSleeve || (isUpper && !bareUpperArm) || (!isUpper && !bareForearm && (!male && topIdx === 6));
+        const baseR = clothed
+          ? lerp(0.055, male ? 0.092 : 0.081, smooth((ya + 0.66) / 0.62))
+          : lerp(male ? 0.042 : 0.034, male ? 0.066 : 0.052, smooth((ya + 0.66) / 0.68));
+        const elbShape = clothed ? 1 + 0.045 * sin(((ya + 0.66) / 0.66) * pi * 2) : 1 - 0.07 * Math.exp(-Math.pow((ya + 0.345) / 0.09, 2));
+        // Smoothly dome & close the top of the shoulder inward into the clavicle/collar (zero open-tube hole!)
+        const r = ya >= 0.07 ? 0.003 : baseR * elbShape * Math.sqrt(Math.max(0.02, 1 - capU * capU * 0.96));
+        const xInward = lerp(armX, s * (male ? 0.165 : 0.132), capU * capU);
+        return {
+          x: xInward,
+          y: 1.922 + ya,
+          w: r,
+          d: r * 1.04,
+          idx: [1, bArm, bElbow, bHand],
+          wt: [wChest, wArm, wElb, wWrist],
+          col: clothed ? (!male && topIdx === 6 ? topCol : sleeveCol) : skin,
+          uvBand: fullSleeve ? BAND_SLEEVE : BAND_SOLID,
+          lv: clamp((ya + 0.656) / 0.728, 0, 1),
+          thin: !clothed,
+        };
+      });
+      customGeos.push(makeSkinnedTube(armRings, 26));
 
-      // Forearm & cuff
-      const fCol = bareForearm ? skin : !male && topIdx === 6 ? topCol : sleeveCol;
-      const fRad = bareForearm ? (male ? 0.055 : 0.044) : 0.079;
-      oval(elbow, fCol, 0, 0, 0, fRad * 0.96, fRad * 0.96, fRad * 0.96);
-      shape(elbow, fCol, [[-0.295, bareForearm ? fRad * 0.72 : 0.054, bareForearm ? fRad * 0.76 : 0.058], [-0.14, fRad, fRad * 1.03], [0.01, fRad * 0.95, fRad * 0.95]]);
-      tube(elbow, ink, 0, -0.292, 0, 0.052, 0.038, 0.056);
-      tube(elbow, topAcc, 0, -0.312, 0, 0.05, 0.014, 0.054);
-
-      // Connected Sculpted Anime Hand + Thumb + Tapered Fingers (under articulated `hand` pivot!)
+      // Sculpted Anime Hand + Thumb + Tapered Fingers (under articulated `hand` Bone!)
       shape(hand, skin, [[-0.078, 0.034, 0.044], [-0.038, 0.038, 0.048], [0.008, 0.034, 0.038]], 16);
       piping(hand, skin, [[-s * 0.012, -0.03, 0.025], [-s * 0.028, -0.062, 0.048], [-s * 0.024, -0.092, 0.054]], 0.011);
       for (let j = 0; j < 4; j++) {
@@ -1395,85 +1953,96 @@
         piping(hand, skin, [[0, -0.068, zF], [-s * 0.004, -0.068 - lenF * 0.55, zF], [-s * 0.009, -0.068 - lenF, zF - 0.003]], 0.0095);
       }
 
-      // Legs & Pants / Stockings
+      // 2. CONTINUOUS 19-RING SKINNED LEG / SHEER STOCKING / STITCHED PANTS (zero knee or hip seam!)
       const bareLeg = femSkirt || femShorts;
-      if (bareLeg) {
-        if (femShorts) {
-          shape(leg, botCol, [[-0.24, 0.104, 0.116], [-0.08, 0.112, 0.124], [0.04, 0.094, 0.1]]);
-          tube(leg, botAcc, 0, -0.24, 0, 0.108, 0.026, 0.118);
+      const highStocking = !male && (botIdx === 0 || botIdx === 3);
+      const whiteAnkleSock = !male && botIdx === 1;
+      const maleShorts = male && botIdx === 4;
+      const baggy = (!male && botIdx === 2) || (male && [0, 2, 6].includes(botIdx));
+      const flared = !male && botIdx === 4;
+
+      const legY = [-1.252, -1.19, -1.08, -0.93, -0.926, -0.81, -0.73, -0.675, -0.634, -0.59, -0.535, -0.45, -0.36, -0.244, -0.24, -0.14, -0.05, 0.01, 0.04];
+      const legRings = legY.map((yl) => {
+        const uThigh = smooth((yl + 0.744) / 0.22);
+        const wHip = yl > -0.11 ? smooth((yl + 0.11) / 0.15) * 0.42 : 0;
+        const wFoot = yl < -1.17 ? smooth((-1.17 - yl) / 0.09) * 0.3 : 0;
+        const wLeg = uThigh * (1 - wHip);
+        const wKnee = (1 - uThigh) * (1 - wFoot);
+        const tUp = clamp((yl + 1.252) / 1.292, 0, 1);
+
+        let wR, dR, zOff = 0, rCol = skin, rBand = BAND_SOLID;
+        if (bareLeg) {
+          const inShorts = femShorts && yl >= -0.242;
+          const calfSwell = yl < -0.65 ? Math.sin(clamp((-0.65 - yl) / 0.55, 0, 1) * pi) * 0.011 : 0;
+          const baseW = lerp(0.046, 0.095, Math.pow(tUp, 0.82)) + calfSwell;
+          const kneePinch = 1 - 0.075 * Math.exp(-Math.pow((yl + 0.634) / 0.11, 2));
+          wR = inShorts ? baseW + 0.015 : baseW * kneePinch;
+          dR = wR * 1.1;
+          zOff = yl < -0.64 && yl > -1.1 ? -0.009 * sin(((yl + 1.1) / 0.46) * pi) : 0;
+          if (inShorts) {
+            rCol = botCol;
+            rBand = BAND_PANTS;
+          } else if (highStocking) {
+            rBand = BAND_STOCKING;
+          } else if (whiteAnkleSock && yl <= -0.928) {
+            rCol = white;
+          }
+        } else {
+          const ankleW = flared ? 0.128 : baggy ? 0.106 : 0.066;
+          const thighW = baggy ? 0.132 : 0.114;
+          const calfBag = baggy && yl < -0.64 ? Math.sin(clamp((-0.64 - yl) / 0.58, 0, 1) * pi) * 0.02 : 0;
+          wR = lerp(ankleW, thighW, Math.pow(tUp, 0.65)) + calfBag;
+          dR = wR * 1.09;
+          if (maleShorts && yl < -0.58) {
+            rCol = darkInner;
+            rBand = BAND_SOLID;
+          } else {
+            rCol = botCol;
+            rBand = BAND_PANTS;
+          }
         }
-        shape(leg, skin, [[-0.65, 0.06, 0.068], [-0.42, 0.082, 0.09], [-0.18, 0.094, 0.106], [0.02, 0.088, 0.096]]);
-        const highSock = [0, 3].includes(botIdx);
-        const sockCol = botIdx === 3 ? '#282b48' : '#262844';
-        if (highSock) {
-          shape(leg, sockCol, [[-0.655, 0.064, 0.072], [-0.43, 0.086, 0.094]]);
-          tube(leg, botAcc, 0, -0.43, 0, 0.09, 0.018, 0.098);
-        }
-        oval(knee, highSock ? sockCol : skin, 0, 0, 0, 0.065, 0.065, 0.07);
-        shape(knee, botIdx === 1 ? white : highSock ? sockCol : skin, [
-          [-0.615, 0.046, 0.052],
-          [-0.4, 0.066, 0.074, 0, -0.01],
-          [-0.18, 0.07, 0.08, 0, -0.012],
-          [0.02, 0.064, 0.07],
-        ]);
-      } else {
-        const maleShorts = male && botIdx === 4;
-        const baggy = (!male && botIdx === 2) || (male && [0, 2, 6].includes(botIdx));
-        const flared = !male && botIdx === 4;
-        shape(leg, botCol, [
-          [-0.65, baggy ? 0.104 : 0.08, baggy ? 0.112 : 0.088],
-          [-0.36, baggy ? 0.122 : 0.102, baggy ? 0.13 : 0.112],
-          [-0.1, baggy ? 0.124 : 0.112, baggy ? 0.132 : 0.124],
-          [0.04, 0.092, 0.1],
-        ]);
-        if ((!male && botIdx === 2) || (male && botIdx === 0)) {
-          const pkt = box(leg, botCol, s * 0.094, -0.3, 0.04, 0.065, 0.19, 0.135);
-          pkt.rotation.z = -s * 0.065;
-          box(leg, botAcc, s * 0.11, -0.23, 0.12, 0.04, 0.014, 0.012, false);
-        }
-        // Subtle lighter side seam line on dark pants so silhouette always pops!
-        if (male && [0, 2, 3, 5, 7].includes(botIdx)) {
-          piping(leg, botAcc, [[s * 0.108, -0.06, 0], [s * 0.116, -0.34, 0], [s * 0.096, -0.62, 0]], 0.0045);
-        }
-        const calfCol = maleShorts ? darkInner : botCol;
-        const ankleW = flared ? 0.132 : baggy ? 0.11 : 0.066;
-        oval(knee, calfCol, 0, 0, 0, 0.082, 0.082, 0.086);
-        shape(knee, calfCol, [
-          [-0.615, ankleW * 0.85, ankleW * 0.92],
-          [-0.44, baggy ? 0.132 : flared ? 0.124 : 0.08, 0.096],
-          [-0.2, baggy ? 0.114 : 0.092, 0.102, 0, -0.014],
-          [0.02, 0.084, 0.092],
-        ]);
-        if ((!male && botIdx === 6) || (male && [0, 1, 2].includes(botIdx))) {
-          piping(knee, botAcc, [[s * 0.086, 0, 0], [s * 0.094, -0.28, -0.008], [s * 0.076, -0.56, 0]], 0.0055, botIdx !== 1 && botIdx !== 6);
-        }
+        return {
+          x: legX,
+          y: 1.34 + yl,
+          w: wR,
+          d: dR,
+          z: zOff,
+          idx: [0, bLeg, bKnee, bFoot],
+          wt: [wHip, wLeg, wKnee, wFoot],
+          col: rCol,
+          uvBand: rBand,
+          lv: tUp,
+          thin: bareLeg && !femShorts,
+        };
+      });
+      customGeos.push(makeSkinnedTube(legRings, 28));
+
+      // Side cargo pockets on baggy cargo pants
+      if ((!male && botIdx === 2) || (male && botIdx === 0)) {
+        const pkt = box(leg, botCol, s * 0.104, -0.31, 0.03, 0.056, 0.18, 0.13);
+        pkt.rotation.z = -s * 0.05;
+        box(leg, botAcc, s * 0.126, -0.24, 0.095, 0.034, 0.014, 0.012, false);
       }
 
-      // Sculpted Multi-Part Sneakers / Combat Boots / Idol Heels
+      // 3. SCULPTED CROSS-LACED MULTI-PANEL SNEAKERS / COMBAT BOOTS / IDOL HEELS (BAND_SHOE!)
       const tallBoot = (!male && shoeIdx === 1) || (male && shoeIdx === 2);
       const heel = !male && [2, 5].includes(shoeIdx);
       const glowSole = (!male && shoeIdx === 3) || (male && [1, 5].includes(shoeIdx));
       if (tallBoot) {
-        shape(knee, shoeCol, [[-0.62, 0.074, 0.082], [-0.27, 0.086, 0.096]]);
+        shape(knee, shoeCol, [[-0.62, 0.074, 0.082], [-0.27, 0.086, 0.096]], 28, 0, true, 0, BAND_SHOE);
         tube(knee, shoeAcc, 0, -0.28, 0, 0.09, 0.022, 0.1);
       }
-      // Sculpted sneaker upper with tapered toe-box & high tongue
       shape(foot, shoeCol, [
-        [-0.076, 0.086, 0.168, 0, 0.052],
-        [-0.042, 0.09, 0.172, 0, 0.046],
-        [0.008, 0.082, 0.138, 0, 0.018],
-        [0.068, 0.078, 0.094, 0, -0.008],
-      ]);
-      // Contrast mudguard / side swoosh accent + ankle collar
-      tube(foot, shoeAcc, 0, 0.078, -0.008, 0.082, 0.026, 0.096, 1, !glowSole);
-      box(foot, shoeAcc, 0, 0.068, 0.072, 0.056, 0.062, 0.018).rotation.x = -0.38; // Sneaker tongue
-      // Chunky sculpted platform outsole
+        [-0.082, 0.088, 0.174, 0, 0.054],
+        [-0.042, 0.092, 0.176, 0, 0.048],
+        [0.012, 0.084, 0.142, 0, 0.02],
+        [0.076, 0.078, 0.096, 0, -0.006],
+      ], 30, 0, true, 0, BAND_SHOE);
       shape(foot, glowSole ? shoeAcc : white, [
-        [-0.116, 0.092, 0.178, 0, 0.054],
-        [-0.074, 0.096, 0.18, 0, 0.052],
-      ], 26, 0, !glowSole);
+        [-0.118, 0.094, 0.182, 0, 0.056],
+        [-0.078, 0.097, 0.184, 0, 0.054],
+      ], 28, 0, !glowSole);
       if (heel) box(foot, shoeAcc, 0, -0.085, -0.055, 0.048, 0.068, 0.048);
-      for (let i = 0; i < 3; i++) box(foot, white, 0, 0.042 - i * 0.022, 0.098 + 0.024 * i, 0.078, 0.008, 0.012);
 
       limbs.push({ s, arm, elbow, hand, leg, knee, foot });
     }
@@ -2156,7 +2725,7 @@
       }
     }
 
-    batchJoints(root);
+    assembleSkinnedCharacter(root, bones, face, customGeos, atlasMat);
     return { root, head, move };
   }
 

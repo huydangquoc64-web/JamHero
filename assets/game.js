@@ -1268,7 +1268,8 @@
         screenShake *= 0.86;
       }
 
-      // 1. BPM-pulsing Neon Stage Spotlights
+      const glass = !!canvas.previousElementSibling?.classList.contains('show3d');
+      // A light pulse over the dancers, or a standalone board when 3D is off.
       const bgGrad = ctx.createRadialGradient(w / 2, h * 0.42, 20, w / 2, h * 0.5, Math.max(w, h) * 0.72);
       if (isFever) {
         bgGrad.addColorStop(0, `rgba(255, 209, 102, ${0.14 + beatPulse * 0.16})`);
@@ -1279,9 +1280,11 @@
         bgGrad.addColorStop(0.55, `rgba(162, 119, 64, ${0.05 + beatPulse * 0.06})`);
         bgGrad.addColorStop(1, 'rgba(8, 12, 23, 0)');
       }
+      ctx.globalAlpha = glass ? .28 : 1;
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, w, h);
 
+      ctx.globalAlpha = 1;
       const errAge = now - wrongFlashAt;
       if (wrongFlashAt && errAge < 260) {
         ctx.fillStyle = `rgba(255, 58, 92, ${0.18 * (1 - errAge / 260)})`;
@@ -1289,8 +1292,8 @@
       }
 
       // Floor equalizer bars
-      const eqBars = 24;
-      const eqW = w / eqBars;
+      const eqBars = glass ? 0 : 24;
+      const eqW = w / 24;
       for (let i = 0; i < eqBars; i++) {
         const wave = 0.35 + 0.65 * Math.abs(Math.sin(adjTime * (bpm / 30) + i * 0.65));
         const bh = (18 + beatPulse * 38) * wave;
@@ -1305,7 +1308,29 @@
       const revealNext = bar?.resolved && !bar.hasRestAfter && nextBar && !nextBar.skipped;
       const displayBar = inRest || skipping ? null : revealNext ? nextBar : bar;
       const panelW = Math.min(w * 0.97, 800);
-      const panelX = (w - panelW) / 2;
+      const stripH = glass ? Math.min(82, Math.max(48, h*.15)) : Math.min(116, Math.max(66, h * 0.255));
+      const stripY = glass ? h - stripH/2 - Math.min(38, h*.068) : h * .44;
+      const stripW = glass ? Math.min(panelW, Math.max(456, stripH*8.4)) : panelW;
+      const stripX = (w-stripW)/2;
+      const barY = glass ? stripY-stripH/2-21 : h*.69;
+      const barH = glass ? 21 : 26;
+      const trackW = Math.min(384, panelW - 48);
+      const stacked = glass && stripW-trackW<152;
+      const trackX = glass && !stacked ? stripX+stripW-trackW : (w-trackW)/2;
+      const readyForSpace = displayBar && !displayBar.resolved && displayBar.cursor >= displayBar.arrows.length;
+      function caption(text,x,y,maxWidth,ink,font) {
+        ctx.save();
+        ctx.font=font;
+        ctx.textAlign='center';
+        ctx.textBaseline='middle';
+        ctx.lineJoin='round';
+        ctx.strokeStyle='#110e18eb';
+        ctx.lineWidth=4;
+        ctx.strokeText(text,x,y,maxWidth);
+        ctx.fillStyle=ink;
+        ctx.fillText(text,x,y,maxWidth);
+        ctx.restore();
+      }
 
       // 2. Top Status Pill
       const topY = Math.max(24, h * 0.11);
@@ -1318,28 +1343,31 @@
         const hint = isDuet ? (myColorHex === '#00f0ff' ? tr('PHÍM CYAN') : tr('PHÍM HỒNG')) : `${bpm} BPM`;
         const status = displayBar.isFinish?tr('1 ĐỎ · ĐẢO CHIỀU'):displayBar.del?tr('DEL · 3 ĐỎ · +30%'):hint;
         ctx.fillStyle = inRest ? '#bc8aff' : displayBar.isFinish ? '#ffd166' : isDuet ? myColorHex : '#eceae1';
-        ctx.fillText(`${stage} · ${status}`, w / 2, topY, panelW);
+        if (glass) {
+          const text = stage + ((displayBar.del || displayBar.isFinish) && (!stacked || stripW>435) ? ' · '+status : '');
+          caption(text, stacked ? trackX+trackW*.30 : (stripX+trackX)/2, stacked ? barY-24 : barY,
+            stacked ? trackW*.60 : trackX-stripX-12,ctx.fillStyle,stacked?'italic 800 17px Display,sans-serif':'italic 800 21px Display,sans-serif');
+        } else ctx.fillText(`${stage} · ${status}`, w / 2, topY, panelW);
       }
 
       // 3. Main Audition Arrow Strip Panel
-      const stripY = h * 0.44;
-      const stripH = Math.min(116, Math.max(66, h * 0.255));
+
 
       ctx.save();
-      ctx.fillStyle = inRest ? '#12132cdd' : '#131412fa';
-      ctx.strokeStyle = inRest ? '#bc8affbb' : isFever ? '#ffd166' : displayBar?.isFinish ? '#ffd166aa' : '#626158';
+      ctx.fillStyle = glass ? (inRest ? '#241637aa' : '#0e0a148e') : inRest ? '#12132cdd' : '#131412fa';
+      ctx.strokeStyle = inRest ? '#bc8affbb' : isFever ? '#ffd166' : displayBar?.isFinish ? '#ffd166aa' : glass ? '#fff7e694' : '#626158';
       ctx.lineWidth = isFever || inRest ? 2.5 : 1.5;
       ctx.shadowColor = inRest ? '#bc8aff66' : isFever ? '#ffd16688' : '#16171433';
       ctx.shadowBlur = isFever ? 24 : 12;
       ctx.beginPath();
-      ctx.roundRect(panelX, stripY - stripH / 2, panelW, stripH, 18);
+      ctx.roundRect(stripX, stripY - stripH / 2, stripW, stripH, glass ? stripH/2 : 18);
       ctx.fill();
       ctx.stroke();
       ctx.restore();
 
       if (displayBar && adjTime >= displayBar.startTime - barSec * 1.15) {
         const count = displayBar.arrows.length;
-        const maxR = Math.min(39,(panelW-16)/(count*2.26),(stripH-(isDuet?14:0))*.39);
+        const maxR = Math.min(39,(stripW-16)/(count*2.26),(stripH-(isDuet?14:0))*.39);
         const gap = maxR*2.26;
         const startX = (w-gap*(count-1))/2;
 
@@ -1353,7 +1381,7 @@
             isDuet?(ownerIsMe?tr('BẠN'):maxR<24?tr('ĐỘI'):tr('ĐỒNG ĐỘI')):'',ownerColor,now);
         }
 
-        if (!displayBar.resolved && displayBar.cursor >= displayBar.arrows.length) {
+        if (!glass && readyForSpace) {
           ctx.font = 'italic 800 18px Display, sans-serif';
           ctx.fillStyle = inRest ? '#bc8aff' : '#ffd166';
           ctx.shadowColor = inRest ? '#bc8aff' : '#ffd166';
@@ -1384,20 +1412,14 @@
         ctx.font = 'bold 16px Be, sans-serif';
         ctx.fillStyle = '#dddace';
         ctx.textAlign = 'center';
-        ctx.fillText(tr('Đang đếm nhịp mở đầu… Chuẩn bị!'), w / 2, stripY);
+        ctx.fillText(tr('Đang đếm nhịp mở đầu… Chuẩn bị!'), w / 2, stripY, stripW-30);
       }
 
       // 4. Iconic Audition Metronome Bar + Piecewise-Locked Gliding Beat Ball + BEAT 4 PERFECT ZONE!
-      const barY = h * 0.69;
-      const barH = 26;
-      // Limit visual travel on wide boards without changing beat phase or Space timing.
-      const trackW = Math.min(384, panelW - 48);
-      const trackX = (w - trackW) / 2;
-
       ctx.beginPath();
       ctx.roundRect(trackX, barY - barH / 2, trackW, barH, 13);
-      ctx.fillStyle = '#242521';
-      ctx.strokeStyle = inRest ? '#5b4b8a' : '#68665d';
+      ctx.fillStyle = glass ? '#100d18a6' : '#242521';
+      ctx.strokeStyle = glass ? (readyForSpace ? '#ffda71' : '#fff9') : inRest ? '#5b4b8a' : '#68665d';
       ctx.lineWidth = 2;
       ctx.fill();
       ctx.stroke();
@@ -1449,6 +1471,7 @@
         ctx.lineWidth = b === 3 ? 2.5 : isCurrentBeat ? 2 : 1;
         ctx.stroke();
 
+        if (glass) continue;
         ctx.font = isCurrentBeat ? 'bold 12px Be, sans-serif' : 'bold 11px Be, sans-serif';
         ctx.fillStyle = b === 3 && !inRest && !skipping ? '#ffd166' : isCurrentBeat ? '#ffffff' : '#b8b8ad';
         ctx.textAlign = 'center';
@@ -1459,12 +1482,15 @@
         );
       }
 
+      if (glass && !inRest && !skipping) {
+        caption('SPACE',zoneX,barY-(stacked?24:19),78,readyForSpace?'#ffdf77':'#fff4cf','bold 11px Be,sans-serif');
+      }
       const ballX = trackX + trackW * ballFrac;
       const inZone = !skipping && !inRest && bar && Math.abs(adjTime - bar.spaceTargetTime) <= AUDITION_PERFECT;
 
       ctx.save();
       ctx.beginPath();
-      ctx.arc(ballX, barY, inZone ? 16 : 13, 0, Math.PI * 2);
+      ctx.arc(ballX, barY, glass ? (inZone ? 12 : 9) : inZone ? 16 : 13, 0, Math.PI * 2);
       ctx.fillStyle = inRest ? '#bc8aff' : inZone ? '#ffffff' : isFever ? '#ffd166' : '#6ee4c8';
       ctx.shadowColor = inRest ? '#bc8aff' : inZone ? '#ffd166' : '#6ee4c8';
       ctx.shadowBlur = inZone ? 28 : 16;
@@ -1477,7 +1503,9 @@
         ctx.fillStyle = 'rgba(165, 182, 214, 0.58)';
         ctx.textAlign = 'center';
         const previewGlyphs = previewTarget.arrows.map((a) => (a.red?'!':'')+ARROWS[a.dir].glyph).join(' ');
-        ctx.fillText(`${tr("Tiếp theo ·")} ${previewTarget.isFinish ? "Finish Move" : `${tr("Cấp")} `+previewTarget.level+" · "+previewTarget.turn+"/"+previewTarget.turns}   ${previewGlyphs}`, w / 2, h * 0.87, panelW);
+        if (glass) {
+          if(h>345)caption(`${tr('Tiếp theo ·')} ${previewGlyphs}`,w/2,h-13,panelW,'#fff','bold 12px Be,sans-serif');
+        } else ctx.fillText(`${tr("Tiếp theo ·")} ${previewTarget.isFinish ? "Finish Move" : `${tr("Cấp")} `+previewTarget.level+" · "+previewTarget.turn+"/"+previewTarget.turns}   ${previewGlyphs}`, w / 2, h * 0.87, panelW);
       }
 
       // 5. Explosive Shockwaves & Starburst Particles
@@ -1524,7 +1552,7 @@
           const baseSz = Math.min(w * 0.082, h * 0.135, 62);
           const pop = 1 + 0.32 * Math.exp(-age / 65);
           const sz = baseSz * pop;
-          const jy = h * 0.24 - Math.min(16, age * 0.02);
+          const jy = (glass ? Math.min(h*.5,barY-(stacked?56:32)-sz*.72) : h*.24) - Math.min(16, age * 0.02);
 
           ctx.font = `italic 800 ${sz}px Display, sans-serif`;
           ctx.textAlign = 'center';
@@ -1580,7 +1608,8 @@
             ctx.shadowBlur = 0;
             ctx.font = 'bold 14px Be, sans-serif';
             ctx.fillStyle = judgeSub ? '#ffcf87' : '#ffffff';
-            ctx.fillText(judgeSub || lastPointsPopup,w/2,jy+Math.min(sz*.71,h*.081),panelW);
+            if (glass) caption(judgeSub || lastPointsPopup,w/2,jy+Math.min(sz*.74,h*.088),panelW,ctx.fillStyle,ctx.font);
+            else ctx.fillText(judgeSub || lastPointsPopup,w/2,jy+Math.min(sz*.71,h*.081),panelW);
           }
           ctx.restore();
         }
