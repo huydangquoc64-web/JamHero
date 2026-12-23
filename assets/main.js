@@ -187,22 +187,46 @@
     const list=$id('catalogRows');
     if(!list)return;
     const locked=!bridge.isEffectiveHost()||state.mode===3||state.countdownActive;
-    let available=0;
-    list.replaceChildren();
-    for(const [code,title,level,bpm] of catalog26){
-      const row=localRows.find(r=>r.catalog===code);
-      if(row)available++;
+    const missing=$id('catalogMissing');
+    list.replaceChildren();missing.replaceChildren();
+    const normalize=t=>t.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]/gu,'');
+    const matched=new Set();
+    let count=0;
+    function playable(row,code,title,info){
       const btn=document.createElement('button');
-      btn.className='lbTrack';
-      btn.style.width='100%';
-      btn.dataset.catalog=code;
+      btn.className='lbTrack';btn.style.width='100%';
+      if(code)btn.dataset.catalog=code;
       btn.disabled=locked||loadingLocal||state.mp3Analyzing;
-      btn.innerHTML=`<span class="lbMeta"><b>${escapeHtml(title)}</b><small>${code} · ${bpm} BPM · Cấp ${level}</small></span>
-        <span class="lbAvail"><em>${row?'▶ CHƠI':'+ GHÉP NHẠC'}</em></span>`;
+      btn.innerHTML=`<span class="lbMeta"><b>${escapeHtml(title)}</b><small>${info}</small></span><span class="lbAvail"><em>CHỌN</em></span>`;
       btn.onclick=()=>list.choose(code,row);
       list.append(btn);
+      matched.add(row.key);
     }
-    $id('catalogCount').textContent=available+' / 26 có nhạc';
+    for(const [code,title,level,bpm] of catalog26){
+      const row=localRows.find(r=>r.catalog===code)||localRows.find(r=>{
+        if(r.catalog||r.midi)return false;
+        const name=normalize(r.name.replace(/\.[^.]+$/,''));
+        return [code,normalize(title),'audition'+normalize(title),code+normalize(title)].includes(name);
+      });
+      if(row){
+        playable(row,code,title,code+' · '+bpm+' BPM · Cấp '+level);
+        count++;
+      }else{
+        const item=document.createElement('div');
+        item.style='display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #ffffff17';
+        item.innerHTML=`<span>${escapeHtml(title)}<br><small>${code} · ${bpm} BPM</small></span>`;
+        const link=document.createElement('button');
+        link.textContent='Ghép file';link.disabled=locked||loadingLocal;
+        link.onclick=()=>list.choose(code,null);
+        item.append(link);missing.append(item);
+      }
+    }
+    for(const row of localRows)if(!matched.has(row.key))playable(row,null,row.name,row.midi?'MIDI':'Nhạc của tôi');
+    if(!list.childElementCount&&!Songs.BUILTIN_SONGS.length){
+      list.innerHTML='<div style="padding:16px;line-height:1.6;color:#bad0e7">Chưa có nhạc trên trình duyệt này. Thêm bài ở <b>Nhạc của tôi</b> hoặc chọn <b>Jam nhanh</b> để chơi ngay.</div>';
+    }
+    $id('catalogCount').textContent=(26-count)+' bài chưa có nhạc';
+    missing.closest('details').hidden=count===26;
   }
   function drawLibrary(){
     drawCatalog();
@@ -706,11 +730,12 @@
     const indices = Songs.BUILTIN_SONGS.map((_, i) => i);
     const start = Songs.libraryStart || 0;
     const builtInHtml = `
+      <div id="catalogRows" style="display:grid;gap:6px;flex:none"></div>
       <details style="flex:none;border:1px solid #3c5978;border-radius:10px;padding:10px;background:#101d34">
-        <summary style="cursor:pointer;color:#89eaff;font-weight:bold">Beat Up · 26 bài <small id="catalogCount" style="float:right"></small></summary>
-        <p style="font-size:12px;line-height:1.5">Chọn bài để ghép file nhạc trên máy. Game tự tạo nốt 6K. Bạn có thể thêm LRC hoặc JSON ở mục Nhạc của tôi.</p>
+        <summary style="cursor:pointer;color:#89eaff;font-weight:bold">Beat Up · <span id="catalogCount"></span></summary>
+        <p style="font-size:12px;line-height:1.5">Danh mục tham khảo. File đã lưu trùng tên hoặc mã bài sẽ tự hiện trong danh sách chơi.</p>
         <input hidden type="file" accept=".mp3,.wav,.ogg,.m4a,.flac,.aac" id="catalogPick">
-        <div id="catalogRows" style="display:grid;gap:6px"></div>
+        <div id="catalogMissing"></div>
       </details>` + indices.slice(start).concat(indices.slice(0,start)).map(i => {
       const s = Songs.BUILTIN_SONGS[i];
       const rec = profile.records[s.id];
@@ -960,7 +985,7 @@
       goals[goalMode()]=e.target.value;
     });
     mountCycle(activeSong,isHost);
-    const selected = main.querySelector('.lbTrack.on');
+    const selected = state.selectedBuiltInIdx>0 && main.querySelector('.lbTrack.on');
     if (selected) {
       const list = selected.closest('.lbList');
       const gap = selected.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom;
@@ -974,6 +999,7 @@
     return [s.isMp3?'audio':'midi',s.id,s.fileTitle||s.title,Math.round(s.duration)].join('|');
   }
   function fileMissing(){
+    if(state.songTab===0)return !getActiveSong();
     return state.songTab===1 && (!selectedFile()||state.customSyncProgress<1||state.mp3Analyzing||
       (!bridge.isEffectiveHost() && state.hostFile!==selectedFile()));
   }
@@ -1070,7 +1096,8 @@
           if(row)file=cache?.file;
           if(!file)throw Error();
           if(!bridge.isEffectiveHost()||state.page!=='lobby'||state.countdownActive||state.songTab!==0)return;
-          state.songTab=1;state.ready=false;state.beatUp=true;state.keyMode=6;
+          state.songTab=1;state.ready=false;
+          if(code){state.beatUp=true;state.keyMode=6;}
           await handleUploadedFile(file,cache?.meta||null,code);
         }catch{toast('Không mở được bài. Hãy thử ghép lại file nhạc.')}
         finally{loadingLocal=false;drawLibrary();drawCatalog()}
