@@ -628,6 +628,9 @@
     "♂ Boutique Nam": "Men’s boutique",
     "Xem": "View",
     "🌪 Xoay Pirouette & Kick": "🌪 Pirouette & Kick",
+    "👑 Độc quyền · like JENNIE": "👑 Exclusive · like JENNIE",
+    "★ Vũ đạo gốc": "★ Original choreo",
+    "Đang phát vũ đạo gốc theo từng câu hát của like JENNIE.": "Playing the full song-synced original choreography for like JENNIE.",
     "Chơi": "Play",
     "Tự do": "Free play"
 };

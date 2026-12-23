@@ -1746,8 +1746,19 @@
           while(b-a>1){const m=(a+b)>>1;if(grid[m]<=time)a=m;else b=m}
           beat=a+(time-grid[a])/Math.max(.05,grid[b]-grid[a]);
         }
+        const rawGrid=song.manualBpmOverride ? null : song.beatGrid;
+        let songBeat=(time-beatOffsetSec)/beatSec;
+        if(rawGrid?.length>1){
+          let a=0,b=rawGrid.length-1;
+          while(b-a>1){const m=(a+b)>>1;if(rawGrid[m]<=time)a=m;else b=m}
+          songBeat=a+(time-rawGrid[a])/Math.max(.05,rawGrid[b]-rawGrid[a]);
+        }
         return {
           beat,
+          songBeat,
+          songTime:time,
+          songId:song.id||'',
+          songTitle:song.title||'',
           level:falling?Math.min(9,4+Math.floor(stats.combo/15)):bar?.level||1,
           bpm, seed: Number(seed) || 2026,
           barLevel:idx=>bars[idx]?.level||1,

@@ -457,3 +457,44 @@ test('v4 SkinnedMesh + Skeleton rig, 1024x1024 UV Garment Atlas, BackSide outlin
   }
   assert.ok(multiBoneVerts > 400, `Expected >400 smoothly blended joint vertices across shoulders/elbows/waist/hips/knees, got ${multiBoneVerts}`);
 });
+
+test("Exclusive 'like JENNIE' choreography activates automatically by song, syncs room dancers across 261 beats with minWorldY >= -0.02, and supports Shop preview & Finish Finale", () => {
+  assert.equal(Dance.isExclusiveSong({ id: 'library-like-jennie', title: 'like JENNIE' }), 'like-jennie');
+  assert.equal(Dance.isExclusiveSong({ songTitle: "[Kpop] JENNIE 'Like Jennie' Mirror" }), 'like-jennie');
+  assert.equal(Dance.isExclusiveSong({ id: 'library-rasputin', title: 'Rasputin' }), null);
+  assert.ok(Array.isArray(Dance.EXCLUSIVE_MOVES) && Dance.EXCLUSIVE_MOVES.some((e) => e.moveId === 58 && e.key === 'like-jennie'));
+
+  const scene = new THREE.Scene();
+  // Two dancers with completely different signature schools (Breaking = 1 vs Waacking = 8)
+  const fem = Dance.model(scene, [0, 0, 1, 7, 6, 2, 0, 1, 0, 8]);
+  const male = Dance.model(scene, [1, 1, 0, 0, 0, 0, 0, 1, 0, 1]);
+
+  const seenSegments = new Set();
+  for (let sb = 0; sb <= 261; sb += 0.25) {
+    const state = { songId: 'library-like-jennie', songTitle: 'like JENNIE', songBeat: sb, bpm: 130 };
+    fem.move(sb, 7, { kind: 'P', chain: 5, b: Math.floor(sb / 4) * 4, snapBeat: Math.floor(sb / 4) * 4 }, 0, state);
+    male.move(sb, 7, { kind: 'P', chain: 2, b: Math.floor(sb / 4) * 4, snapBeat: Math.floor(sb / 4) * 4 }, 0, state);
+    assertFiniteTree(fem.root);
+    assertFiniteTree(male.root);
+    assert.equal(fem.lastDebug.exclusive, 'like-jennie');
+    assert.equal(fem.lastDebug.comboKey, male.lastDebug.comboKey, `Room dancers must synchronize onto identical 'like JENNIE' segment at beat ${sb}`);
+    assert.ok(fem.lastDebug.minWorldY >= -0.02, `Female floor penetration at like JENNIE beat ${sb}: ${fem.lastDebug.minWorldY}`);
+    assert.ok(male.lastDebug.minWorldY >= -0.02, `Male floor penetration at like JENNIE beat ${sb}: ${male.lastDebug.minWorldY}`);
+    seenSegments.add(fem.lastDebug.comboKey);
+  }
+  assert.ok(seenSegments.size >= 40, `Expected >= 40 distinct choreographed sections across full song, got ${seenSegments.size}`);
+
+  // Verify 4-beat 'like JENNIE' Queen Finish Finale (finishVariant === 4) & seamless rejoin at el >= 4.65
+  const finFx = { kind: 'F', chain: 9, b: 120, snapBeat: 120, moveTurn: 15, longCycle: true };
+  for (const el of [0.3, 1.4, 2.5, 3.5, 4.3, 5.2]) {
+    fem.move(120 + el, 9, finFx, 0, { songId: 'library-like-jennie', songBeat: 120 + el, bpm: 130 });
+    assertFiniteTree(fem.root);
+    assert.equal(fem.lastDebug.finishVariant, 4);
+    assert.ok(fem.lastDebug.minWorldY >= -0.02);
+  }
+
+  // Verify Shop preview (moveId === 58)
+  fem.move(12.5, 8, { kind: 'P', chain: 4, t: 0.2 }, 0, { demo: true, moveId: 58, bpm: 130 });
+  assert.equal(fem.lastDebug.exclusive, 'like-jennie');
+  assertFiniteTree(fem.root);
+});

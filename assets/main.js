@@ -1878,7 +1878,7 @@
       <div id="stage" class="${beatUpOn() ? 'beatUp'+(state.spaceEvery?' withSpace':'') : ''}" style="--mine:${mineColor}">
         <div class="deckinfo">
           <strong>${escapeHtml(song?.title || '')}</strong>
-          <span style="color:${mineColor}">${beatUpOn() ? 'Beat Up · ' : ''}${state.keyMode} ${tr("Phím ·")} ${beatUpOn() && !song?.isMp3 ? (charts.has(song) ? tr('Theo lời') : tr('Theo giai điệu')) : (song?.bpm || 120) + ' BPM'} · ${beatUpOn() && scoreMeta.id === 'audition' ? 'Classic' : scoreMeta.name}</span>
+          <span style="color:${mineColor}">${beatUpOn() ? 'Beat Up · ' : ''}${state.keyMode} ${tr("Phím ·")} ${beatUpOn() && !song?.isMp3 ? (charts.has(song) ? tr('Theo lời') : tr('Theo giai điệu')) : (song?.bpm || 120) + ' BPM'} · ${beatUpOn() && scoreMeta.id === 'audition' ? 'Classic' : scoreMeta.name}${dance.isExclusiveSong?.(song) ? ` · <b style="color:#ffd166">${tr("★ Vũ đạo gốc")}</b>` : ''}</span>
           <span class="clock" id="gclock">0:00 / ${Songs.formatDuration(song?.duration || 0)}</span>
         </div>
         <div class="track"><div id="gtrack" style="width:0%"></div></div>
@@ -2081,7 +2081,7 @@
     updateResultLeaderboard(won, duetSynergy);
 
     $id('res-home')?.addEventListener('click', () => navigate('lobby'));
-    dance.show(main.querySelector('.podium'),{venue,result:true,players:()=>[{id:'me',look:dance.look(),winner:main.querySelector('.playerRow.mine')?.classList.contains('leader')}]});
+    dance.show(main.querySelector('.podium'),{venue,result:true,session:()=>({songId:state.activeMatchSong?.id||'',songTitle:state.activeMatchSong?.title||''}),players:()=>[{id:'me',look:dance.look(),winner:main.querySelector('.playerRow.mine')?.classList.contains('leader')}]});
     $id('res-lobby')?.addEventListener('click', () => { state.mobileLobbyStep = 0; navigate('lobby'); });
     $id('res-rematch')?.addEventListener('click', () => {
       if (isHost) {state.mobileLobbyStep=0;navigate('lobby');}

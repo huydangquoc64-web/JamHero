@@ -267,6 +267,18 @@
     ...FINISH_MOVES.map((f) => f.name),
   ];
 
+  const EXCLUSIVE_MOVES = [
+    { moveId: 58, key: 'like-jennie', songId: 'library-like-jennie', bpm: 130, label: '👑 Độc quyền · like JENNIE' },
+  ];
+
+  function isExclusiveSong(s) {
+    if (!s) return null;
+    if (s.exclusive === 'like-jennie') return 'like-jennie';
+    const tag = `${s.id || ''} ${s.songId || ''} ${s.title || ''} ${s.songTitle || ''}`;
+    if (/like[\s._-]*jennie/i.test(tag)) return 'like-jennie';
+    return null;
+  }
+
   const validIdx = (v, len) => (Number.isInteger(v) && v >= 0 && v < len ? v : 0);
 
   // 10-int look: [gender, skin, iris, hairStyle, top, bottom, shoe, extra, hairColor, school]
@@ -3449,12 +3461,770 @@
       }
     }
 
+    // ==========================================================================
+    // EXCLUSIVE SONG-LOCKED CHOREOGRAPHY: JENNIE — "like JENNIE" (Dance Mirror)
+    // Mapped beat-for-beat (songBeat 0..261 at 130 BPM) from the Mirror Mode video:
+    //  - 00..18  (0:00-0:10): Side-profile standby -> Overhead arm-wrap walk -> Stutter neck-touch & wide cargo hip-pops
+    //  - 18..53  (0:10-0:26): "Special edition / AI couldn't copy" palm-clasp & wave -> "Hot tea" W-pop -> "No exes" giant overhead X-cross -> "Miss me" lean -> "Don't bore us" A-frame freeze -> "Take us to the chorus" sky punch
+    //  - 53..86  (0:26-0:41): Chorus 1 "Who wanna rock with Jennie" wide skater sway & kicks -> "Hair done nails done" high side kicks -> "Obsessed" Bicep-Flex -> Viral Horizontal-Elbow "Like Jennie" Chest-Point groove
+    //  - 86..118 (0:41-0:56): Post-Chorus crisscross hops -> "Jennie x4" hip-tick walk -> Egyptian flat-palm chin glide -> Single & Double index-finger attitude poses
+    //  - 118..166(0:56-1:18): Rap "Moshpit" vertical sky-reach -> "Priceless / DNA" Matrix back-arch -> "Out of my way" jump squat -> Ultra-wide stance chest hits, 360° head-whip & "Keep shading / Guilty" side-lean
+    //  - 166..213(1:18-1:40): Chorus 2 Iconic Hands-Behind-Head Deep Squat Bounce -> Hair-whip & high kick -> Chest-point & sensual S-roll -> Runway hip-isolation walk
+    //  - 213..261(1:40-2:02): Outro Legendary 1:41 Deep Horse-Squat Diagonal Sky-Point -> Forearm slashes & 360° whip -> Phonk wide-stance Dance Break -> Over-shoulder hip-lock -> Runway walk-off & final pose
+    // ==========================================================================
+    const LJ_CUTS = [
+      2, 6, 12, 18, 22, 26, 31, 35, 38, 41, 44, 48, 51, 53,
+      61, 65, 69, 72, 75, 86, 92, 100, 104, 108, 114, 118,
+      123, 127, 131, 135, 139, 144, 151, 159, 166, 175, 183, 191, 200,
+      213, 218, 230, 248, 256,
+    ];
+    const pLjA = new Float32Array(POSE_LEN), pLjB = new Float32Array(POSE_LEN);
+
+    function ljSegOf(b) {
+      let idx = 0;
+      while (idx < LJ_CUTS.length && b >= LJ_CUTS[idx]) idx++;
+      return idx;
+    }
+
+    function writeLikeJennieSegment(out, seg, b) {
+      resetPose(out);
+      const ph = b * pi;
+      const s1 = snapWave(ph), c1 = cos(ph), s2 = sin(ph * 2), c2 = cos(ph * 2);
+      const s05 = sin(ph * 0.5);
+      const pop = Math.pow((1 - c2) * 0.5, 0.8);
+      const bounce = Math.abs(sin(ph));
+      const stepAlt = s1 >= 0 ? 1 : -1;
+
+      switch (seg) {
+        case 0: { // [0..2] 0:00-0:02.5 Intro Side-Profile Standby ("Ha, come on, it's gonna be hard")
+          const nod = Math.max(0, sin((b - 0.4) * pi * 2));
+          out[0] = 0.24; out[1] = 1.382 - 0.018 * nod;
+          out[4] = -1.32; out[5] = 0.05;
+          out[6] = 0.04 + 0.05 * nod; out[8] = -0.05;
+          out[9] = 0.08 * nod - 0.03; out[10] = 0.22;
+          out[12] = 0.1; out[14] = -0.22; out[15] = -0.28;
+          out[17] = 0.1; out[19] = 0.22;  out[20] = -0.28;
+          break;
+        }
+        case 1: { // [2..6] 0:02.5-0:04.8 Walk Across + Dramatic Overhead Arm-Wrap & Back-Turn
+          const u = clamp((b - 2) / 4, 0, 1);
+          const wrap = sin(u * pi);
+          out[0] = lerp(0.24, -0.04, smooth(u));
+          out[1] = 1.375 - 0.05 * pop;
+          // Turn from side (-1.32) -> back (-2.75) -> 3/4 front (-0.48)
+          out[4] = u < 0.55 ? lerp(-1.32, -2.75, smooth(u / 0.55)) : lerp(-2.75, -0.48 - pi * 2, smooth((u - 0.55) / 0.45));
+          out[6] = 0.06; out[7] = 0.22 * wrap;
+          out[9] = -0.06; out[10] = 0.42 * wrap; // glance back at mirror!
+          out[12] = -0.45 - 1.55 * wrap; out[14] = -0.35 - 0.95 * wrap; out[15] = -0.55 - 0.95 * wrap;
+          out[17] = -0.45 - 1.35 * wrap; out[19] = 0.35 + 0.85 * wrap;  out[20] = -0.55 - 0.85 * wrap;
+          out[22] = -0.08 * bounce; out[23] = 0.13 * Math.max(0, s1); out[24] = 0.14 * s1;
+          out[25] = 0.08 * bounce;  out[26] = 0.13 * Math.max(0, -s1); out[27] = -0.14 * s1;
+          break;
+        }
+        case 2: { // [6..12] 0:04.8-0:07.5 Stutter Drum Neck-Touch & Sharp Hip-Pops
+          const u = clamp((b - 6) / 6, 0, 1);
+          const stut = Math.sign(s2) * Math.pow(Math.abs(s2), 0.55);
+          out[0] = 0.09 * s1; out[1] = 1.355 - 0.065 * pop;
+          out[4] = lerp(-0.48, -0.08, smooth(u)) + 0.18 * s1;
+          out[5] = 0.18 * stut;
+          out[6] = 0.07; out[7] = -0.2 * s1; out[8] = -0.16 * stut;
+          out[9] = -0.05; out[10] = 0.18; out[11] = 0.12 * s1;
+          // Left hand touches nape/hair, right hand low on hip!
+          out[12] = -2.02; out[14] = -0.86; out[15] = -1.68;
+          out[17] = -0.22; out[19] = 0.72;  out[20] = -1.35;
+          out[22] = -0.11; out[23] = 0.09 * Math.max(0, s2);
+          out[25] = 0.11;  out[26] = 0.09 * Math.max(0, -s2);
+          break;
+        }
+        case 3: { // [12..18] 0:07.5-0:10.2 Wide Cargo Stance Heavy Bass Groove
+          const hit = snapWave(ph);
+          out[0] = 0.13 * hit; out[1] = 1.32 - 0.075 * pop;
+          out[4] = -0.16 * hit; out[5] = 0.16 * hit;
+          out[6] = 0.1 + 0.08 * pop; out[7] = 0.22 * hit; out[8] = -0.18 * hit;
+          out[9] = 0.08 * pop - 0.04; out[10] = -0.14 * hit;
+          out[12] = -0.35 - 0.18 * pop; out[14] = -0.55; out[15] = -1.05;
+          out[17] = -0.35 - 0.18 * pop; out[19] = 0.55;  out[20] = -1.05;
+          out[22] = -0.16; out[25] = 0.16;
+          out[23] = 0.07 * Math.max(0, -s1); out[26] = 0.07 * Math.max(0, s1);
+          break;
+        }
+        case 4: { // [18..22] 0:10.2-0:12.0 "Special edition & your AI..." (Catwalk Strut + Sternum Palm Clasp!)
+          const u = clamp((b - 18) / 4, 0, 1);
+          const clasp = smooth((u - 0.25) / 0.45);
+          out[0] = 0.08 * s1; out[1] = 1.375 - 0.045 * pop;
+          out[4] = -0.15 * s1; out[5] = 0.12 * s1;
+          out[6] = 0.04; out[7] = 0.16 * s1;
+          out[9] = -0.04; out[11] = 0.1 * clasp;
+          out[12] = lerp(-0.35, -1.02, clasp); out[13] = -0.35 * clasp; out[14] = lerp(-0.48, -0.24, clasp); out[15] = lerp(-0.85, -1.62, clasp);
+          out[17] = lerp(-0.35, -1.02, clasp); out[18] = 0.35 * clasp;  out[19] = lerp(0.48, 0.24, clasp);   out[20] = lerp(-0.85, -1.62, clasp);
+          out[23] = 0.1 * Math.max(0, s1); out[24] = 0.12 * s1;
+          out[26] = 0.1 * Math.max(0, -s1); out[27] = -0.12 * s1;
+          break;
+        }
+        case 5: { // [22..26] 0:12.0-0:13.9 "...couldn't copy" (Dismissive Hand Wave Across Chest + Hip Shift)
+          const u = clamp((b - 22) / 4, 0, 1);
+          const wv = sin(u * pi * 2);
+          out[0] = 0.14 * sin(u * pi); out[1] = 1.37 - 0.05 * pop;
+          out[4] = -0.22; out[5] = 0.16;
+          out[7] = 0.24; out[8] = -0.14;
+          out[10] = -0.18 + 0.14 * wv;
+          // Right hand waves "no-no / couldn't copy", left hand rests on hip!
+          out[17] = -1.22; out[18] = 0.3 * wv; out[19] = 0.55 + 0.32 * wv; out[20] = -1.52; out[31] = 0.45 * sin(ph * 2);
+          out[12] = -0.24; out[14] = -0.76; out[15] = -1.42;
+          break;
+        }
+        case 6: { // [26..31] 0:13.9-0:16.2 "I'm leaving clues in the fitting room..." (Whisper Fingertips at Lips + Knee Lift)
+          const u = clamp((b - 26) / 5, 0, 1);
+          const shh = smooth((u - 0.2) / 0.4);
+          out[0] = -0.08 * s05; out[1] = 1.375 - 0.045 * pop;
+          out[4] = 0.18 * s05; out[5] = -0.12 * s05;
+          out[6] = 0.06; out[7] = -0.16 * s05;
+          out[9] = 0.05 * shh; out[11] = -0.14 * shh;
+          out[12] = lerp(-0.45, -1.52, shh); out[14] = -0.45; out[15] = -1.85;
+          out[17] = lerp(-0.45, -1.42, shh); out[19] = 0.52;  out[20] = -1.78;
+          out[23] = u > 0.55 ? 0.16 * sin(((u - 0.55) / 0.45) * pi) : 0.07 * bounce;
+          break;
+        }
+        case 7: { // [31..35] 0:16.2-0:18.0 "...and it's HOT TEA!" (Sassy Double W-Arm Shoulder Pop!)
+          const pulse = bounce;
+          out[0] = 0.12 * s1; out[1] = 1.345 - 0.065 * pop;
+          out[4] = -0.2 * s1; out[5] = 0.18 * s1;
+          out[6] = -0.04; out[7] = 0.22 * s1; out[8] = -0.16 * s1;
+          out[9] = -0.06; out[10] = -0.15 * s1; out[11] = 0.16 * s1;
+          // Both elbows tucked low, forearms & wrists flicked up in sassy 'W' pose!
+          out[12] = -0.55 - 0.22 * pulse; out[14] = -0.95; out[15] = -1.82; out[28] = 0.45;
+          out[17] = -0.55 - 0.22 * pulse; out[19] = 0.95;  out[20] = -1.82; out[30] = 0.45;
+          out[22] = -0.09; out[25] = 0.09;
+          break;
+        }
+        case 8: { // [35..38] 0:18.0-0:19.2 "No I'm not thinking 'bout..." (Chin-Up Hair Toss Prep)
+          const u = clamp((b - 35) / 3, 0, 1);
+          out[0] = -0.08 * u; out[1] = 1.36 - 0.05 * pop;
+          out[4] = 0.22 * sin(u * pi); out[6] = -0.14 * sin(u * pi);
+          out[9] = -0.28 * sin(u * pi); out[10] = 0.2 * sin(u * pi);
+          out[12] = -0.45; out[14] = -0.62; out[15] = -0.95;
+          out[17] = -0.45; out[19] = 0.62;  out[20] = -0.95;
+          out[22] = -0.14 * u; out[25] = 0.14 * u;
+          break;
+        }
+        case 9: { // [38..41] 0:19.2-0:20.6 "...NO EXES!" (ICONIC Wide Lunge + Giant Overhead 'X' Crossed Forearms!)
+          const u = clamp((b - 38) / 3, 0, 1);
+          const xHold = u < 0.72 ? smooth(u / 0.2) : 1 - smooth((u - 0.72) / 0.28) * 0.35;
+          out[0] = -0.08; out[1] = 1.15 - 0.04 * pop;
+          out[4] = 0.18; out[6] = -0.05; out[7] = -0.16; out[8] = 0.1;
+          out[9] = -0.08; out[10] = -0.1;
+          // Elbows raised high & wide while forearms cross sharply into an 'X' right above the crown/forehead!
+          out[12] = -0.35; out[14] = lerp(-1.45, -2.35, xHold); out[16] = -1.25 * xHold;
+          out[17] = -0.35; out[19] = lerp(1.45, 2.35, xHold);   out[21] = 1.25 * xHold;
+          out[22] = -0.32; out[24] = 0.08;
+          out[25] = 0.32;  out[27] = -0.08;
+          break;
+        }
+        case 10: { // [41..44] 0:20.6-0:22.2 "...know they MISS ME" (Wide Lean Left + Cheek Wave)
+          const wv = sin((b - 41) * pi * 2);
+          out[0] = -0.15; out[1] = 1.28 - 0.04 * pop;
+          out[4] = 0.18; out[5] = -0.18;
+          out[6] = 0.06; out[7] = -0.18; out[8] = 0.24;
+          out[9] = -0.04; out[10] = 0.14; out[11] = -0.18;
+          // Left hand on hip, Right hand raised waving "miss me" near temple!
+          out[12] = -0.25; out[14] = -0.78; out[15] = -1.48;
+          out[17] = -1.38; out[19] = 0.88 + 0.14 * wv; out[20] = -1.58; out[31] = 0.5 * wv;
+          out[22] = -0.2; out[25] = 0.2;
+          break;
+        }
+        case 11: { // [44..48] 0:22.2-0:24.0 "Whole room spinning like it's tipsy" (Circular Ribcage & Wrist Swirl)
+          const sw = (b - 44) * pi;
+          out[0] = 0.12 * cos(sw); out[1] = 1.35 - 0.055 * (1 - cos(sw)) * 0.5;
+          out[3] = 0.14 * sin(sw); out[4] = -0.22 * sin(sw); out[5] = 0.15 * cos(sw);
+          out[6] = 0.16 * sin(sw); out[8] = -0.16 * cos(sw);
+          out[9] = -0.08 * sin(sw); out[11] = 0.14 * cos(sw);
+          out[12] = -0.65 + 0.25 * sin(sw); out[14] = -0.95; out[15] = -1.25; out[29] = 0.6 * cos(sw);
+          out[17] = -0.65 - 0.25 * sin(sw); out[19] = 0.95;  out[20] = -1.25; out[31] = -0.6 * cos(sw);
+          break;
+        }
+        case 12: { // [48..51] 0:24.0-0:25.4 "Don't bore us..." (ICONIC Deadpan Penguin / A-Frame Freeze!)
+          const u = smooth((b - 48) / 0.35);
+          out[0] = 0; out[1] = 1.384;
+          out[4] = -0.12 * u; out[6] = -0.03;
+          out[9] = 0.02; out[10] = 0.12 * u;
+          // Straight arms angled 45 deg out from sides, flat flared wrists, total stillness!
+          out[12] = -0.06; out[14] = -0.84 * u - 0.2 * (1 - u); out[15] = -0.06; out[28] = 0.65 * u;
+          out[17] = -0.06; out[19] = 0.84 * u + 0.2 * (1 - u);  out[20] = -0.06; out[30] = 0.65 * u;
+          out[22] = -0.03; out[25] = 0.03;
+          break;
+        }
+        case 13: { // [51..53] 0:25.4-0:26.5 "...take us to the CHORUS!" (Wide Step + Sky Fist Punch Prep!)
+          const u = smooth((b - 51) / 1.4);
+          out[0] = -0.12 * u; out[1] = lerp(1.384, 1.24, u);
+          out[4] = 0.26 * u; out[6] = 0.08 * u; out[7] = -0.26 * u;
+          out[9] = -0.14 * u;
+          // Viewer-Left arm punches high overhead; Right hand cocks at hip!
+          out[12] = -2.55 * u; out[14] = -0.52; out[15] = -0.32;
+          out[17] = -0.28; out[19] = 0.76; out[20] = -1.38;
+          out[22] = -0.18 * u; out[25] = 0.18 * u;
+          break;
+        }
+        case 14: { // [53..61] 0:26.5-0:30.2 CHORUS 1 DROP: "Whoooo wanna rock with JENNIE!" (Explosive Skater Sway & Cross-Punch!)
+          const dir = mod(b - 53, 4) < 2 ? -1 : 1;
+          const sub = mod(b - 53, 2);
+          const sw = sin((sub / 2) * pi);
+          out[0] = 0.24 * dir * sw;
+          out[1] = 1.29 - 0.08 * pop + 0.04 * bounce;
+          out[4] = -0.34 * dir * sw; out[5] = 0.14 * dir;
+          out[6] = 0.14 + 0.08 * pop; out[7] = 0.38 * dir * sw; out[8] = -0.16 * dir * sw;
+          out[9] = -0.06; out[10] = -0.22 * dir * sw;
+          // Driving cross-body rock punch + opposite trailing arm!
+          if (dir < 0) {
+            out[17] = -1.35; out[18] = 0.45 * sw; out[19] = 0.35; out[20] = -1.15;
+            out[12] = 0.25;  out[14] = -1.25 - 0.3 * sw; out[15] = -0.45;
+            out[25] = 0.24 * sw; out[26] = 0.22 * sw; out[27] = 0.16 * sw;
+            out[22] = -0.14;
+          } else {
+            out[12] = -1.35; out[13] = -0.45 * sw; out[14] = -0.35; out[15] = -1.15;
+            out[17] = 0.25;  out[19] = 1.25 + 0.3 * sw;  out[20] = -0.45;
+            out[22] = -0.24 * sw; out[23] = 0.22 * sw; out[24] = 0.16 * sw;
+            out[25] = 0.14;
+          }
+          break;
+        }
+        case 15: { // [61..65] 0:30.2-0:32.1 "Keep your HAIR DONE..." (High Side Leg Kick + Hair Sweep!)
+          const u = mod(b - 61, 2) / 2;
+          const side = b < 63 ? -1 : 1;
+          const kick = sin(u * pi);
+          out[0] = -0.1 * side * kick; out[1] = 1.35 + 0.04 * kick;
+          out[4] = -0.25 * side * kick; out[6] = -0.08 * kick; out[8] = 0.24 * side * kick;
+          // One hand sweeps behind hair crown, other flares wide for balance!
+          out[12] = side < 0 ? -0.35 : -2.05; out[14] = side < 0 ? -1.65 : -0.88; out[15] = side < 0 ? -0.35 : -1.58;
+          out[17] = side > 0 ? -0.35 : -2.05; out[19] = side > 0 ? 1.65 : 0.88;   out[20] = side > 0 ? -0.35 : -1.58;
+          out[36] = kick * 0.85;
+          out[38] = side < 0 ? -0.95 * kick : -0.06; out[39] = side < 0 ? -0.68 * kick : -0.08; out[40] = 0.12;
+          out[41] = side > 0 ? -0.95 * kick : -0.06; out[42] = side > 0 ? 0.68 * kick : 0.08;   out[43] = 0.12;
+          break;
+        }
+        case 16: { // [65..69] 0:32.1-0:33.9 "...NAILS DONE, like Jennie!" (Knee-Hop + Show Nails in Front!)
+          const nails = b >= 67;
+          out[0] = 0.12 * s1; out[1] = 1.36 + 0.04 * bounce - 0.05 * pop;
+          out[4] = -0.2 * s1; out[5] = 0.15 * s1;
+          out[7] = 0.2 * s1; out[11] = 0.14 * s1;
+          if (!nails) {
+            out[12] = -0.45; out[14] = -2.15; out[15] = -0.55;
+            out[17] = -1.25; out[19] = 0.85;  out[20] = -1.45;
+            out[23] = 0.24 * bounce; out[24] = 0.14 * bounce;
+          } else {
+            // Both hands flick out at chest level showing off manicured nails!
+            out[12] = -1.25; out[14] = -0.58; out[15] = -1.45; out[28] = 0.65;
+            out[17] = -1.25; out[19] = 0.58;  out[20] = -1.45; out[30] = 0.65;
+            out[26] = 0.16 * bounce;
+          }
+          break;
+        }
+        case 17: { // [69..72] 0:33.9-0:35.2 "Got 'em obsessed — Like, like, like..." (Triple Staccato Knee/Hip Pop)
+          const st = Math.abs(s2);
+          out[0] = 0.1 * s1; out[1] = 1.33 - 0.07 * st;
+          out[4] = -0.24 * s1; out[5] = 0.2 * s1;
+          out[6] = 0.1; out[7] = 0.26 * s1;
+          out[12] = -0.65 - 0.35 * st; out[14] = -0.72; out[15] = -1.35;
+          out[17] = -0.65 - 0.35 * st; out[19] = 0.72;  out[20] = -1.35;
+          out[22] = -0.12; out[25] = 0.12;
+          out[23] = 0.12 * Math.max(0, s2); out[26] = 0.12 * Math.max(0, -s2);
+          break;
+        }
+        case 18: { // [72..75] 0:35.2-0:36.6 "...JENNIE, JENNIE!" (ICONIC RIGHT-ARM 90° VERTICAL BICEP FLEX POSE!)
+          const flexPump = Math.abs(sin((b - 72) * pi * 2));
+          out[0] = -0.09; out[1] = 1.35 - 0.035 * flexPump;
+          out[4] = 0.22; out[5] = -0.18;
+          out[6] = -0.05; out[7] = -0.22; out[8] = 0.16;
+          out[9] = -0.05; out[10] = -0.24; out[11] = -0.18;
+          // Viewer-Left hand planted on hip (elbZ = +1.35); Viewer-Right upper arm horizontal (armZ = 1.56) + forearm flexed vertically UP (elbZ = +1.76)!
+          out[12] = -0.12; out[14] = -0.72; out[15] = -0.45; out[16] = 1.35;
+          out[17] = -0.08; out[19] = 1.56;  out[20] = -0.18; out[21] = 1.72 + 0.22 * flexPump; out[31] = 0.45;
+          out[22] = -0.1; out[25] = 0.12; out[26] = 0.06 * flexPump;
+          break;
+        }
+        case 19: { // [75..86] 0:36.6-0:41.5 VIRAL HOOK: "I think I really like JENNIE / Haters don't really like JENNIE / Never ever be!"
+          const local = b - 75;
+          if (local < 8.5) {
+            // Iconic Horizontal-Elbow Double Chest-Point Groove + Swiveling Knee Steps!
+            const tap = Math.abs(s2);
+            const sw = s1;
+            out[0] = 0.13 * sw; out[1] = 1.335 - 0.065 * pop;
+            out[4] = -0.24 * sw; out[5] = 0.16 * sw;
+            out[6] = 0.06 + 0.05 * tap; out[7] = 0.26 * sw; out[8] = -0.14 * sw;
+            out[9] = -0.04; out[10] = -0.16 * sw; out[11] = 0.12 * sw;
+            // Both elbows raised horizontally out at shoulder height, forearms folded flat inward pointing right at chest!
+            out[12] = -0.14; out[14] = -1.58; out[15] = -2.06 - 0.18 * tap; out[16] = -0.18;
+            out[17] = -0.14; out[19] = 1.58;  out[20] = -2.06 - 0.18 * tap; out[21] = 0.18;
+            out[22] = -0.22 + 0.06 * sw; out[23] = 0.13 * Math.max(0, sw); out[24] = 0.12 * sw;
+            out[25] = 0.22 + 0.06 * sw;  out[26] = 0.13 * Math.max(0, -sw); out[27] = -0.12 * sw;
+          } else {
+            // "Never ever be!" — Crisp forearm X-cross in front of chest + windup!
+            const u = (local - 8.5) / 2.5;
+            out[1] = 1.32 - 0.06 * pop; out[6] = 0.1;
+            out[12] = -1.25; out[13] = -0.55; out[14] = -0.35; out[15] = -1.65;
+            out[17] = -1.25; out[18] = 0.55;  out[19] = 0.35;  out[20] = -1.65;
+            out[22] = -0.14 * sin(u * pi); out[25] = 0.14 * sin(u * pi);
+          }
+          break;
+        }
+        case 20: { // [86..92] 0:41.5-0:44.3 "But have you ever met JENNIE x4" (Explosive Jumping Pony-Kicks!)
+          const kick = s1;
+          out[0] = 0.18 * kick; out[1] = 1.36 + 0.075 * bounce - 0.05 * pop;
+          out[4] = -0.28 * kick; out[6] = 0.08; out[7] = 0.3 * kick;
+          out[12] = -0.45 - 0.35 * bounce; out[14] = -1.55 - 0.45 * Math.max(0, -kick); out[15] = -0.85;
+          out[17] = -0.45 - 0.35 * bounce; out[19] = 1.55 + 0.45 * Math.max(0, kick);   out[20] = -0.85;
+          out[22] = -0.16 * Math.max(0, -kick); out[23] = 0.24 * Math.max(0, -kick); out[24] = 0.2 * Math.max(0, -kick);
+          out[25] = 0.16 * Math.max(0, kick);   out[26] = 0.24 * Math.max(0, kick);   out[27] = 0.2 * Math.max(0, kick);
+          break;
+        }
+        case 21: { // [92..100] 0:44.3-0:48.0 "It's Jennie, Jennie, Jennie, Jennie!" (Quarter-Turn Hip-Tick Groove!)
+          const qTurn = b < 96 ? 0.38 : -0.38;
+          const tick = Math.sign(s2) * Math.pow(Math.abs(s2), 0.6);
+          out[0] = 0.11 * s05; out[1] = 1.35 - 0.06 * pop;
+          out[4] = qTurn + 0.14 * tick; out[5] = 0.2 * tick;
+          out[6] = 0.06; out[7] = -qTurn * 0.55; out[8] = -0.18 * tick;
+          out[9] = -0.04; out[10] = -qTurn * 0.45;
+          out[12] = -0.65; out[14] = -0.68; out[15] = -1.45 - 0.2 * bounce;
+          out[17] = -0.65; out[19] = 0.68;  out[20] = -1.45 - 0.2 * bounce;
+          out[23] = 0.11 * Math.max(0, s1); out[26] = 0.11 * Math.max(0, -s1);
+          break;
+        }
+        case 22: { // [100..104] 0:48.0-0:49.9 "But have you ever met..." (Egyptian Horizontal Flat-Palm Chin Glide!)
+          const iso = snapWave(ph);
+          out[0] = 0.1 * iso; out[1] = 1.365 - 0.04 * pop;
+          out[4] = -0.2 * iso; out[7] = 0.2 * iso; out[8] = -0.2 * iso;
+          out[10] = -0.15 * iso; out[11] = 0.24 * iso;
+          // Viewer-Left elbow high horizontal under chin; Viewer-Right arm extended horizontal with flat wrist!
+          out[12] = -1.35; out[14] = -1.35; out[15] = -1.62; out[28] = 0.85;
+          out[17] = -0.25; out[19] = 1.48;  out[20] = -0.25; out[30] = 0.95;
+          break;
+        }
+        case 23: { // [104..108] 0:49.9-0:51.7 Sassy Single Index-Finger Up + Hand-on-Hip Sway!
+          out[0] = -0.12 * s1; out[1] = 1.36 - 0.05 * pop;
+          out[4] = 0.22 * s1; out[5] = -0.2 * s1;
+          out[7] = -0.2 * s1; out[8] = 0.18 * s1;
+          out[9] = -0.05; out[11] = 0.16 * s1;
+          // Viewer-Left hand on hip; Viewer-Right hand raised pointing index finger up beside cheek!
+          out[12] = -0.25; out[14] = -0.78; out[15] = -1.48;
+          out[17] = -1.35; out[19] = 0.72;  out[20] = -1.68; out[30] = -0.25;
+          out[22] = -0.1; out[25] = 0.1;
+          break;
+        }
+        case 24: { // [108..114] 0:51.7-0:54.5 Low Knee-Knock Swivel -> Double Index-Fingers Up!
+          if (b < 111) {
+            // Low knee-knock swivel, hands pointing down between knees!
+            out[0] = 0.12 * s1; out[1] = 1.18 - 0.06 * pop;
+            out[6] = 0.34; out[7] = 0.25 * s1;
+            out[9] = -0.22;
+            out[12] = -0.68; out[14] = -0.22; out[15] = -0.35;
+            out[17] = -0.68; out[19] = 0.22;  out[20] = -0.35;
+            out[22] = -0.15; out[25] = 0.15;
+          } else {
+            // Double Index-Fingers Up at shoulders!
+            out[0] = 0.08 * s1; out[1] = 1.37 - 0.045 * pop;
+            out[5] = 0.16 * s1; out[8] = -0.14 * s1;
+            out[12] = -1.28; out[14] = -0.68; out[15] = -1.65;
+            out[17] = -1.28; out[19] = 0.68;  out[20] = -1.65;
+          }
+          break;
+        }
+        case 25: { // [114..118] 0:54.5-0:56.3 Shoulder Shimmy Transition into Rap
+          const sh = sin(ph * 3);
+          out[0] = 0.1 * s05; out[1] = 1.355 - 0.05 * pop;
+          out[4] = -0.22 * s05; out[6] = 0.08; out[7] = 0.22 * sh; out[8] = -0.12 * sh;
+          out[12] = -0.45; out[14] = -0.62; out[15] = -1.15;
+          out[17] = -0.45; out[19] = 0.62;  out[20] = -1.15;
+          out[22] = -0.14; out[25] = 0.14;
+          break;
+        }
+        case 26: { // [118..123] 0:56.3-0:58.7 RAP: "Circus / Pose once..." (Wide Stance High-Elbow Collarbone Hits!)
+          const hit = Math.abs(s2);
+          out[0] = 0.16 * s1; out[1] = 1.24 - 0.07 * hit;
+          out[4] = -0.24 * s1; out[6] = 0.12 - 0.1 * hit; out[7] = 0.28 * s1;
+          out[9] = -0.06; out[10] = -0.18 * s1;
+          out[12] = -0.95; out[14] = -1.48; out[15] = -1.85;
+          out[17] = -0.95; out[19] = 1.48;  out[20] = -1.85;
+          out[22] = -0.21; out[25] = 0.21;
+          break;
+        }
+        case 27: { // [123..127] 0:58.7-1:00.5 "...make a MOSHPIT!" (Right Arm Vertical Sky-Reach + Hip Groove!)
+          const u = clamp((b - 123) / 4, 0, 1);
+          out[0] = 0.08 * s1; out[1] = 1.36 - 0.055 * pop;
+          out[4] = -0.18 * s1; out[5] = 0.18 * s1;
+          out[6] = -0.06; out[8] = -0.16 * s1;
+          // Viewer-Right arm reaches straight vertically to the ceiling!
+          out[17] = -0.18; out[19] = 2.78; out[20] = -0.12;
+          out[12] = -0.55 - 0.25 * sin(u * pi); out[14] = -0.75; out[15] = -1.25;
+          out[22] = -0.09; out[25] = 0.09;
+          break;
+        }
+        case 28: { // [127..131] 1:00.5-1:02.4 "Deal with me 'cause I'm priceless" (Sharp Hair-Whip Torso Twist)
+          const wh = snapWave(ph);
+          out[0] = 0.12 * wh; out[1] = 1.34 - 0.06 * pop;
+          out[4] = -0.36 * wh; out[6] = 0.14; out[7] = 0.42 * wh;
+          out[9] = -0.18 * wh; out[10] = -0.35 * wh; out[11] = 0.2 * wh;
+          out[12] = -0.65; out[14] = -0.85; out[15] = -1.35;
+          out[17] = -1.55; out[19] = 0.85;  out[20] = -1.55;
+          break;
+        }
+        case 29: { // [131..135] 1:02.4-1:04.2 "Celeb in my D-N-A!" (ICONIC DRAMATIC MATRIX BACK-ARCH at 1:03!)
+          const u = clamp((b - 131) / 4, 0, 1);
+          const arch = sin(Math.min(1, u * 1.15) * pi);
+          out[0] = -0.14 * arch; out[1] = 1.34 - 0.16 * arch;
+          out[4] = -0.35 * arch; out[5] = -0.22 * arch;
+          // Deep dramatic backward + side spine arch!
+          out[6] = -0.52 * arch; out[7] = 0.28 * arch; out[8] = 0.34 * arch;
+          out[9] = -0.24 * arch; out[11] = 0.22 * arch;
+          out[12] = -1.85 * arch - 0.4 * (1 - arch); out[14] = -1.35; out[15] = -0.65;
+          out[17] = -2.15 * arch - 0.4 * (1 - arch); out[19] = 1.75;  out[20] = -0.45;
+          out[22] = -0.16; out[24] = 0.14 * arch;
+          out[25] = 0.18;  out[27] = -0.12 * arch;
+          break;
+        }
+        case 30: { // [135..139] 1:04.2-1:06.0 "Get, get, OUT OF MY WAY!" (Sharp Double Hand Brush-Aside!)
+          const br = snapWave(ph);
+          out[0] = 0.12 * br; out[1] = 1.34 - 0.06 * pop;
+          out[4] = -0.28 * br; out[6] = 0.08; out[7] = 0.34 * br;
+          out[12] = -1.18; out[13] = 0.48 * br; out[14] = -0.78; out[15] = -1.25;
+          out[17] = -1.18; out[18] = 0.48 * br; out[19] = 0.78;  out[20] = -1.25;
+          out[23] = 0.12 * Math.max(0, br); out[26] = 0.12 * Math.max(0, -br);
+          break;
+        }
+        case 31: { // [139..144] 1:06.0-1:08.3 Overhead Jump-Squat -> Slam into Ultra-Wide Power Stance!
+          const u = clamp((b - 139) / 5, 0, 1);
+          if (u < 0.45) {
+            const j = sin((u / 0.45) * pi);
+            out[1] = 1.32 + 0.16 * j;
+            out[12] = -0.35; out[14] = -2.38; out[15] = -0.45;
+            out[17] = -0.35; out[19] = 2.38;  out[20] = -0.45;
+            out[23] = 0.2 * j; out[26] = 0.2 * j;
+          } else {
+            const w = smooth((u - 0.45) / 0.35);
+            out[1] = lerp(1.32, 1.16, w) - 0.05 * pop;
+            out[6] = 0.16 * w;
+            out[12] = -0.55; out[14] = -0.58; out[15] = -0.95;
+            out[17] = -0.55; out[19] = 0.58;  out[20] = -0.95;
+            out[22] = -0.23 * w; out[25] = 0.23 * w;
+          }
+          break;
+        }
+        case 32: { // [144..151] 1:08.3-1:11.5 Wide-Stance Chest Pops + Explosive 360° Head/Hair Whip (1:10)!
+          const local = b - 144;
+          const whip = local >= 4.2 ? sin(clamp((local - 4.2) / 2.2, 0, 1) * pi) : 0;
+          out[0] = 0.08 * s1; out[1] = 1.16 - 0.065 * pop;
+          out[4] = -0.16 * s1; out[6] = 0.14 - 0.26 * whip; out[7] = 0.22 * s1;
+          // Big dramatic circular head/hair whip at 1:10!
+          out[9] = -0.38 * whip + 0.1 * pop;
+          out[10] = 0.42 * sin(local * pi);
+          out[11] = 0.32 * cos(local * pi) * whip;
+          out[12] = -0.48 - 0.2 * pop; out[14] = -0.52; out[15] = -0.85;
+          out[17] = -0.48 - 0.2 * pop; out[19] = 0.52;  out[20] = -0.85;
+          out[22] = -0.23; out[25] = 0.23;
+          break;
+        }
+        case 33: { // [151..159] 1:11.5-1:15.2 "Keep shading / Paved the way / Crave it!" (ICONIC Wide-Stance Deep Right Lean!)
+          const local = b - 151;
+          const shade = local < 3.5 ? sin((local / 3.5) * pi) : 0;
+          out[0] = 0.14; out[1] = 1.18 - 0.045 * pop;
+          out[4] = -0.22; out[5] = 0.22;
+          // Deep cool 28-deg lean to Viewer-Right while Left leg stretches straight!
+          out[6] = -0.08; out[7] = 0.24; out[8] = -0.34;
+          out[9] = -0.08; out[10] = -0.18; out[11] = 0.2;
+          // Left hand on hip; Right hand shades brow ("Keep shading" 1:12) then sweeps torso ("Absoluted / Crave it" 1:14)!
+          out[12] = -0.24; out[14] = -0.78; out[15] = -1.48;
+          if (shade > 0.15) {
+            out[17] = -1.85; out[19] = 0.88; out[20] = -1.78; // Shading forehead!
+          } else {
+            out[17] = -0.85 - 0.35 * bounce; out[19] = 0.62; out[20] = -1.35;
+          }
+          out[22] = -0.24; out[25] = 0.22;
+          break;
+        }
+        case 34: { // [159..166] 1:15.2-1:18.0 "Yes I'm guilty — 잘난 게 죄니" (Both Hands on Hips Wide Attitude Pose!)
+          out[0] = 0.08 * s05; out[1] = 1.24 - 0.04 * pop;
+          out[4] = -0.18; out[5] = 0.18 * s1;
+          out[6] = -0.04; out[7] = 0.18; out[8] = -0.16 * s1;
+          out[9] = -0.06; out[10] = -0.16; out[11] = 0.16 * s1;
+          out[12] = -0.24; out[14] = -0.82; out[15] = -1.52;
+          out[17] = -0.24; out[19] = 0.82;  out[20] = -1.52;
+          out[22] = -0.21; out[25] = 0.21;
+          break;
+        }
+        case 35: { // [166..175] 1:18.0-1:22.2 CHORUS 2 DROP: ICONIC HANDS-BEHIND-HEAD DEEP OPEN-KNEE SQUAT BOUNCE!
+          const bnc = Math.pow((1 - cos(ph * 2)) * 0.5, 0.7);
+          out[0] = 0.08 * s1;
+          out[1] = 0.96 - 0.08 * bnc;
+          out[4] = -0.14 * s1; out[5] = 0.12 * s1;
+          out[6] = 0.06 + 0.05 * bnc; out[7] = 0.16 * s1; out[8] = -0.1 * s1;
+          out[9] = -0.08; out[11] = 0.12 * s1;
+          // Elbows flared wide & up (armZ = +-1.95) while elbZ (+-2.22) clasps both hands cleanly behind head/crown!
+          out[12] = 0.18; out[14] = -1.95; out[15] = 0.25; out[16] = -2.22;
+          out[17] = 0.18; out[19] = 1.95;  out[20] = 0.25; out[21] = 2.22;
+          // Wide splayed-knee butterfly squat!
+          out[36] = 0.92; out[37] = 1;
+          out[38] = -1.08 - 0.14 * bnc; out[39] = -0.58; out[40] = 1.56 + 0.16 * bnc;
+          out[41] = -1.08 - 0.14 * bnc; out[42] = 0.58;  out[43] = 1.56 + 0.16 * bnc;
+          break;
+        }
+        case 36: { // [175..183] 1:22.2-1:25.9 Hair-Whip Rise + Wide Lunge Slide + High Knee Hop!
+          const local = b - 175;
+          if (local < 4) {
+            const side = local < 2 ? -1 : 1;
+            out[0] = 0.22 * side * bounce; out[1] = 1.24 - 0.06 * pop;
+            out[4] = -0.32 * side; out[6] = 0.12; out[7] = 0.36 * side;
+            out[9] = -0.18; out[10] = -0.28 * side;
+            out[12] = -0.45; out[14] = -1.45; out[15] = -0.65;
+            out[17] = -0.45; out[19] = 1.45;  out[20] = -0.65;
+            out[22] = -0.2; out[25] = 0.2;
+          } else {
+            // High athletic knee-drive hop ("obsessed like Jennie" 1:25)!
+            const k = bounce;
+            out[1] = 1.36 + 0.06 * k; out[6] = 0.1;
+            out[12] = -1.25; out[14] = -0.75; out[15] = -1.35;
+            out[17] = -0.65; out[19] = 1.45;  out[20] = -0.95;
+            out[23] = 0.28 * Math.max(0, s1); out[24] = 0.18 * Math.max(0, s1);
+            out[26] = 0.28 * Math.max(0, -s1); out[27] = 0.18 * Math.max(0, -s1);
+          }
+          break;
+        }
+        case 37: { // [183..191] 1:25.9-1:29.6 Smooth 360° Idol Spin + "Like, like, like" Hip Groove!
+          const local = b - 183;
+          if (local < 3) {
+            const u = smooth(local / 3);
+            out[1] = 1.375; out[4] = u * pi * 2;
+            out[12] = -0.45; out[14] = -1.65; out[15] = -0.65;
+            out[17] = -0.45; out[19] = 1.65;  out[20] = -0.65;
+            out[26] = 0.15 * sin(u * pi);
+          } else {
+            out[0] = 0.12 * s1; out[1] = 1.33 - 0.065 * pop;
+            out[4] = -0.22 * s1; out[5] = 0.18 * s1;
+            out[12] = -0.65; out[14] = -0.75; out[15] = -1.35;
+            out[17] = -0.65; out[19] = 0.75;  out[20] = -1.35;
+            out[22] = -0.14; out[25] = 0.14;
+          }
+          break;
+        }
+        case 38: { // [191..200] 1:29.6-1:34.2 Chorus 2 Chest-Point Groove -> Hands-Behind-Head Sensual S-Roll (1:32)!
+          const local = b - 191;
+          if (local < 5.2) {
+            const tap = Math.abs(s2);
+            out[0] = 0.11 * s1; out[1] = 1.34 - 0.06 * pop;
+            out[4] = -0.2 * s1; out[5] = 0.16 * s1;
+            out[12] = -0.14; out[14] = -1.58; out[15] = -2.06 - 0.16 * tap; out[16] = -0.18;
+            out[17] = -0.14; out[19] = 1.58;  out[20] = -2.06 - 0.16 * tap; out[21] = 0.18;
+            out[23] = 0.11 * Math.max(0, s1); out[26] = 0.11 * Math.max(0, -s1);
+          } else {
+            // 1:32 Hands clasped behind head + Standing S-Line Body Roll!
+            const wv = (local - 5.2) * pi;
+            out[0] = 0.12 * sin(wv); out[1] = 1.35 - 0.05 * (1 - cos(wv)) * 0.5;
+            out[3] = -0.16 * cos(wv); out[5] = 0.18 * sin(wv);
+            out[6] = 0.2 * sin(wv); out[8] = -0.16 * sin(wv);
+            out[12] = 0.18; out[14] = -1.95; out[15] = 0.25; out[16] = -2.22;
+            out[17] = 0.18; out[19] = 1.95;  out[20] = 0.25; out[21] = 2.22;
+          }
+          break;
+        }
+        case 39: { // [200..213] 1:34.2-1:40.0 "Jennie, Jennie, Jennie, Jennie!" Runway Hip-Isolation Walk
+          const tick = Math.sign(s2) * Math.pow(Math.abs(s2), 0.65);
+          const turn = b >= 206 && b < 210 ? 0.35 : -0.2;
+          out[0] = 0.1 * s05; out[1] = 1.365 - 0.05 * pop;
+          out[4] = turn + 0.16 * s1; out[5] = 0.22 * tick;
+          out[6] = 0.04; out[7] = -turn * 0.6; out[8] = -0.18 * tick;
+          out[9] = -0.04; out[11] = 0.12 * s1;
+          const brush = b >= 203 && b < 206;
+          out[12] = brush ? 0.15 : -0.12; out[14] = brush ? -1.85 : -0.72; out[16] = brush ? -2.05 : 1.35;
+          out[17] = -0.12; out[19] = 0.72; out[21] = -1.35;
+          out[23] = 0.1 * Math.max(0, s1); out[26] = 0.1 * Math.max(0, -s1);
+          break;
+        }
+        case 40: { // [213..218] 1:40.0-1:42.5 OUTRO DROP: LEGENDARY 1:41 DEEP HORSE-SQUAT DIAGONAL SKY-POINT!
+          const u = smooth((b - 213) / 0.6);
+          const pulse = Math.abs(s2) * 0.035;
+          out[0] = 0.04;
+          out[1] = lerp(1.34, 0.98 - pulse, u);
+          out[4] = -0.14 * u; out[5] = 0.1 * u;
+          out[6] = 0.05; out[7] = 0.18 * u; out[8] = -0.16 * u;
+          out[9] = -0.12 * u; out[10] = -0.16 * u; out[11] = 0.14 * u;
+          // Viewer-Left hand planted on hip/waist; Viewer-Right arm shooting straight diagonally 45° to the sky!
+          out[12] = -0.1; out[14] = -0.74; out[15] = -0.35; out[16] = 1.38 * u;
+          out[17] = -0.12; out[19] = lerp(0.8, 2.38, u); out[20] = -0.04; out[30] = 0.25;
+          // Wide splayed-knee horse-stance squat!
+          out[36] = 0.9 * u; out[37] = u;
+          out[38] = -1.04 * u; out[39] = -0.56 * u; out[40] = 1.48 * u;
+          out[41] = -1.04 * u; out[42] = 0.56 * u;  out[43] = 1.48 * u;
+          break;
+        }
+        case 41: { // [218..230] 1:42.5-1:48.0 Aggressive Cross-Step Forearm Slash + Walk-Up + Explosive 360° Hair-Whip!
+          const local = b - 218;
+          if (local < 6) {
+            const sl = snapWave(ph);
+            out[0] = 0.2 * sl; out[1] = 1.24 - 0.07 * pop;
+            out[4] = -0.35 * sl; out[6] = 0.14; out[7] = 0.42 * sl;
+            out[12] = -0.95; out[13] = -0.45 * sl; out[14] = -1.35; out[15] = -1.55;
+            out[17] = -0.95; out[18] = -0.45 * sl; out[19] = 1.35;  out[20] = -1.55;
+            out[22] = -0.18; out[23] = 0.18 * Math.max(0, sl); out[24] = 0.2 * sl;
+            out[25] = 0.18;  out[26] = 0.18 * Math.max(0, -sl); out[27] = -0.2 * sl;
+          } else if (local < 9) {
+            // Fierce front runway walk toward camera (1:45-1:46)!
+            out[1] = 1.375 - 0.045 * pop; out[2] = 0.08 * ((local - 6) / 3);
+            out[5] = 0.16 * s1; out[8] = -0.14 * s1;
+            out[12] = 0.15 * s1; out[14] = -0.32; out[15] = -0.45;
+            out[17] = -0.15 * s1; out[19] = 0.32; out[20] = -0.45;
+            out[23] = 0.12 * Math.max(0, s1); out[26] = 0.12 * Math.max(0, -s1);
+          } else {
+            // Explosive 360° wide-stance hair-whip spin (1:47)!
+            const u = smooth((local - 9) / 3);
+            out[1] = 1.26; out[4] = u * pi * 2;
+            out[6] = 0.16; out[9] = -0.22 * sin(u * pi);
+            out[12] = -0.45; out[14] = -1.75; out[15] = -0.45;
+            out[17] = -0.45; out[19] = 1.75;  out[20] = -0.45;
+            out[22] = -0.2; out[25] = 0.2;
+          }
+          break;
+        }
+        case 42: { // [230..248] 1:48.0-1:56.4 PHONK BEAT-DROP: ULTRA-HARD WIDE-STANCE DANCE BREAK!
+          const local = b - 230;
+          const subMode = Math.floor(local / 6); // 0: Overhead Pumps, 1: Diagonal Full-Body Slashes, 2: Rapid Hip/Chest Hits!
+          const pump = Math.pow((1 - c2) * 0.5, 0.65);
+          out[0] = 0.16 * s1;
+          out[1] = 1.13 - 0.085 * pump; // Low powerful hip-hop wide stance!
+          out[4] = -0.26 * s1; out[5] = 0.18 * s1;
+          out[6] = 0.14 + 0.08 * pump; out[7] = 0.34 * s1; out[8] = -0.2 * s1;
+          out[9] = -0.1 + 0.14 * pump; out[10] = -0.2 * s1;
+          out[22] = -0.24; out[25] = 0.24;
+          if (subMode === 0) {
+            // 1:48-1:50 Double Overhead Power Pumps!
+            out[12] = -1.85 - 0.55 * bounce; out[14] = -1.35; out[15] = -1.25;
+            out[17] = -1.85 - 0.55 * bounce; out[19] = 1.35;  out[20] = -1.25;
+          } else if (subMode === 1) {
+            // 1:51-1:53 Full-Body Diagonal Arm Slashes!
+            out[12] = -0.65 - 0.55 * Math.max(0, -s1); out[14] = -1.85 * Math.max(0.25, -s1 + 0.6); out[15] = -0.45;
+            out[17] = -0.65 - 0.55 * Math.max(0, s1);  out[19] = 1.85 * Math.max(0.25, s1 + 0.6);   out[20] = -0.45;
+            out[23] = 0.14 * Math.max(0, s1); out[26] = 0.14 * Math.max(0, -s1);
+          } else {
+            // 1:54-1:56 Rapid Knee-Drives & Shoulder/Chest Isolations!
+            out[12] = -0.85; out[14] = -0.95 - 0.45 * bounce; out[15] = -1.45;
+            out[17] = -0.85; out[19] = 0.95 + 0.45 * bounce;  out[20] = -1.45;
+            out[23] = 0.2 * Math.max(0, s2); out[26] = 0.2 * Math.max(0, -s2);
+          }
+          break;
+        }
+        case 43: { // [248..256] 1:56.4-1:59.8 "But have you ever met Jennie?" (Wide-Stance Over-Shoulder Hip-Lock!)
+          const pulse = Math.abs(s2) * 0.05;
+          out[0] = -0.16; out[1] = 1.19 - pulse;
+          out[4] = -0.42; out[5] = -0.22;
+          out[6] = 0.1; out[7] = 0.44; out[8] = 0.24;
+          out[9] = -0.06; out[10] = 0.26; out[11] = -0.14;
+          // Left hand braces thigh; Right wrist dangles gracefully at hip/side (exact 1:57-1:58 mirror pose!)
+          out[12] = -0.45; out[14] = -0.52; out[15] = -0.85;
+          out[17] = -0.35; out[19] = 0.88;  out[20] = -0.95; out[30] = 0.65;
+          out[22] = -0.24; out[25] = 0.24;
+          break;
+        }
+        default: { // [256..] 1:59.8-2:03.0 "It's Jennie, Jennie, Jennie, Jennie" (Cool Runway Walk-Off & Final Pose!)
+          const local = clamp(b - 256, 0, 6);
+          if (local < 4) {
+            out[0] = 0.06 * s1; out[1] = 1.38 - 0.04 * pop;
+            out[4] = -0.14 * s1; out[5] = 0.16 * s1;
+            out[7] = 0.16 * s1; out[8] = -0.14 * s1;
+            out[9] = -0.03; out[11] = 0.1 * s1;
+            out[12] = -0.22; out[14] = -0.38; out[15] = -0.55;
+            out[17] = -0.28; out[19] = 0.68;  out[20] = -1.28;
+            out[23] = 0.11 * Math.max(0, s1); out[26] = 0.11 * Math.max(0, -s1);
+          } else {
+            // Final Ending Fairy Attitude Freeze!
+            const u = smooth((local - 4) / 0.8);
+            out[0] = 0.06 * u; out[1] = 1.378;
+            out[4] = -0.24 * u; out[5] = 0.18 * u;
+            out[6] = -0.04 * u; out[7] = 0.24 * u; out[8] = -0.16 * u;
+            out[9] = -0.06 * u; out[10] = -0.18 * u; out[11] = 0.15 * u;
+            out[12] = -0.24; out[14] = -0.78; out[15] = -1.48;
+            out[17] = -0.2;  out[19] = 0.34;  out[20] = -0.35;
+            out[22] = 0.04 * u; out[24] = 0.12 * u;
+          }
+          break;
+        }
+      }
+    }
+
+    function writeLikeJennieChoreo(out, rawBeat) {
+      const b = clamp(rawBeat, 0, 263);
+      const seg = ljSegOf(b);
+      // Smooth C1 crossfade (+/- 0.22 beats) across every single one of the 44 section cuts!
+      const prevCut = seg > 0 ? LJ_CUTS[seg - 1] : -99;
+      const nextCut = seg < LJ_CUTS.length ? LJ_CUTS[seg] : 9999;
+      if (b - prevCut < 0.24 && seg > 0) {
+        writeLikeJennieSegment(pLjA, seg - 1, b);
+        writeLikeJennieSegment(pLjB, seg, b);
+        blendPose(out, pLjA, pLjB, 0.5 + (b - prevCut) / 0.48);
+      } else if (nextCut - b < 0.24 && seg + 1 <= LJ_CUTS.length) {
+        writeLikeJennieSegment(pLjA, seg, b);
+        writeLikeJennieSegment(pLjB, seg + 1, b);
+        blendPose(out, pLjA, pLjB, 0.5 - (nextCut - b) / 0.48);
+      } else {
+        writeLikeJennieSegment(out, seg, b);
+      }
+      return seg;
+    }
+
+    // 4-Beat Exclusive "like JENNIE" Finish Showcase (Overhead X-Crown -> 360° Hair-Whip Kick -> 1:41 Sky-Point Squat -> Iconic Bicep-Flex Freeze!)
+    function writeLikeJennieFinish(out, el, bpm = 130) {
+      resetPose(out);
+      const b = clamp(el, 0, 4);
+      if (b < 1) {
+        // Beat 1: Giant Overhead 'X' Crown Slash in Wide Stance ("NO EXES!")
+        const u = smooth(b);
+        out[1] = lerp(1.36, 1.18, u);
+        out[6] = -0.06 * u;
+        out[12] = -0.35 * u; out[14] = lerp(-0.5, -2.35, u); out[16] = -1.25 * u;
+        out[17] = -0.35 * u; out[19] = lerp(0.5, 2.35, u);   out[21] = 1.25 * u;
+        out[22] = -0.28 * u; out[25] = 0.28 * u;
+      } else if (b < 2) {
+        // Beat 2: Explosive 360° Hair-Whip Spin + High Side Kick ("HAIR DONE NAILS DONE!")
+        const u = b - 1;
+        const arc = sin(u * pi);
+        out[1] = 1.37 + 0.06 * arc;
+        out[4] = smooth(u) * pi * 2;
+        out[9] = -0.2 * arc;
+        out[12] = 0.15; out[14] = -1.92; out[16] = -2.1;
+        out[17] = -0.25; out[19] = 1.75; out[20] = -0.25;
+        out[36] = arc * 0.85;
+        out[38] = -0.06; out[39] = -0.08; out[40] = 0.12;
+        out[41] = -0.98 * arc; out[42] = 0.68 * arc; out[43] = 0.12;
+      } else if (b < 3) {
+        // Beat 3: Deep Horse-Stance Squat + Diagonal 45° Sky-Point ("LIKE JENNIE!" 1:41 Pose)
+        const u = smooth((b - 2) / 0.45);
+        out[1] = lerp(1.34, 0.98, u);
+        out[4] = -0.14 * u; out[6] = 0.05; out[7] = 0.18 * u; out[8] = -0.16 * u;
+        out[9] = -0.12 * u; out[10] = -0.16 * u; out[11] = 0.14 * u;
+        out[12] = -0.1; out[14] = -0.74; out[15] = -0.35; out[16] = 1.38 * u;
+        out[17] = -0.12; out[19] = lerp(1.1, 2.38, u); out[20] = -0.04;
+        out[36] = 0.9 * u; out[37] = u;
+        out[38] = -1.04 * u; out[39] = -0.56 * u; out[40] = 1.48 * u;
+        out[41] = -1.04 * u; out[42] = 0.56 * u;  out[43] = 1.48 * u;
+      } else {
+        // Beat 4: Stage Flash + Signature Jennie 90° Vertical Bicep-Flex Freeze (0:35 Pose)!
+        const u = smooth((b - 3) / 0.24);
+        const shimmer = sin((b - 3) * pi * 2) * 0.015;
+        out[0] = lerp(0.04, -0.09, u);
+        out[1] = lerp(0.98, 1.35 + shimmer, u);
+        out[4] = lerp(-0.14, 0.22, u); out[5] = lerp(0.1, -0.18, u);
+        out[6] = -0.05; out[7] = lerp(0.18, -0.22, u); out[8] = lerp(-0.16, 0.16, u);
+        out[9] = -0.05; out[10] = -0.24 * u; out[11] = -0.18 * u;
+        out[12] = -0.12; out[14] = -0.72; out[15] = -0.45; out[16] = 1.35;
+        out[17] = -0.08; out[19] = lerp(2.38, 1.56, u); out[20] = -0.18; out[21] = 1.82 * u; out[31] = 0.45;
+        out[36] = 0.9 * (1 - u); out[37] = 1 - u;
+        out[38] = -1.04 * (1 - u); out[39] = -0.56 * (1 - u); out[40] = 1.48 * (1 - u);
+        out[41] = -1.04 * (1 - u); out[42] = 0.56 * (1 - u);  out[43] = 1.48 * (1 - u);
+        out[22] = -0.1; out[25] = 0.12;
+      }
+    }
+
     // Reusable Quaternion / Vector temporaries for zero-GC 60fps matrix solving!
     const Y_AXIS = new T.Vector3(0, 1, 0);
     const qWorldSpin = new T.Quaternion(), qLocalTilt = new T.Quaternion();
     const eTilt = new T.Euler(0, 0, 0, 'YXZ');
     const vCheck = new T.Vector3(), vUpProbe = new T.Vector3(), invRootMat = new T.Matrix4();
-    const lastDebug = { school: schoolIdx, comboKey: '', finishVariant: 0, minWorldY: 0, spotlight: false };
+    const lastDebug = { school: schoolIdx, comboKey: '', finishVariant: 0, minWorldY: 0, spotlight: false, exclusive: null };
 
     function move(b, level, fx, pose, state) {
       const bpm = state?.bpm || 124;
@@ -3466,29 +4236,47 @@
       const spin = hit === 'F';
       const forcedMove = state?.moveId || 0;
       const shopFinishVar = forcedMove >= 55 && forcedMove <= 57 ? forcedMove - 54 : 0;
+      const exclKey = forcedMove === 58 ? 'like-jennie' : isExclusiveSong(state);
+      const isLj = exclKey === 'like-jennie';
+      // In Shop preview (forcedMove === 58), start at b=51 ("Take us to the chorus -> Chorus 1 -> Rap -> Chorus 2 -> 1:41 Dance Break") and wrap cleanly!
+      const ljBeat = forcedMove === 58 ? mod(Math.max(0, b) + 51, 260) : (state?.songBeat ?? b);
       const typing = Boolean(state?.typing);
       const chain = fx?.chain ?? state?.perfect ?? 0;
-      const activeDance = Boolean(forcedMove > 0 || state?.demo || (hit && !miss) || (state?.beatUp && (state?.combo || 0) > 0));
+      const activeDance = Boolean(isLj || forcedMove > 0 || state?.demo || (hit && !miss) || (state?.beatUp && (state?.combo || 0) > 0));
       const longPhrase = Boolean(level >= 6 || fx?.longCycle || state?.hasRest || state?.demo);
       const phraseLen = longPhrase ? 8 : 4;
 
-      // Live facial expression & natural blink scheduler
+      // Live facial expression & natural blink scheduler (including signature 'like JENNIE' smirks/winks!)
       const blinkCycle = mod(b * 0.42 + blinkSeed, 3.8);
       const finishAnchor = fx?.snapBeat ?? fx?.b ?? 0;
       const finishElapsed = spin && fx ? Math.max(0, b - finishAnchor) : shopFinishVar ? mod(b, 6) : 99;
+      const ljHappy = isLj && (
+        (ljBeat >= 31 && ljBeat < 35) ||
+        (ljBeat >= 72 && ljBeat < 84) ||
+        (ljBeat >= 166 && ljBeat < 175) ||
+        (ljBeat >= 213 && ljBeat < 218) ||
+        ljBeat >= 258
+      );
       const expr = miss
         ? 'miss'
-        : finishElapsed < 4.05 || chain >= 6 || pose === 1
+        : finishElapsed < 4.05 || chain >= 6 || pose === 1 || ljHappy
           ? 'happy'
           : blinkCycle > 3.66
             ? 'blink'
             : 'open';
       if (face.material !== faceMats[expr]) face.material = faceMats[expr];
+      lastDebug.exclusive = exclKey;
 
       if (pose === 1) {
-        // Winner podium encore: alternate Idol Dance Break & Finish 3 Signature Finale!
-        if (mod(b, 8) < 4) writePhrase54(pOut, 42, mod(b, 4), bpm, 2);
-        else writeFinish3(pOut, 3, mod(b, 4), bpm, 1);
+        if (isLj) {
+          // Exclusive 'like JENNIE' Winner Celebration: Chorus Chest-Point -> Bicep Flex -> 1:41 Sky-Point!
+          const wCyc = mod(b, 12);
+          writeLikeJennieChoreo(pOut, wCyc < 6 ? 76 + wCyc : wCyc < 9 ? 72 + (wCyc - 6) : 213.5 + (wCyc - 9));
+        } else if (mod(b, 8) < 4) {
+          writePhrase54(pOut, 42, mod(b, 4), bpm, 2);
+        } else {
+          writeFinish3(pOut, 3, mod(b, 4), bpm, 1);
+        }
       } else if (pose === 2) {
         writePhrase54(pOut, 37, mod(b * 0.5, 4), bpm, 0);
         pOut[0] *= 0.35;
@@ -3526,30 +4314,50 @@
         }
         lastDebug.finishVariant = shopFinishVar;
       } else if (spin && fx) {
-        // STRICT 4-BEAT FINISH SHOWCASE (el in [0..4.0] = 1 full 4/4 rest turn right after pressing SPACE!)
-        const fVar = fx.finishVariant || getFinishVariant(fx.moveTurn ?? 0, songSeed);
-        fx.finishVariant = fVar;
-        lastDebug.finishVariant = fVar;
-        if (finishElapsed < 4.0) {
-          writeFinish3(pOut, fVar, finishElapsed, bpm, 1);
-          choreo.prevOutStance = 0; // post-Finish recovery handles rising back to STAND!
-        } else if (finishElapsed < 5.05) {
-          // Beat 4..5: Clean athletic Get-Up recovery from One-Hand Freeze / Superhero Landing / Idol Pose!
-          const uRec = (finishElapsed - 4.0) / 1.05;
-          writeFinish3(pA, fVar, 3.99, bpm, 1);
-          writeTransition(pB, fVar === 3 ? 1 : 2, 0, uRec, 1);
-          blendPose(pOut, pA, pB, clamp(uRec * 1.45, 0, 1));
+        if (isLj) {
+          // Exclusive 4-Beat 'like JENNIE' Queen Finale -> Seamlessly re-locks onto live songBeat!
+          lastDebug.finishVariant = 4;
+          if (finishElapsed < 4.0) {
+            writeLikeJennieFinish(pOut, finishElapsed, bpm);
+          } else if (finishElapsed < 4.65) {
+            writeLikeJennieFinish(pA, 3.99, bpm);
+            const seg = writeLikeJennieChoreo(pB, ljBeat);
+            blendPose(pOut, pA, pB, (finishElapsed - 4.0) / 0.65);
+            lastDebug.comboKey = `exclusive:like-jennie:${seg}`;
+          } else {
+            const seg = writeLikeJennieChoreo(pOut, ljBeat);
+            lastDebug.comboKey = `exclusive:like-jennie:${seg}`;
+          }
         } else {
-          // Beat 5..8.85: Smooth rhythmic Encore Groove while player inputs next turn's arrows!
-          const gId = schoolIdx === 1 ? 1 : schoolIdx === 3 ? 14 : schoolIdx === 6 ? 31 : 37;
-          writePhrase54(pOut, gId, mod(finishElapsed - 5.0, 4), bpm, 1);
-          if (finishElapsed < 5.55) {
-            writeTransition(pA, fVar === 3 ? 1 : 2, 0, 1, 1);
-            blendPose(pOut, pA, pOut, (finishElapsed - 5.05) / 0.5);
+          // STRICT 4-BEAT FINISH SHOWCASE (el in [0..4.0] = 1 full 4/4 rest turn right after pressing SPACE!)
+          const fVar = fx.finishVariant || getFinishVariant(fx.moveTurn ?? 0, songSeed);
+          fx.finishVariant = fVar;
+          lastDebug.finishVariant = fVar;
+          if (finishElapsed < 4.0) {
+            writeFinish3(pOut, fVar, finishElapsed, bpm, 1);
+            choreo.prevOutStance = 0; // post-Finish recovery handles rising back to STAND!
+          } else if (finishElapsed < 5.05) {
+            // Beat 4..5: Clean athletic Get-Up recovery from One-Hand Freeze / Superhero Landing / Idol Pose!
+            const uRec = (finishElapsed - 4.0) / 1.05;
+            writeFinish3(pA, fVar, 3.99, bpm, 1);
+            writeTransition(pB, fVar === 3 ? 1 : 2, 0, uRec, 1);
+            blendPose(pOut, pA, pB, clamp(uRec * 1.45, 0, 1));
+          } else {
+            // Beat 5..8.85: Smooth rhythmic Encore Groove while player inputs next turn's arrows!
+            const gId = schoolIdx === 1 ? 1 : schoolIdx === 3 ? 14 : schoolIdx === 6 ? 31 : 37;
+            writePhrase54(pOut, gId, mod(finishElapsed - 5.0, 4), bpm, 1);
+            if (finishElapsed < 5.55) {
+              writeTransition(pA, fVar === 3 ? 1 : 2, 0, 1, 1);
+              blendPose(pOut, pA, pOut, (finishElapsed - 5.05) / 0.5);
+            }
           }
         }
       } else if (activeDance) {
-        if (forcedMove >= 1 && forcedMove <= 54) {
+        if (isLj) {
+          const seg = writeLikeJennieChoreo(pOut, ljBeat);
+          lastDebug.school = 7;
+          lastDebug.comboKey = `exclusive:like-jennie:${seg}`;
+        } else if (forcedMove >= 1 && forcedMove <= 54) {
           // Direct single-phrase preview in Shop (plays L then R mirror across 8 beats!)
           const mir = mod(b, 8) >= 4 ? -1 : 1;
           writePhrase54(pOut, forcedMove, mod(b, 4), bpm, 1);
@@ -4065,7 +4873,7 @@
         d.move(b, activeFx?.level || state?.level || 1, activeFx, result ? (players()[0].winner ? 1 : 2) : 0, state);
 
         // Volumetric Spotlight & Finish Camera/Flash Driver!
-        const isShopFin = shop && (state?.moveId || 0) >= 55 && mod(b, 6) < 4.0;
+        const isShopFin = shop && (state?.moveId || 0) >= 55 && (state?.moveId || 0) <= 57 && mod(b, 6) < 4.0;
         const fAnchor = activeFx?.snapBeat ?? activeFx?.b ?? 0;
         const fEl = activeFx?.kind === 'F' ? Math.max(0, b - fAnchor) : isShopFin ? mod(b, 6) : 99;
         const inFin4 = fEl < 4.0;
@@ -4254,14 +5062,24 @@
 
     const q = (s) => dialog.querySelector(s);
     const moveSel = q('.movePick');
-    DANCE_MOVES.forEach((label, idx) => {
+    const shopMoveList = [
+      { id: 0, label: DANCE_MOVES[0] },
+      ...EXCLUSIVE_MOVES.map((e) => ({ id: e.moveId, label: e.label })),
+      ...DANCE_MOVES.slice(1).map((label, i) => ({ id: i + 1, label })),
+    ];
+    shopMoveList.forEach(({ id, label }) => {
       const opt = document.createElement('option');
-      opt.value = String(idx);
+      opt.value = String(id);
       opt.textContent = tr(label);
       moveSel.append(opt);
     });
 
     let previewStart = performance.now(), pausedAt = 0;
+    function showMoveStatus(note) {
+      q('[role=status]').textContent = note || (moveId === 58
+        ? tr('Đang phát vũ đạo gốc theo từng câu hát của like JENNIE.')
+        : tr('Nhận 6 xu sau mỗi 3 lượt đạt từ Bad trở lên (tối đa 180 xu/trận).'));
+    }
     const syncMoveUi = () => {
       previewStart = performance.now();
       moveSel.value = String(moveId);
@@ -4269,10 +5087,19 @@
         demo = true;
         q('.tryDance').textContent = tr('Ⅱ Tạm dừng');
       }
+      showMoveStatus();
     };
     moveSel.onchange = () => { moveId = Number(moveSel.value) || 0; syncMoveUi(); };
-    q('.prevMove').onclick = () => { moveId = (moveId + DANCE_MOVES.length - 1) % DANCE_MOVES.length; syncMoveUi(); };
-    q('.nextMove').onclick = () => { moveId = (moveId + 1) % DANCE_MOVES.length; syncMoveUi(); };
+    q('.prevMove').onclick = () => {
+      const curIdx = Math.max(0, shopMoveList.findIndex((m) => m.id === moveId));
+      moveId = shopMoveList[(curIdx + shopMoveList.length - 1) % shopMoveList.length].id;
+      syncMoveUi();
+    };
+    q('.nextMove').onclick = () => {
+      const curIdx = Math.max(0, shopMoveList.findIndex((m) => m.id === moveId));
+      moveId = shopMoveList[(curIdx + 1) % shopMoveList.length].id;
+      syncMoveUi();
+    };
 
     q('.zoomDance').onclick = () => {
       focus = (focus + 1) % 3;
@@ -4334,7 +5161,7 @@
       q('.activeCharNote').textContent = isActiveGender
         ? `${tr("✓ Đang ra sân với nhân vật")} ${tr(cat.short)}`
         : `${tr("Đang ra sân:")} ${tr(CATALOG[bag.look[0]].short)} ${tr("· Bấm Mặc để đổi sang")} ${tr(cat.short)}`;
-      q('[role=status]').textContent = note || tr('Nhận 6 xu sau mỗi 3 lượt đạt từ Bad trở lên (tối đa 180 xu/trận).');
+      showMoveStatus(note);
 
       for (const s of ['.schoolBar', 'nav', '.pieces', '.looks']) q(s).replaceChildren();
       DANCE_SCHOOLS.forEach(sc => {
@@ -4454,10 +5281,13 @@
     paint();
     show(q('.runway'), {
       shop: true,
-      session: () => ({
-        demo:true, level:8, focus, moveId, bpm:126,
-        beat: ((demo ? performance.now() : pausedAt) - previewStart) * 126 / 60000,
-      }),
+      session: () => {
+        const pBpm = moveId === 58 ? 130 : 126;
+        return {
+          demo: true, level: 8, focus, moveId, bpm: pBpm,
+          beat: ((demo ? performance.now() : pausedAt) - previewStart) * pBpm / 60000,
+        };
+      },
       players: () => [{ id: 'me', look }],
     });
   }
@@ -4471,6 +5301,8 @@
     clean,
     model,
     DANCE_MOVES,
+    EXCLUSIVE_MOVES,
+    isExclusiveSong,
     DANCE_SCHOOLS,
     FINISH_MOVES,
     PHRASE_META,
