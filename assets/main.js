@@ -97,6 +97,105 @@
   }
 
   const charts=new WeakMap();
+  // Keep browser-local files out of room messages. Only read audio on selection.
+  const personal = new WeakMap();
+  let libraryDB, localRows=[], libraryError=false, loadingLocal=false;
+  function openLibrary(owner){
+    localRows=[];
+    libraryDB=new Promise((resolve,reject)=>{
+      const req=indexedDB.open('JamHero.music.1.'+owner,1);
+      req.onupgradeneeded=()=>['audio','charts','list'].forEach(n=>req.result.createObjectStore(n));
+      req.onsuccess=()=>resolve(req.result);
+      req.onerror=()=>reject(req.error);
+    });
+    libraryDB.then(db=>{
+      const req=db.transaction('list').objectStore('list').getAll();
+      req.onsuccess=()=>{localRows=req.result; drawLibrary()};
+      req.onerror=libraryFailed;
+    }).catch(libraryFailed);
+  }
+  function libraryFailed(){
+    libraryError=true;
+    drawLibrary();
+    toast('Không lưu được thư viện. Kiểm tra dung lượng và quyền lưu dữ liệu của trình duyệt.',5000);
+  }
+  function musicKey(f){return JSON.stringify([f.name,f.size,f.lastModified])}
+  async function loadLocal(key,withFile){
+    const db=await libraryDB;
+    const tx=db.transaction(['audio','charts']);
+    const meta=tx.objectStore('charts').get(key);
+    const file=withFile&&tx.objectStore('audio').get(key);
+    return new Promise((resolve,reject)=>{
+      tx.oncomplete=()=>resolve({meta:meta.result,file:file&&file.result});
+      tx.onabort=()=>reject(tx.error);
+    });
+  }
+  async function remember(song,file){
+    const link=personal.get(song);
+    if(!link||(!file&&!bridge.isEffectiveHost()))return;
+    const {key,name}=link;
+    const entry=charts.get(song);
+    const timing={};
+    for(const k of ['bpm','beatOffsetSec','beatGrid','autoCues','manualBpmOverride','detectedBpm','detectedOffsetSec','detectedBeatGrid','confidence','candidates','firstDownbeatSec','chorusStartSec'])
+      if(song[k]!=null)timing[k]=song[k];
+    const meta={entry,timing,master:song.masterBeatmap};
+    const tags=[entry?.cues?.length?'LRC':'',entry?.masterBeatmap||meta.master?'JSON':''].filter(Boolean);
+    const row={key,name,tags,at:Date.now(),midi:!song.isMp3};
+    try{
+      const db=await libraryDB;
+      const tx=db.transaction(['audio','charts','list'],'readwrite');
+      if(file)tx.objectStore('audio').put(file,key);
+      tx.objectStore('charts').put(meta,key);
+      tx.objectStore('list').put(row,key);
+      tx.oncomplete=()=>{
+        localRows=[row,...localRows.filter(r=>r.key!==key)];
+        libraryError=false;drawLibrary();
+      };
+      tx.onabort=libraryFailed;
+    }catch{libraryFailed()}
+  }
+  function drawLibrary(){
+    const box=$id('localMusic');
+    if(!box)return;
+    const rows=localRows.slice().sort((a,b)=>b.at-a.at);
+    const active=personal.get(state.customSong)?.key;
+    box.innerHTML='<summary>Nhạc của tôi · '+rows.length+'</summary><small>'+
+      (libraryError?'Không thể lưu trên trình duyệt này.':'Tự lưu trên trình duyệt này, gồm lời và beatmap.')+'</small><div style="overflow:auto;max-height:165px"></div>';
+    const list=box.querySelector('div');
+    rows.forEach(row=>{
+      const line=document.createElement('div');
+      line.style='display:flex;gap:5px;margin-top:5px';
+      line.innerHTML='<button style="flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"></button><button title="Xóa bản lưu" aria-label="Xóa bản lưu">×</button>';
+      const [play,remove]=line.children;
+      play.textContent=[row.key===active?'✓':'',row.name,...row.tags].filter(Boolean).join(' · ');
+      play.title=play.textContent;
+      play.disabled=loadingLocal||state.mp3Analyzing||(!bridge.isEffectiveHost()&&(row.midi||!state.hostFile.startsWith('audio|')));
+      play.onclick=()=>box.openSong?.(row.key);
+      remove.onclick=async()=>{
+        if(!confirm('Xóa bản lưu của '+row.name+' cùng lời và beatmap trên trình duyệt này? File gốc vẫn còn.'))return;
+        try{
+          const db=await libraryDB;
+          const tx=db.transaction(['audio','charts','list'],'readwrite');
+          for(const n of ['audio','charts','list'])tx.objectStore(n).delete(row.key);
+          tx.onabort=libraryFailed;
+          tx.oncomplete=()=>{
+            if(personal.get(state.customSong)?.key===row.key)personal.delete(state.customSong);
+            localRows=localRows.filter(r=>r.key!==row.key);drawLibrary();
+          };
+        }catch{libraryFailed()}
+      };
+      list.append(line);
+    });
+  }
+  function attachLocal(song,file,saved){
+    personal.set(song,{key:musicKey(file),name:file.name});
+    if(!saved)return;
+    Object.assign(song,saved.timing);
+    if(saved.master)song.masterBeatmap=saved.master;
+    if(saved.entry)charts.set(song,saved.entry);
+    if(bridge.isEffectiveHost()&&saved.entry)state.beatUp=true;
+  }
+
   const libraryKey=song=>'jamhero:chart:v1:'+song.id+':'+Math.round(song.duration*10);
   const libraryDefaults=new WeakMap();
   for(const song of Songs.BUILTIN_SONGS){
@@ -112,6 +211,7 @@
   }
   function applyChart(song,entry){
     if(entry)charts.set(song,entry);else charts.delete(song);
+    remember(song);
     if(song.isBuiltIn){
       try{
         if(entry)localStorage.setItem(libraryKey(song),JSON.stringify(entry));
@@ -548,7 +648,7 @@
 
     const activeSong = getActiveSong();
     const waitingCustom=fileMissing();
-    const tabs = ['Thư viện', 'Tải MP3 / .mid', 'Jam nhanh'];
+    const tabs = ['Thư viện', 'Nhạc của tôi', 'Jam nhanh'];
 
     const indices = Songs.BUILTIN_SONGS.map((_, i) => i);
     const start = Songs.libraryStart || 0;
@@ -580,7 +680,7 @@
     const savedOffset = Number(profile.settings.audioOffset) || 0;
 
     const customHtml = `
-      <div class="lbFile">
+      <div class="lbFile"><details open id="localMusic" style="width:100%;flex:none;cursor:pointer"></details>
         <label for="input-audio-file" id="btn-file-drop" class="lbDrop" style="display:flex;align-items:center;justify-content:center;cursor:pointer;text-align:center;border-radius:10px;background:#191f30;min-height:92px;padding:10px">
           ${icon('upload')}
           <b>${state.mp3Analyzing
@@ -888,9 +988,27 @@
     const fileInput = $id('input-audio-file');
     const chartFileInput = $id('input-chart-file');
 
+    const localBox=$id('localMusic');
+    if(localBox){
+      localBox.openSong=async key=>{
+        if(loadingLocal||state.mp3Analyzing)return;
+        audio.ensureContext();
+        loadingLocal=true;drawLibrary();
+        try{
+          const {file,meta}=await loadLocal(key,true);
+          if(!file)throw Error();
+          if(state.page==='lobby'&&state.songTab===1)await handleUploadedFile(file,meta);
+        }catch{toast('Không mở được bản lưu, hãy nhập lại file nhạc.')}
+        finally{loadingLocal=false;drawLibrary()}
+      };
+      drawLibrary();
+    }
+
     function applyChartEntryToCurrentSong(entry, labelName = '') {
-      if (!state.customSong || !state.customSong.isMp3) {
-        state.pendingChartEntry = entry;
+      if (!state.customSong) {
+        state.pendingChartEntry = entry.masterBeatmap
+          ? {...entry,...state.pendingChartEntry,masterBeatmap:entry.masterBeatmap}
+          : {...state.pendingChartEntry,...entry};
         state.pendingChartLabel = labelName || 'Beatmap / LRC';
         toast(`Đã lưu sẵn "${state.pendingChartLabel}" · Bây giờ hãy chọn file nhạc .mp3 ở Bước 1!`, 3600);
         renderCurrentView();
@@ -906,23 +1024,27 @@
         if (Array.isArray(pm.beatGrid) && pm.beatGrid.length) {
           state.customSong.beatGrid = pm.beatGrid.slice();
         }
-        charts.set(state.customSong, { text: '', delay: 0, cues: [], masterBeatmap: pm });
+        charts.set(state.customSong, { text: '', delay: 0, cues: [], ...charts.get(state.customSong), masterBeatmap: pm });
         if (isHost) state.beatUp = true;
         toast(`★ Đã gắn Master Beatmap 4 cấp độ "${pm.title || labelName}" khớp từng lời hát!`, 3600);
       } else if (entry.cues?.length) {
-        charts.set(state.customSong, entry);
+        charts.set(state.customSong, {...charts.get(state.customSong),...entry,masterBeatmap:state.customSong.masterBeatmap});
         if (isHost) state.beatUp = true;
         toast(`✓ Đã gắn lời hát LRC (${entry.cues.length} chữ) cho "${state.customSong.title}"!`, 3600);
       }
+      remember(state.customSong);
       broadcastRoomState();
       if (isHost && getPeerListExcludingMe().length > 0) sendBeatmapToRoom();
       renderCurrentView();
     }
 
-    async function handleUploadedFile(file) {
+    async function handleUploadedFile(file,saved) {
       if (!file || (!isHost && (!state.hostFile.startsWith('audio|') || /\.(json|txt|lrc|mid|midi)$/i.test(file.name)))) return;
       audio.stopMp3Preview();
       audio.ensureContext();
+      if(saved===undefined && !/\.(json|lrc|txt)$/i.test(file.name)){
+        try{saved=(await loadLocal(musicKey(file),false)).meta}catch{}
+      }
       const name = file.name || 'Custom Track';
 
       if (/\.midi?$/i.test(name)) {
@@ -933,7 +1055,16 @@
         try {
           const buf = await audio.readFileAsArrayBuffer(file);
           const parsed = Midi.parseMidiBinary(buf, name);
+          if(state.customSong?.objectUrl)URL.revokeObjectURL(state.customSong.objectUrl);
           state.customSong = parsed;
+          attachLocal(parsed,file,saved);
+          if(state.pendingChartEntry){
+            charts.set(parsed,state.pendingChartEntry);
+            state.pendingChartEntry=null;
+            state.pendingChartLabel='';
+            state.beatUp=true;
+          }
+          remember(parsed,file);
           toast(`Đã nạp MIDI "${parsed.title}" (${parsed.bpm} BPM)`);
           broadcastRoomState();
           if (getPeerListExcludingMe().length > 0) sendCustomMidiToRoom(parsed);
@@ -969,9 +1100,7 @@
 
       if (/\.(mp3|wav|ogg|m4a|flac|aac|webm)$/i.test(name) || (file.type && file.type.startsWith('audio/'))) {
         const cleanTitle = name.replace(/\.[^.]+$/, '').replace(/[<>&"'`]/g, '').slice(0, 64);
-        if (state.customSong?.objectUrl) {
-          try { URL.revokeObjectURL(state.customSong.objectUrl); } catch (_) {}
-        }
+        const previousUrl=state.customSong?.objectUrl;
         const objectUrl = URL.createObjectURL(file);
         state.mp3Analyzing = true;
         if (!isHost && state.ready) { state.ready=false; broadcastHello(); }
@@ -1001,7 +1130,7 @@
               duration: audioBuffer.duration,
             };
           } else {
-            tempo = Bpm.detectFromAudioBuffer(audioBuffer);
+            tempo = saved?.timing?.bpm ? {...saved.timing,duration:audioBuffer.duration} : Bpm.detectFromAudioBuffer(audioBuffer);
           }
         } catch (decodeErr) {
           console.warn('[JamHero] Web Audio decodeAudioData fallback to HTML5 <audio>:', decodeErr);
@@ -1024,6 +1153,7 @@
                 }
               : { bpm: 120, beatOffsetSec: 0, confidence: 0, duration: dur };
           } catch (elErr) {
+            URL.revokeObjectURL(objectUrl);
             state.mp3Analyzing = false;
             renderCurrentView();
             toast('Trình duyệt không phát được tệp âm thanh này: ' + (elErr?.message || ''), 3400);
@@ -1031,6 +1161,7 @@
           }
         }
 
+        if(previousUrl)URL.revokeObjectURL(previousUrl);
         state.customSong = {
           id: 'mp3-' + cleanTitle.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 28),
           title: matchedMaster?.title ? `${matchedMaster.title} — ${matchedMaster.artist}` : cleanTitle,
@@ -1059,16 +1190,19 @@
           tracks: {},
         };
 
+        attachLocal(state.customSong,file,saved);
         if (state.pendingChartEntry) {
           const pend = state.pendingChartEntry;
           state.pendingChartEntry = null;
           state.pendingChartLabel = '';
-          charts.set(state.customSong, pend);
+          charts.set(state.customSong, {...charts.get(state.customSong),...pend});
+          if(pend.masterBeatmap)state.customSong.masterBeatmap=pend.masterBeatmap;
           if (isHost) state.beatUp = true;
         } else if (matchedMaster && isHost) {
           state.beatUp = true;
         }
 
+        if(!saved||isHost)remember(state.customSong,file);
         if (!isHost && syncedRoomBeatmap?.isMp3) {
           applySyncedBeatmapToSong(syncedRoomBeatmap);
         }
@@ -1095,15 +1229,26 @@
     async function handleFileList(fileList) {
       if (!fileList || !fileList.length) return;
       const arr = Array.from(fileList);
-      // Always load audio (.mp3/.wav/.mid) first if user selected MP3 + .json/.lrc together!
-      arr.sort((a, b) => {
-        const aIsChart = /\.(json|lrc|txt)$/i.test(a.name || '') ? 1 : 0;
-        const bIsChart = /\.(json|lrc|txt)$/i.test(b.name || '') ? 1 : 0;
-        return aIsChart - bIsChart;
-      });
-      for (const f of arr) {
-        await handleUploadedFile(f);
+      const isChart=f=>/\.(json|lrc|txt)$/i.test(f.name);
+      const stem=f=>f.name.replace(/(?:\.jamhero)?\.[^.]+$/i,'').normalize().toLowerCase();
+      const songs=arr.filter(f=>!isChart(f));
+      const extras=arr.filter(isChart);
+      if(!songs.length){
+        for(const f of extras)await handleUploadedFile(f);
+        return;
       }
+      const unused=new Set(extras);
+      for(const f of songs){
+        const before=state.customSong;
+        await handleUploadedFile(f);
+        if(before===state.customSong)continue;
+        for(const side of extras){
+          if(songs.length>1 && (stem(side)!==stem(f)||songs.filter(other=>stem(other)===stem(f)).length!==1))continue;
+          await handleUploadedFile(side);
+          unused.delete(side);
+        }
+      }
+      if(unused.size)toast('Chưa ghép được '+unused.size+' file lời hoặc beatmap. Chọn từng bài rồi thêm file tương ứng.',5000);
     }
 
     if (dropLabel && fileInput) {
@@ -1161,6 +1306,7 @@
           cs.beatGrid = Bpm.rebuildManualBeatGrid(cs.bpm, cs.beatOffsetSec, cs.duration);
         }
         audio.stopMp3Preview();
+        remember(cs);
         broadcastRoomState();
         if (isHost && getPeerListExcludingMe().length > 0) sendBeatmapToRoom();
         renderCurrentView();
@@ -1204,6 +1350,7 @@
         mountCycle(cs,isHost);
       });
       $id('mp3-off-range')?.addEventListener('change', () => {
+        remember(cs);
         broadcastRoomState();
         if (isHost && getPeerListExcludingMe().length > 0) sendBeatmapToRoom();
       });
@@ -2079,6 +2226,7 @@
 
   bridge.on('ready', () => {
     const identity=bridge.getState();
+    openLibrary(identity.mode==='free4talk'?'user:'+identity.me.id:'local');
     dance.init(identity.mode==='free4talk'?identity.me.id:'local');
     navigate('lobby');
     broadcastHello();
