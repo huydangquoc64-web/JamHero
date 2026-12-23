@@ -769,16 +769,6 @@
               ).join('')}
             </div>
 
-            ${!beatUpOn() && activeSong && !activeSong.isMp3 && !Midi.isMidiSong(activeSong) ? `
-            <small style="margin-top:4px">Nghe thử nhạc cụ</small>
-            <div class="lbGrid" style="min-height:96px;">
-              ${Midi.INSTRUMENTS.map((ins) => `
-                <div class="lbItem ${ins.id === state.myInstrument ? 'on' : ''}">
-                  <button data-inst="${ins.id}">${icon(ins.icon)}${ins.short}</button>
-                  <button data-preview="${ins.id}" title="Nghe thử ${ins.id}">${icon('volume-2')}</button>
-                </div>
-              `).join('')}
-            </div>` : ''}
           </div>
         </section>
 
@@ -1298,23 +1288,6 @@
         renderCurrentView();
       })
     );
-    main.querySelectorAll('[data-inst]').forEach((b) =>
-      b.addEventListener('click', () => {
-        state.myInstrument = b.dataset.inst;
-        broadcastHello();
-        renderCurrentView();
-      })
-    );
-    main.querySelectorAll('[data-preview]').forEach((b) =>
-      b.addEventListener('click', (e) => {
-        e.stopPropagation();
-        audio.ensureContext();
-        audio.previewInstrument(b.dataset.preview);
-        b.classList.add('sound');
-        setTimeout(() => b.classList.remove('sound'), 900);
-      })
-    );
-
     $id('lb-action-btn')?.addEventListener('click', () => {
       audio.ensureContext();
       audio.stopMp3Preview();
