@@ -399,8 +399,28 @@
     });
   }
 
+  const challenges = {
+    combo: 'Combo liên tục · 20% số nốt',
+    streak: 'Chuỗi Perfect · tối đa 3',
+    perfect: 'Perfect · 30% số lượt',
+    clean: 'Hết bài không Miss',
+  };
+  function challengeProgress(id,stats,total,ended=false) {
+    if (!challenges[id]) return null;
+    const [perfect,,,,miss]=stats.counts;
+    const [label,value,target]={
+      combo:['Combo',stats.maxCombo,Math.ceil(total*.2)],
+      streak:['Chuỗi Perfect',stats.maxPerfect,Math.min(3,total)],
+      perfect:['Perfect',perfect,Math.ceil(total*.3)],
+      clean:['Không Miss',stats.counts.reduce((a,b)=>a+b,0),total],
+    }[id];
+    const passed=total>0 && value>=target && (id!=='clean'||(ended&&!miss));
+    const text=!total?'Không có nốt':id==='clean'&&miss?miss+' Miss':Math.min(value,target)+' / '+target;
+    return {label,text,passed};
+  }
+
   function createBeatRushSession({
-    beatUp = false,spaceEvery=-1,allowHolds=true,
+    challengeId = "",beatUp = false,spaceEvery=-1,allowHolds=true,
     cues = [],
     masterBeatmap = null,
     chartDelayMs = 0,
@@ -1101,6 +1121,7 @@
       }
     }
 
+    const goalTotal=challengeId ? (falling ? falling.notes.filter(a=>a.mine).length : bars.length) : 0;
     function updateHud(songTime) {
       const set = (id, val) => {
         const el = getHudEl(id);
@@ -1109,13 +1130,18 @@
       const fmt = (x) => Math.round(x).toLocaleString('en-US');
       const gradeInfo = JH.Storage.getGradeInfo(stats.accuracy);
 
+      if(challengeId){
+        const goal=challengeProgress(challengeId,stats,goalTotal);
+        if(goal)set('challenge',(goal.passed?'✓ ':'')+goal.text);
+      }
       set('score', fmt(stats.score));
       set('combo', stats.combo);
       set('max', perfectLabel(stats.maxPerfect,beatUp));
-      set('acc', stats.accuracy.toFixed(1) + '%');
+      const judged=stats.counts.some(Boolean);
+      set('acc', judged?stats.accuracy.toFixed(1) + '%':'—');
       const gradeEl = getHudEl('grade');
       if (gradeEl) {
-        gradeEl.textContent = gradeInfo.grade;
+        gradeEl.textContent = judged?gradeInfo.grade:'—';
         gradeEl.style.color = gradeInfo.color;
       }
 
@@ -1587,11 +1613,11 @@
 
       if (songTime >= duration) {
         if (falling) falling.complete();
-        finish();
+        finish(true);
       }
     }
 
-    function finish() {
+    function finish(ended=false) {
       if (finished) return;
       finished = true;
       for (const timer of pkTimers) clearTimeout(timer);
@@ -1602,6 +1628,7 @@
         : Number(stats.accuracy.toFixed(1));
       if (onFinish) {
         onFinish({
+          challenge: challengeProgress(challengeId,stats,goalTotal,ended),
           stats: { ...stats, counts: [...stats.counts] },
           peerStats: { ...peerStats },
           duetSynergy,
@@ -1673,7 +1700,7 @@
   }
 
   JH.Game = {
-    WINDOWS, AUDITION_PERFECT, perfectLabel,
+    WINDOWS, AUDITION_PERFECT, perfectLabel, challenges, challengeProgress,
     JUDGE_META,
     SCORING_MODES,
     ARROWS,

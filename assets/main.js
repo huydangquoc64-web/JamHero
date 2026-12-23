@@ -96,6 +96,9 @@
     }[c]));
   }
 
+  const goals={beatup:'',audition:''};
+  const goalMode=()=>beatUpOn()?'beatup':'audition';
+  const chosenGoal=()=>goals[goalMode()];
   const charts=new WeakMap();
   // Keep browser-local files out of room messages. Only read audio on selection.
   const personal = new WeakMap();
@@ -872,6 +875,13 @@
               ).join('')}
             </div>
 
+            <div class="lbRow">
+              <label for="challengePick">Mục tiêu cá nhân</label>
+              <select id="challengePick" style="max-width:100%;min-width:0;background:#142136;color:#f2f5ff;border:1px solid #384961;border-radius:7px;padding:7px">
+                <option value="">Tắt</option>
+                ${Object.entries(Game.challenges).filter(([id])=>id!==(beatUpOn()?'streak':'combo')).map(([id,title])=>`<option value="${id}" ${id===chosenGoal()?'selected':''}>${title}</option>`).join('')}
+              </select>
+            </div>
           </div>
         </section>
 
@@ -892,6 +902,9 @@
     }
     updateLobbyWhoBar();
     wireLobbyEvents(main, isHost, waitingCustom);
+    $id('challengePick')?.addEventListener('change',e=>{
+      goals[goalMode()]=e.target.value;
+    });
     mountCycle(activeSong,isHost);
     const selected = main.querySelector('.lbTrack.on');
     if (selected) {
@@ -1617,6 +1630,7 @@
     renderStage($id('main'), song);
 
     state.session = Game.createBeatRushSession({
+      challengeId:chosenGoal(),
       beatUp: beatUpOn(),spaceEvery:state.spaceEvery,allowHolds:state.allowHolds,
       cues: activeCues,
       masterBeatmap: activeMasterBeatmap,
@@ -1685,6 +1699,7 @@
         <div class="field">
           <div class="hud">
             ${statHtml('Điểm', 'score')}
+            ${chosenGoal()?statHtml(Game.challenges[chosenGoal()].split(' · ')[0],'challenge','#72f5ce'):''}
             ${statHtml('Combo', 'combo', mineColor)}
             ${statHtml('Max Perfect', 'max', 'var(--g)')}
             ${isVs ? statHtml('Perfect', 'chain', 'var(--g)') : ''}
@@ -1801,11 +1816,14 @@
       maxCombo: summary.stats.maxCombo,
       skipped: summary.stats.skipped || 0,
       score: summary.stats.score,
-      accuracy: Number(summary.stats.accuracy.toFixed(1)),
+      accuracy: summary.stats.counts.some(Boolean)?Number(summary.stats.accuracy.toFixed(1)):0,
       maxPerfect: summary.stats.maxPerfect,
     });
 
-    const outcome = Storage.recordSongResult(profile, {
+    const unplayed=!summary.stats.counts.some(Boolean);
+    const outcome = unplayed ? {
+      gradeInfo:{grade:'—',color:'#aeb9d5'},rpDelta:0,rankInfo:Storage.getRankInfo(profile.rp),
+    } : Storage.recordSongResult(profile, {
       songId: beatUpOn()?'beatup-'+song?.id:song?.id,
       isBuiltIn: Boolean(song?.isBuiltIn),
       mode: state.matchIds.length>1?2:0,
@@ -1817,7 +1835,7 @@
     });
 
     state.lastResult = {
-      ...summary,cash:dance.reward(summary.stats),liveScores,beatUp:beatUpOn(),difficulty:state.difficulty,
+      ...summary,unplayed,cash:unplayed?0:dance.reward(summary.stats),liveScores,beatUp:beatUpOn(),difficulty:state.difficulty,
       players: [...liveScores.keys()].filter(id=>id!==bridge.getState().me.id),
       songTitle: song?.title || '',
       isBuiltIn: Boolean(song?.isBuiltIn),
@@ -1854,10 +1872,11 @@
         <section class="scoreHero">
           <span class="scoreGrade" style="color:${gradeInfo.color}">${gradeInfo.grade}</span>
           <div class="scoreTotal"><small>Điểm của bạn · +${res.cash} xu</small><strong>${Math.round(stats.score).toLocaleString('en-US')}</strong></div>
-          <div><small>Chính xác</small><b>${stats.accuracy.toFixed(1)}%</b></div>
+          <div><small>Chính xác</small><b>${res.unplayed?'—':stats.accuracy.toFixed(1)+'%'}</b></div>
           <div><small>Combo cao nhất</small><b class="cyan">${stats.maxCombo}</b></div>
           <div><small>Chuỗi Perfect</small><b class="gold">${Game.perfectLabel(stats.maxPerfect,res.beatUp)}</b></div>
         </section>
+        ${res.challenge?`<div class="scoreMeta" style="border-bottom:1px solid #ffffff22;padding-bottom:8px"><span>Mục tiêu · ${res.challenge.label} · ${res.challenge.text}</span><b style="color:${res.challenge.passed?'#72f5ce':'#ffc078'}">${res.challenge.passed?'✓ Hoàn thành':'Chưa đạt'}</b></div>`:''}
         <div class="scoreCaption"><h3>Bảng xếp hạng</h3><span>${res.beatUp&&scoreMeta.id==='audition'?'Classic':scoreMeta.name}</span></div>
         <section class="scoreTable" id="res-leaderboard" aria-label="Xếp hạng và kết quả từng người"></section>
         <div class="scoreMeta">
@@ -1937,6 +1956,7 @@
     const status=$id('res-status');
     status.textContent=pending?'Tạm tính':state.mode===1?'Đồng điệu '+duetSynergy+'%':!vs?'Hoàn thành':tie?'Hòa':top?'Chiến thắng':'Về nhì';
     if(vs && !top && entries.length>2)status.textContent='Hạng '+(1+entries.filter(e=>e.data.score>res.stats.score).length);
+    if(res.unplayed)status.textContent='Chưa có điểm';
     status.className=vs&&!top?'pink':'gold';
     $id('res-gap').textContent=pending?'Đang chờ điểm cuối trận':!vs?'Tổng số lần chấm · '+res.stats.counts.reduce((a,b)=>a+b,0):
       tie?'Đồng hạng nhất':top?'Dẫn trước '+fmt(delta)+' điểm':'Cách hạng nhất '+fmt(entries[0].data.score-res.stats.score)+' điểm';
