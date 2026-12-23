@@ -1,5 +1,10 @@
-#jh-header .danceButton{border:1px solid #64efff57;color:#7df6ff;background:#152838;padding:0 13px;font-weight:800}
+#jh-header .fashionWrap{display:inline-flex;align-items:center;gap:6px}
+#jh-header .fashionWrap[hidden]{display:none}
+#jh-header .danceButton{border:1px solid #64efff57;color:#7df6ff;background:#152838;padding:0 12px;font-weight:800;white-space:nowrap}
 #jh-header .danceButton[hidden]{display:none}
+#jh-header .femShopBtn{background:linear-gradient(135deg,#ff7eb6,#ff4d94);color:#200718;border-color:#ffb3d188}
+#jh-header .maleShopBtn{background:linear-gradient(135deg,#66d9ff,#3a86ff);color:#061733;border-color:#a8e6ff88}
+
 .runway{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 68%,#464082 0%,#261f55 42%,#0c112b 82%);width:100%;isolation:isolate}
 .runway canvas{width:100%;height:100%;display:block;touch-action:none}
 #stage .runway{display:none}
@@ -10,46 +15,74 @@
  #stage.beatUp .runway.show3d{height:32%}
  #stage.beatUp .runway.show3d+#gcanvas{top:32%;height:68%}
 }
-.dancerTag{position:absolute;top:1%;transform:translateX(-50%);background:#0e102dda;color:white;display:flex;align-items:center;justify-content:center;font-size:11px;max-width:98px;height:21px;border-radius:12px;pointer-events:none;padding:0 5px;white-space:nowrap;overflow:hidden}
-.podium{width:108px;height:82px;border-radius:12px;flex:none}
-.podium:empty{display:none}
-.fashion{margin:auto;width:min(825px,96vw);max-height:95dvh;padding:0;background:#101528;color:#f3f6ff;border:1px solid #46496d;border-radius:19px;box-shadow:0 28px 80px #0008;overflow:auto}
-.fashion::backdrop{background:#040517cc;backdrop-filter:blur(6px)}
-.fashionTitle,.fashion nav,.fashion .looks,.fashion .buy{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
-.fashionTitle{padding:14px 20px;border-bottom:1px solid #ffffff19;font-size:19px}
-.fashionTitle strong{margin-left:auto;color:#ffe06a;font-size:15px}
-.fashionBody{display:grid;grid-template-columns:42% 58%}
-.mirror{position:relative;min-height:360px;background:#171933}
-.mirror .runway{position:absolute;inset:0;cursor:grab}
-.mirror small{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;color:white;background:#12172ecc;padding:3px 10px;border-radius:16px}
-.fashion section{padding:20px;display:flex;flex-direction:column;gap:16px}
-.fashion button{padding:8px 11px;font-size:13px;min-height:34px}
-.fashion .picked{border-color:#57f8ff;background:#153744;color:#74faff}
-.fashion .pieces{display:grid;grid-template-columns:1fr 1fr;gap:9px;min-height:145px}
-.fashion .pieces button{display:grid;text-align:left;justify-content:stretch;grid-template-columns:30px 1fr;gap:2px 10px;align-content:center}
-.fashion .pieces button:before{content:'';grid-row:span 2;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#fff6,transparent 53%,#0003),var(--swatch);box-shadow:0 0 0 2px #ffffff33}
-.fashion small{font-size:11px;color:#b8c6e6}
-.fashion .looks{margin-top:auto}
-.fashion .buy button.primary{flex:1}
-@media(max-width:700px){
- .fashionBody{display:block}.mirror{min-height:clamp(165px,32dvh,320px)}
- .fashion section{padding:10px;gap:9px}.fashion button{padding:5px 7px;font-size:12px}
- .fashion .pieces{min-height:105px}.fashionTitle{padding:8px 12px}
- #jh-header .danceButton{padding:0 7px;font-size:12px}
- .podium{display:none}
-}
-
-.fashion .tryDance{position:absolute;left:10px;top:10px;background:#141834cc;border-color:#7062ad;color:#fff;font-size:12px}
-@media(min-width:701px){.fashion nav{display:grid;grid-template-columns:repeat(4,1fr)}}
-@media(max-width:700px){.fashion .tryDance{font-size:10px;padding:4px 6px;min-height:25px}}
-
-.fashion .zoomDance{position:absolute;top:10px;right:10px;border-color:#7762ab;background:#17132abf;font-size:12px}
-@media(min-width:701px){.fashion{width:min(976px,95vw)}.fashionBody{grid-template-columns:47% 53%}.mirror{min-height:min(65dvh,583px)}.fashion section{gap:20px}.fashion .pieces{flex:1}}
-@media(max-width:700px){.fashion .zoomDance{font-size:10px;min-height:25px;padding:4px 6px}}
-
-#jh-header #fashionBtn{background:#96f5e7;color:#092138;white-space:nowrap}
 @container (height < 385px){
  #stage .runway.show3d{display:block;height:30%}
  #stage .runway.show3d+#gcanvas{top:30%;height:70%}
  #stage .runway .dancerTag{display:none}
+}
+
+.dancerTag{position:absolute;top:1%;transform:translateX(-50%);background:#0e102dda;color:white;display:flex;align-items:center;justify-content:center;font-size:11px;max-width:98px;height:21px;border-radius:12px;pointer-events:none;padding:0 5px;white-space:nowrap;overflow:hidden}
+.podium{width:108px;height:82px;border-radius:12px;flex:none}
+.podium:empty{display:none}
+
+.fashion{margin:auto;width:min(1040px,96vw);max-height:95dvh;padding:0;background:#101528;color:#f3f6ff;border:1px solid #4d527a;border-radius:20px;box-shadow:0 28px 80px #000a;overflow:auto}
+.fashion[data-gender="0"]{border-color:#ff6ba870}
+.fashion[data-gender="1"]{border-color:#4ea8ff75}
+.fashion::backdrop{background:#040517cc;backdrop-filter:blur(6px)}
+
+.fashionTitle,.fashion nav,.fashion .looks,.fashion .buy{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.fashionTitle{padding:12px 18px;border-bottom:1px solid #ffffff1a;background:#0d1122}
+.shopGenderTabs{display:inline-flex;gap:8px;background:#171c35;padding:4px;border-radius:13px;border:1px solid #ffffff1a}
+.shopGenderTabs .genderTab{font-weight:800;font-size:14px;padding:8px 16px;border-radius:10px;border:1px solid transparent;background:transparent;color:#b8c6e6;cursor:pointer;transition:.16s}
+.shopGenderTabs .genderTab.fem.active{background:linear-gradient(135deg,#ff6fa8,#ff3e82);color:#fff;border-color:#ffc2da;box-shadow:0 4px 16px #ff478855}
+.shopGenderTabs .genderTab.male.active{background:linear-gradient(135deg,#48b8ff,#2d6cdf);color:#fff;border-color:#b5e2ff;box-shadow:0 4px 16px #3a86ff55}
+.fashionTitle strong{margin-left:auto;color:#ffe06a;font-size:15px;padding:0 6px}
+
+.fashionBody{display:grid;grid-template-columns:45% 55%}
+.mirror{position:relative;min-height:min(66dvh,590px);background:#171933}
+.mirror .runway{position:absolute;inset:0;cursor:grab}
+.mirror .dragHint{position:absolute;bottom:8px;left:50%;transform:translateX(-50%);white-space:nowrap;pointer-events:none;color:#eef4ff;background:#10142acc;padding:3px 11px;border-radius:16px;font-size:11px}
+
+.dancePreviewBar{position:absolute;bottom:36px;left:10px;right:10px;display:flex;align-items:center;gap:5px;z-index:2}
+.dancePreviewBar select{flex:1;min-width:0;height:32px;border-radius:9px;background:#121731dd;color:#fff;border:1px solid #6c63ac;padding:0 8px;font-size:12px;font-weight:700}
+.dancePreviewBar button{min-height:32px;padding:0 9px;background:#121731dd;border-color:#6c63ac;color:#fff}
+
+.fashion section{padding:16px 18px;display:flex;flex-direction:column;gap:13px;min-height:0}
+.shopSubHdr{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 11px;border-radius:11px;background:#171d36;border:1px solid #ffffff14}
+.fashion[data-gender="0"] .shopSubHdr{background:linear-gradient(90deg,#2b1733,#171d36);border-color:#ff75ad44}
+.fashion[data-gender="1"] .shopSubHdr{background:linear-gradient(90deg,#132644,#171d36);border-color:#52b2ff44}
+.shopBadge{font-weight:800;font-size:13px;color:#fff}
+.activeCharNote{font-style:normal;font-size:11.5px;color:#9ef5d8}
+
+.fashion button{padding:7px 10px;font-size:12.5px;min-height:34px}
+.fashion nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.fashion .picked{border-color:#57f8ff;background:#153744;color:#74faff}
+.fashion[data-gender="0"] .picked{border-color:#ff85b8;background:#3b1a35;color:#ffc4de}
+
+.fashion .pieces{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:265px;overflow-y:auto;padding-right:3px;align-content:start;flex:1}
+.fashion .pieces button{display:grid;text-align:left;justify-content:stretch;grid-template-columns:30px 1fr;gap:2px 10px;align-content:center}
+.fashion .pieces button:before{content:'';grid-row:span 2;width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,var(--swatch) 0%,var(--swatch) 52%,var(--swatch2,var(--swatch)) 53%,var(--swatch2,var(--swatch)) 100%);box-shadow:inset 0 2px 4px #fff5,0 0 0 2px #ffffff33}
+.fashion small{font-size:11px;color:#b8c6e6}
+.fashion .looks{margin-top:auto}
+.fashion .buy button.primary{flex:1;font-weight:800}
+.fashion[data-gender="0"] .buy button.primary{background:linear-gradient(135deg,#ff66a3,#ff3b7f);color:#fff;border-color:#ffa6c9}
+.fashion[data-gender="1"] .buy button.primary{background:linear-gradient(135deg,#3ea6ff,#2667e8);color:#fff;border-color:#9dd0ff}
+
+.fashion .tryDance{position:absolute;left:10px;top:10px;background:#141834d8;border-color:#7062ad;color:#fff;font-size:12px;z-index:2}
+.fashion .zoomDance{position:absolute;top:10px;right:10px;border-color:#7762ab;background:#17132ad8;color:#fff;font-size:12px;z-index:2}
+
+@media(max-width:740px){
+ .fashionBody{display:block}
+ .mirror{min-height:clamp(210px,36dvh,330px)}
+ .fashion section{padding:10px;gap:9px}
+ .fashion nav{grid-template-columns:repeat(4,1fr);gap:5px}
+ .fashion button{padding:5px 7px;font-size:11.5px;min-height:30px}
+ .fashion .pieces{max-height:190px;min-height:120px}
+ .fashionTitle{padding:8px 10px}
+ .shopGenderTabs .genderTab{padding:6px 10px;font-size:12px}
+ .fashion .tryDance,.fashion .zoomDance{font-size:10.5px;padding:4px 7px;min-height:26px}
+ .dancePreviewBar{bottom:30px}
+ .dancePreviewBar select,.dancePreviewBar button{height:27px;min-height:27px;font-size:11px}
+ #jh-header .danceButton{padding:0 7px;font-size:11.5px}
+ .podium{display:none}
 }

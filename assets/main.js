@@ -459,7 +459,10 @@
             <img src="./assets/logo.svg" alt="JamHero" />JAM<span>HERO</span>
           </button>
           <span id="env-badge" class="env-pill">LOCAL</span>
-          <button id="fashionBtn" class="danceButton" title="Thử đồ và xem nhân vật nhảy">Shop · 3D</button>
+          <span id="fashionBtn" class="fashionWrap">
+            <button type="button" id="shopFemBtn" class="danceButton femShopBtn" title="Mở Shop Đồ Nữ · 3D">♀ Shop Nữ</button>
+            <button type="button" id="shopMaleBtn" class="danceButton maleShopBtn" title="Mở Shop Đồ Nam · 3D">♂ Shop Nam</button>
+          </span>
           <button id="danceBtn" class="danceButton" hidden>3D</button>
           <div class="rating push" id="hdr-rating" title="Đồng → Bạc → Vàng → Bạch Kim → Kim Cương → Cao Thủ">
             <img id="hdr-gem" src="./assets/gem.svg" alt="Rank" />
@@ -471,7 +474,8 @@
         </header>
         <main id="main"></main>
       `;
-      $id('fashionBtn').onclick=()=>{if(!state.countdownActive && state.page==='lobby')dance.shop(broadcastHello)};
+      $id('shopFemBtn').onclick=()=>{if(!state.countdownActive && state.page==='lobby')dance.shop(broadcastHello,0)};
+      $id('shopMaleBtn').onclick=()=>{if(!state.countdownActive && state.page==='lobby')dance.shop(broadcastHello,1)};
       $id('danceBtn').onclick=()=>{dance.toggle();renderStage($id('main'))};
       $id('btn-home').addEventListener('click', () => {
         audio.stopMp3Preview();

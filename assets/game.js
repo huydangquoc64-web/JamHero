@@ -836,7 +836,10 @@
       }
     }
 
+    let lastArrowDir = '', lastArrowAt = 0;
     function pressArrow(dir) {
+      lastArrowDir = String(dir || '');
+      lastArrowAt = typeof performance !== 'undefined' ? performance.now() : 0;
       if (falling) {audio.playArrowTick(true);return falling.input(dir)}
       if (finished) return;
       const songTime = getAdjustedSongTime();
@@ -1651,7 +1654,17 @@
           while(b-a>1){const m=(a+b)>>1;if(grid[m]<=time)a=m;else b=m}
           beat=a+(time-grid[a])/Math.max(.05,grid[b]-grid[a]);
         }
-        return {beat,level:falling?6:bar?.level||1,finish:!falling&&bar?.isFinish};
+        return {
+          beat,
+          level:falling?Math.min(9,4+Math.floor(stats.combo/15)):bar?.level||1,
+          finish:!falling&&bar?.isFinish,
+          typing:!falling&&Boolean(bar&&bar.cursor>0&&!bar.resolved),
+          combo:stats.combo,
+          perfect:stats.perfect,
+          beatUp:Boolean(falling),
+          dir:lastArrowDir,
+          dirAt:lastArrowAt,
+        };
       },
       getPeerStats: () => peerStats,
       getBars: () => (falling ? falling.notes : bars),

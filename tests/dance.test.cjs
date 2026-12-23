@@ -1,0 +1,167 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const THREE = require('../assets/three.min.js');
+
+// Minimal DOM & localStorage shim for headless Node testing
+const store = new Map();
+global.localStorage = {
+  getItem: (k) => (store.has(k) ? store.get(k) : null),
+  setItem: (k, v) => store.set(k, String(v)),
+  clear: () => store.clear(),
+};
+
+function makeEl(tag) {
+  const el = {
+    tagName: String(tag).toUpperCase(),
+    className: '',
+    dataset: {},
+    style: { setProperty() {} },
+    children: [],
+    textContent: '',
+    disabled: false,
+    value: '0',
+    isConnected: false,
+    classList: {
+      _s: new Set(),
+      add(c) { this._s.add(c); },
+      remove(c) { this._s.remove(c); },
+      toggle(c, on) { if (on) this._s.add(c); else this._s.delete(c); },
+      contains(c) { return this._s.has(c); },
+    },
+    append(...nodes) {
+      for (const n of nodes) {
+        if (typeof n === 'object' && n) this.children.push(n);
+      }
+    },
+    replaceChildren() { this.children.length = 0; },
+    addEventListener(ev, fn) { this['_on_' + ev] = fn; },
+    showModal() { this.open = true; },
+    close() { this.open = false; this._on_close?.(); },
+    remove() { this.open = false; },
+    getContext() { return null; }, // CanvasTexture graceful path in headless Node
+  };
+  return el;
+}
+
+global.document = {
+  hidden: false,
+  body: makeEl('body'),
+  createElement: (tag) => makeEl(tag),
+  querySelector: () => null,
+};
+global.window = global;
+global.window.JamHero = {};
+global.window.THREE = THREE;
+
+require('../assets/dance.js');
+const Dance = global.window.JamHero.Dance;
+
+function assertFiniteTree(root) {
+  let meshCount = 0;
+  root.traverse((obj) => {
+    for (const v of [obj.position.x, obj.position.y, obj.position.z, obj.rotation.x, obj.rotation.y, obj.rotation.z]) {
+      assert.ok(Number.isFinite(v), `Non-finite transform on node`);
+    }
+    if (obj.isMesh) {
+      meshCount++;
+      const pos = obj.geometry.attributes.position;
+      const norm = obj.geometry.attributes.normal;
+      assert.ok(pos && pos.count > 0, 'Mesh must have vertices');
+      assert.ok(norm && norm.count === pos.count, 'Mesh must have normals');
+      for (let i = 0; i < Math.min(40, pos.array.length); i++) {
+        assert.ok(Number.isFinite(pos.array[i]), 'Vertex coordinate must be finite');
+        assert.ok(Number.isFinite(norm.array[i]), 'Vertex normal must be finite');
+      }
+    }
+  });
+  assert.ok(meshCount >= 4, 'Character should have batched joint meshes');
+}
+
+test('clean() normalizes legacy 8-int looks, 9-int Female/Male looks, and out-of-range indices', () => {
+  Dance.init('unit-1');
+  assert.deepEqual(Dance.clean(null), [0, 0, 0, 0, 0, 0, 0, 0, 0]);
+  // Legacy 8-int array maps hairColor (index 8) from legacy style (index 3)
+  assert.deepEqual(Dance.clean([0, 2, 1, 3, 2, 1, 2, 0]), [0, 2, 1, 3, 2, 1, 2, 0, 3]);
+  // Male 9-int array
+  assert.deepEqual(Dance.clean([1, 3, 4, 6, 8, 5, 4, 6, 7]), [1, 3, 4, 6, 8, 5, 4, 6, 7]);
+  // Out-of-bounds clamp to 0
+  assert.deepEqual(Dance.clean([1, 99, -2, 99, 99, 99, 99, 99, 99]), [1, 0, 0, 0, 0, 0, 0, 0, 0]);
+});
+
+test('all Female (Shop Đồ Nữ) and Male (Shop Đồ Nam) 3D hairstyles, tops, bottoms, shoes & accessories build valid geometries', () => {
+  assert.equal(Dance.CATALOG.length, 2);
+  assert.equal(Dance.CATALOG[0].label, 'Shop Đồ Nữ');
+  assert.equal(Dance.CATALOG[1].label, 'Shop Đồ Nam');
+  // Verify catalogs are genuinely distinct between Female and Male
+  assert.notDeepEqual(
+    Dance.CATALOG[0].top.map((r) => r[0]),
+    Dance.CATALOG[1].top.map((r) => r[0])
+  );
+  assert.notDeepEqual(
+    Dance.CATALOG[0].hair.map((r) => r[0]),
+    Dance.CATALOG[1].hair.map((r) => r[0])
+  );
+
+  const scene = new THREE.Scene();
+  for (let gender = 0; gender <= 1; gender++) {
+    const cat = Dance.CATALOG[gender];
+    const maxLen = Math.max(cat.hair.length, cat.top.length, cat.bottom.length, cat.shoe.length, cat.extra.length);
+    for (let i = 0; i < maxLen; i++) {
+      const look = Dance.clean([
+        gender,
+        i % 5,
+        i % 6,
+        i % cat.hair.length,
+        i % cat.top.length,
+        i % cat.bottom.length,
+        i % cat.shoe.length,
+        i % cat.extra.length,
+        i % 8,
+      ]);
+      const d = Dance.model(scene, look);
+      assertFiniteTree(d.root);
+      scene.remove(d.root);
+    }
+  }
+});
+
+test('all 14 dance moves + Finish spin + Miss stumble + Typing groove + Podium poses animate smoothly without NaN', () => {
+  assert.ok(Dance.DANCE_MOVES.length >= 14, 'Should expose 14+ dance modes including Auto Mix');
+  const scene = new THREE.Scene();
+  const fem = Dance.model(scene, [0, 1, 2, 0, 1, 0, 2, 6, 1]); // Female with wings + skirt + twintails
+  const male = Dance.model(scene, [1, 2, 0, 6, 6, 0, 1, 7, 6]); // Male with samurai bun + cyber armor + halo
+
+  for (let moveId = 0; moveId < Dance.DANCE_MOVES.length; moveId++) {
+    for (const b of [-2.75, 0, 0.2, 1.5, 3.9, 4.15, 7.75]) {
+      fem.move(b, 8, { kind: 'P', chain: 5, t: 0.3 }, 0, { demo: true, moveId });
+      male.move(b, 8, { kind: 'P', chain: 5, t: 0.3 }, 0, { demo: true, moveId });
+      assertFiniteTree(fem.root);
+      assertFiniteTree(male.root);
+    }
+  }
+  // Finish spin, Miss stumble, Typing groove, Directional tap, Winner & Runner-up poses
+  fem.move(2.4, 9, { kind: 'F', chain: 6, t: 0.5 }, 0, { finish: true });
+  male.move(1.1, 4, { kind: 'M', chain: 0, t: 0.4 }, 0, {});
+  fem.move(3.2, 5, null, 0, { typing: true, dir: 'LEFT', dirAt: performance.now() });
+  fem.move(5.0, 7, null, 1, {});
+  male.move(5.0, 7, null, 2, {});
+  assertFiniteTree(fem.root);
+  assertFiniteTree(male.root);
+});
+
+test('init, reward, and separated Female/Male storage migration persist independent looks cleanly', () => {
+  store.clear();
+  localStorage.setItem(
+    'jamhero_dance_v1_sep-test',
+    JSON.stringify({
+      look: [1, 2, 1, 1, 0, 0, 0, 0], // legacy 8-int male look
+      coins: 500,
+      owned: ['4-2'], // legacy owned key
+    })
+  );
+  Dance.init('sep-test');
+  assert.deepEqual(Dance.look(), [1, 2, 1, 1, 0, 0, 0, 0, 1]);
+  const earned = Dance.reward({ counts: [15, 6, 3, 0, 0] });
+  assert.ok(earned > 0 && earned <= 180);
+});
+
