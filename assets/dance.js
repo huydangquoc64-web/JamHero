@@ -2157,13 +2157,91 @@
     }
 
     batchJoints(root);
-    return { root, move };
+    return { root, head, move };
   }
 
   // ============================================================================
   // 6. STAGE RENDERER, LIGHTING & GAMEPLAY HIT / BEAT-UP DRIVER
   // ============================================================================
   let active = null;
+  const headGrades = {
+    P: ['Perfect', '#ff97ff', '#c531fa'],
+    G: ['Great', '#bcff62', '#26dc63'],
+    C: ['Cool', '#7cffff', '#289bff'],
+    B: ['Bad', '#ffb5ce', '#ff4284'],
+    M: ['Miss', '#ffae68', '#ff433a'],
+  };
+
+  // Judgments are independent of dance effects (a spin can outlast several Beat Up hits).
+  function headJudgment(msg, now) {
+    if (msg.t !== 'M' && msg.t !== 'H') return null;
+    const key = msg.t === 'M' ? 'M' : String(msg.j || '').charAt(0).toUpperCase();
+    if (!headGrades[key]) return null;
+    const beatUp = msg.bu !== undefined;
+    const count = key === 'P' && Number.isSafeInteger(msg.p) ? Math.max(0, msg.p - (beatUp ? 0 : 1)) : 0;
+    return {key, count, start:now, duration:beatUp ? 540 : 1150};
+  }
+
+  function drawHeadGrade(ctx, hit, x, bottom, width, height, now, reduced) {
+    const [word, top, base] = headGrades[hit.key];
+    const age = Math.max(0, now-hit.start), phase = age/hit.duration;
+    const bonus = hit.count ? '×'+hit.count : '';
+    const weight = 'italic 900 32px Arial, sans-serif';
+    ctx.save();
+    ctx.font = weight;
+    const stretch = bonus ? .86 : .94;
+    const wordW = ctx.measureText(word).width * stretch;
+    const extra = bonus ? ctx.measureText(bonus).width + 17 : 0;
+    const scale = Math.min(width/(wordW+extra+16), height/49);
+    const pop = reduced ? 1 : age < 75 ? .72+.28*age/75 : .94+.06*Math.max(0,1-(age-75)/100);
+    ctx.translate(x,bottom-24*scale);
+    ctx.scale(scale*pop, scale*pop);
+    ctx.globalAlpha = clamp((1-phase)*5,0,1);
+    ctx.lineJoin = 'round';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    function lettering(text, cx, light, dark) {
+      const ink=ctx.createLinearGradient(0,-14,0,11);
+      ink.addColorStop(0,'#ffffff');
+      ink.addColorStop(.36,light);
+      ink.addColorStop(.52,dark);
+      ink.addColorStop(1,light);
+      ctx.lineWidth=10;
+      ctx.strokeStyle='#25112c';
+      ctx.strokeText(text,cx,13);
+      ctx.lineWidth=9;
+      ctx.strokeStyle='#fffdf6';
+      ctx.strokeText(text,cx,10);
+      ctx.lineWidth=5;
+      ctx.strokeStyle='#2b1237';
+      ctx.strokeText(text,cx,10);
+      ctx.fillStyle=ink;
+      ctx.fillText(text,cx,10);
+    }
+    ctx.save();
+    ctx.translate(-extra/2,0);
+    ctx.scale(stretch,1);
+    lettering(word,0,top,base);
+    ctx.restore();
+    if (bonus) {
+      const cx=wordW/2+3;
+      ctx.beginPath();
+      for (let j=0;j<24;j++) {
+        const a=j*Math.PI/12, r=j%2 ? .66 : 1;
+        ctx.lineTo(cx+Math.cos(a)*r*extra*.54,Math.sin(a)*r*23);
+      }
+      ctx.closePath();
+      ctx.fillStyle='#ff76fa';
+      ctx.fill();
+      ctx.lineWidth=2;
+      ctx.strokeStyle='#fff';
+      ctx.stroke();
+      lettering(bonus,cx,'#ff627e','#f80031');
+    }
+    ctx.restore();
+  }
+
+
   function stop() { active?.(); active = null; }
 
   function show(host, { players, session, name, shop = false, result = false, preview = false, venue = null }) {
@@ -2250,10 +2328,49 @@
     canvas.onpointermove = shop ? (e) => { if (drag) { angle += (e.clientX - startX) * 0.019; startX = e.clientX; } } : null;
     canvas.onlostpointercapture = () => (drag = false);
 
+    // Use the rendered pose, including jumps and camera pitch. Each dancer owns a
+    // horizontal slot so neighboring streaks cannot cover one another.
+    const judgments = new Map(), anchor = new T.Vector3();
+    const layer = name ? document.createElement('canvas') : null;
+    const overlay = layer?.getContext('2d');
+    if (layer) {
+      layer.className='headGrades';
+      layer.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2';
+      layer.setAttribute('aria-hidden','true');
+      host.append(layer);
+    }
+    let hadGrades = false;
+    function paintGrades(now,w,h,reduced) {
+      if (!overlay || (!judgments.size && !hadGrades)) return;
+      for (const [id, hit] of judgments) {
+        if (now-hit.start >= hit.duration) judgments.delete(id);
+      }
+      hadGrades = judgments.size > 0;
+      const ratio=Math.min(2,Math.max(1.5,devicePixelRatio || 1));
+      if(layer.width!==Math.round(w*ratio)) layer.width=Math.round(w*ratio);
+      if(layer.height!==Math.round(h*ratio)) layer.height=Math.round(h*ratio);
+      overlay.setTransform(ratio,0,0,ratio,0,0);
+      overlay.clearRect(0,0,w,h);
+      const gap=cast.length>1 ? (cast[1].root.position.x-cast[0].root.position.x)*w/(2*camera.right) : w;
+      for(const d of cast) {
+        const hit=judgments.get(d.id);
+        d.tag.style.visibility=hit?'hidden':'';
+        if(!hit) continue;
+        anchor.setFromMatrixPosition(d.head.matrixWorld).project(camera);
+        const center=(1+d.root.position.x/camera.right)*w/2;
+        const x=center+clamp((1+anchor.x)*w/2-center,-gap*.06,gap*.06);
+        const available=(1-anchor.y)*h/2-.36*h/(camera.top-camera.bottom);
+        const height=clamp(h*.19,22,54);
+        const bottom=clamp(available,Math.min(height,h*.19),h*.55);
+        const width=Math.min(gap*.86,2*Math.min(x,w-x)-4);
+        drawHeadGrade(overlay,hit,x,bottom,width,Math.min(bottom,height),now,reduced);
+      }
+    }
+
     function rebuild(list, w, h) {
       for (const d of cast) { scene.remove(d.root); release(d.root); d.tag?.remove(); }
       cast.length = 0;
-      const height = Math.max(shop ? 2.98 : 3.55, (list.length * 1.56 + 0.14) * h / w);
+      const height = Math.max(shop ? 2.98 : name ? 3.74 : 3.55, (list.length * 1.56 + 0.14) * h / w);
       camera.top = height / 2;
       camera.bottom = -height / 2;
       camera.right = height * w / h / 2;
@@ -2264,7 +2381,7 @@
         const d = model(scene, cl);
         d.id = id;
         const n = list.length;
-        d.root.position.x = (i - (n - 1) / 2) * Math.min(2.04, (camera.right * 2 - 0.2) / n);
+        d.root.position.x = (i - (n - 1) / 2) * Math.min(name ? 2.75 : 2.04, (camera.right * 2 - 0.2) / n);
         const ringCol = shop ? (cl[0] === 1 ? '#4ea8ff' : '#ff70c8') : i === Math.floor(n / 2) ? '#49faff' : '#ff70e2';
         ring(d.root, ringCol, 0.72, 0.017, 0.025);
         ring(d.root, '#7672ed', 0.81, 0.016);
@@ -2307,7 +2424,7 @@
       const steady = shop || result || matchMedia('(prefers-reduced-motion:reduce)').matches;
       const pitch = steady ? 0.048 : 0.078 + 0.038 * sin(b * pi / 8);
       const focus = state?.focus || 0;
-      const aim = shop ? [1.185, 2.28, 1.94][focus] : 1.47;
+      const aim = shop ? [1.185, 2.28, 1.94][focus] : name ? 1.58 : 1.47;
       const zoom = shop ? [0.87, 3.6, 1.92][focus] : 1;
       if (camera.zoom !== zoom) { camera.zoom = zoom; camera.updateProjectionMatrix(); }
       camera.position.set(0, aim + 10 * sin(pitch), 10 * cos(pitch));
@@ -2324,6 +2441,7 @@
         d.move(b, state?.level || 1, activeFx, result ? (players()[0].winner ? 1 : 2) : 0, state);
       }
       renderer.render(scene, camera);
+      paintGrades(now,w,h,steady);
     }
 
     active = () => {
@@ -2340,6 +2458,10 @@
       if (msg.t === 'A') return;
       const s = session?.();
       if (!s) return;
+      if (overlay) {
+        const hit = headJudgment(msg, performance.now());
+        if (hit) judgments.set(id,hit);
+      }
       const grade = String(msg.j || '')[0];
       const prevFx = effects.get(id);
       if (msg.bu !== undefined && grade !== 'M' && msg.t !== 'M') {
