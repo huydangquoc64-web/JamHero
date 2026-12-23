@@ -1,7 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const {create}=require('../assets/beatup.js');
-const make=(song,difficulty,extra={})=>create({song,keyMode:6,difficulty,seed:88,...extra}).notes;
+const make=(song,difficulty,extra={})=>create({song,keyMode:6,difficulty,seed:88,spaceEvery:0,...extra}).notes;
 for(const bpm of [80,120,160]){
   test('Six-key automatic layers keep real onsets at '+bpm+' BPM',()=>{
     const autoCues=Array.from({length:64},(_,i)=>[1000+i*15000/bpm,i%4===0?3:i%2===0?2:1]);
@@ -30,4 +30,18 @@ test('Sustained MIDI lane remains available until release',()=>{
   const notes=make({tracks:{Piano},bpm:120,duration:6},'Expert');
   assert.equal(notes[0].hold,1.5);
   assert.ok(notes.slice(1).every(n=>n.time>=2.62||n.lane!==notes[0].lane));
+});
+
+test('Instrumental Space replaces an existing tap on the fourth beat with offset',()=>{
+  const autoCues=Array.from({length:24},(_,i)=>[550+i*250,3]);
+  const song={bpm:120,isMp3:true,beatOffsetSec:.05,duration:7,autoCues};
+  const notes=make(song,'Hard',{spaceEvery:-1});
+  assert.deepEqual(notes.filter(n=>n.space).map(n=>n.time),[1.55,3.55,5.55]);
+  assert.deepEqual(notes.map(n=>n.time),make(song,'Hard').map(n=>n.time));
+  assert.deepEqual(make(song,'Hard',{spaceEvery:8}).filter(n=>n.space).map(n=>n.time),[3.55]);
+});
+test('A marked vocal Space takes precedence over instrumental accents',()=>{
+  const cues=[[600,'one',0,1,-1,-1,'voice'],[900,'two',0,1,-1,-1,'voiceSpace'],[1500,'',1,3,-1,-1,'music']];
+  const notes=make({bpm:120,duration:5},'Normal',{cues,spaceEvery:-1});
+  assert.deepEqual(notes.filter(n=>n.space).map(n=>n.time),[.9]);
 });

@@ -783,7 +783,6 @@
             return;
           }
           applyJudgementToStats(stats, j, opts);
-          audio.playJudgeSfx(j, stats.perfect, true);
           if (scoringMode === 'accuracy') {
             stats.score = Math.round(
               (stats.counts.reduce((s, v, k) => s + v * [1, 0.8, 0.5, 0.2, 0][k], 0) * 1e6) / Math.max(1, total)

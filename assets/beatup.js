@@ -626,6 +626,26 @@
     }
     if(spaceEvery && marked.length){
       marked.forEach(asSpace);
+    }else if(spaceEvery && !syllables.length){
+      // Instrumental: target the final beat of each bar, using existing attacks only.
+      const beats=spaceEvery===8?8:4;
+      const origin=Number(song.beatOffsetSec)||0;
+      const beat=beatMs/1000;
+      const groups=new Map();
+      for(const a of notes){
+        if(a.hold)continue;
+        const bar=Math.floor(((a.time-origin)/beat+.08)/beats);
+        const target=origin+((bar+1)*beats-1)*beat;
+        const distance=Math.abs(a.time-target);
+        const prev=groups.get(bar);
+        if(!prev||distance<prev.distance)groups.set(bar,{a,distance});
+      }
+      let last=-Infinity;
+      for(const {a,distance} of groups.values()){
+        if(distance>beat*1.1||a.time-last<beat*beats*.55)continue;
+        asSpace(a);last=a.time;
+      }
+      if(last===-Infinity&&notes.length>=4)asSpace(notes.slice().reverse().find(a=>!a.hold));
     }else if(spaceEvery){
       let phrase=[],previous=-Infinity;
       const byLine=spaceEvery===-1;
@@ -860,7 +880,14 @@
         }
         const sy=h*.889;
         if(hasSpace)line(0,sy,w,sy,'#ffd16644',2);
-        if(hasSpace)text('SPACE',mid,sy,sz*.49,now-spacePulse<160?'white':'#ffda78',w*.2,4);
+        if(hasSpace){
+          const lit=now-spacePulse<160||notes.slice(cursor,cursor+10).some(a=>a.space&&!a.done&&Math.abs(a.time-t)<.08);
+          c.fillStyle=lit?'#ffda78':'#352a18';
+          c.fillRect(mid-sz*1.36,sy-sz*.43,sz*2.72,sz*.86);
+          c.strokeStyle='#ffda78';c.lineWidth=2;
+          c.strokeRect(mid-sz*1.36,sy-sz*.43,sz*2.72,sz*.86);
+          text('SPACE',mid,sy,sz*.54,lit?'#271b06':'#ffda78',sz*2.4,0,'700 ');
+        }
         for(let k=cursor;k<notes.length;k++){
           const a=notes[k],p=1-(a.time-t)/travel;
           if(p<0)break;
@@ -870,7 +897,7 @@
             const dist=(1-Math.min(1,p))*(mid-sz*1.36);
             for(const side of [-1,1]){
               const px=mid+side*(dist+sz*1.36);
-              line(px,sy-sz*.34,px,sy+sz*.34,'#ffcf51',sz*.26);
+              line(px,sy-sz*.42,px,sy+sz*.42,'#ffcf51',sz*.46);
               line(px,sy,px+side*sz*.75,sy,'#fff3ad',sz*.12);
             }
             continue;

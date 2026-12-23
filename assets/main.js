@@ -844,9 +844,9 @@
               ${beatUpOn()?`<button id="lyricsBtn" ${getActiveSong()?lock:'disabled'}>${activeChartEntry?.cues?.length || (activeHasMaster ? '★' : '＋')} Lời hát</button>`:''}
             </div>`}
             ${beatUpOn()?`<div class="lbRow studioRow">${isHost&&activeSong?.isBuiltIn&&charts.has(activeSong)?'<button id="chartReset" title="Khôi phục beatmap của thư viện">Mặc định</button>':''}<button id="studioBtn" ${activeSong?lock:'disabled'}>● Ghi nhịp</button>
-            <label>Space <select id="spaceEvery" ${lock}>${[[-1,'Theo câu'],[4,'4 tiếng'],[8,'8 tiếng'],[0,'Tắt']].map(([v,name])=>'<option value="'+v+'" '+(v===state.spaceEvery?'selected':'')+'>'+name+'</option>').join('')}</select></label>
+            <label>Space <select id="spaceEvery" ${lock}>${[[-1,'Theo câu / 4 phách'],[4,'4 tiếng / phách'],[8,'8 tiếng / phách'],[0,'Tắt']].map(([v,name])=>'<option value="'+v+'" '+(v===state.spaceEvery?'selected':'')+'>'+name+'</option>').join('')}</select></label>
             <label><input id="allowHolds" type="checkbox" ${state.allowHolds?'checked':''} ${lock}> Nốt giữ</label></div>
-            <small class="cyan">${activeChartEntry?.masterBeatmap?.notes?.some(a=>['voice','voiceSpace'].includes(a[6]))?'Đã áp dụng bản ghi · '+activeChartEntry.masterBeatmap.notes.filter(a=>['voice','voiceSpace'].includes(a[6])).length+' tiếng':activeHasMaster?'Beatmap 4 cấp độ':activeChartEntry?.cues?.length?'Theo lời LRC':'Tự động theo nhạc'} · ${!state.spaceEvery?'Đã tắt Space':activeChartEntry?.masterBeatmap?.notes?.some(a=>a[6]==='voiceSpace')?'Space theo mốc đã đánh dấu':'Space thay một tiếng hát. Không lời thì không có Space.'}</small>`:''}
+            <small class="cyan">${activeChartEntry?.masterBeatmap?.notes?.some(a=>['voice','voiceSpace'].includes(a[6]))?'Đã áp dụng bản ghi · '+activeChartEntry.masterBeatmap.notes.filter(a=>['voice','voiceSpace'].includes(a[6])).length+' tiếng':activeHasMaster?'Beatmap 4 cấp độ':activeChartEntry?.cues?.length?'Theo lời LRC':'Tự động theo nhạc'} · ${!state.spaceEvery?'Đã tắt Space':activeChartEntry?.masterBeatmap?.notes?.some(a=>a[6]==='voiceSpace')?'Space theo mốc đã đánh dấu':'Space theo lời hát · Bài không lời dùng nốt gần phách cuối chu kỳ.'}</small>`:''}
             ${!beatUpOn()?`<small class="battleHint"><b>Del</b> từ cấp 6 · Đảo 3 phím đỏ +30% · Finish có 1 phím đỏ.${state.mode>=2?' 3 Perfect liên tiếp (×2) khóa điểm từ lượt sau. Đạt Perfect để phá khóa.':''}</small>`:''}
             ${activeSong&&!beatUpOn()?'<div id="cycleControls" class="cycleControls"></div>':''}
 
@@ -2020,7 +2020,7 @@
           <b id="val-offset">${s.audioOffset} ms</b>
         </label>
         <label><span>Âm phím</span><select id="keySound"><option value="snap">Tạch · Arcade</option><option value="soft" ${s.keySound==='soft'?'selected':''}>Gõ nhẹ</option></select><button id="listenKey">Thử</button></label>
-        <small>Âm chấm điểm · Arcade 2</small>
+        <small>Âm chấm điểm · Audition</small>
         <div class="judgePreview" aria-label="Nghe thử Audition">
           <button data-sfx="MISS">Miss</button><button data-sfx="BAD">Bad</button>
           <button data-sfx="COOL">Cool</button><button data-sfx="GREAT">Great</button>
