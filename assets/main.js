@@ -141,9 +141,9 @@
     const timing={};
     for(const k of ['bpm','beatOffsetSec','beatGrid','autoCues','manualBpmOverride','detectedBpm','detectedOffsetSec','detectedBeatGrid','confidence','candidates','firstDownbeatSec','chorusStartSec'])
       if(song[k]!=null)timing[k]=song[k];
-    const meta={entry,timing,master:song.masterBeatmap};
+    const meta={entry,timing,catalog:link.catalog,master:song.masterBeatmap};
     const tags=[entry?.cues?.length?'LRC':'',entry?.masterBeatmap||meta.master?'JSON':''].filter(Boolean);
-    const row={key,name,tags,at:Date.now(),midi:!song.isMp3};
+    const row={key,name,tags,catalog:link.catalog,at:Date.now(),midi:!song.isMp3};
     try{
       const db=await libraryDB;
       const tx=db.transaction(['audio','charts','list'],'readwrite');
@@ -157,7 +157,55 @@
       tx.onabort=libraryFailed;
     }catch{libraryFailed()}
   }
+  const catalog26=[["k1006", "Digital Soul", 3, 102.0],
+    ["k1007", "Disco World", 2, 124.0],
+    ["k1010", "U Know", 3, 90.0],
+    ["k1012", "Beat City", 3, 120.0],
+    ["k1013", "Elec Bossa", 1, 123.0],
+    ["k1015", "Swan", 2, 118.0],
+    ["k1017", "New York", 1, 96.0],
+    ["k1020", "Blackout House", 1, 130.0],
+    ["k1022", "Dance Dance", 3, 132.0],
+    ["k1023", "3254 Techno Party", 3, 142.0],
+    ["k1024", "Roller Coast", 3, 125.0],
+    ["k1036", "Queen of Dancing", 2, 135.0],
+    ["k1039", "Hands Up!!!", 3, 135.0],
+    ["k1041", "Mov Mov", 3, 107.0],
+    ["k1044", "Can Can", 3, 150.0],
+    ["k1045", "Let's Start It", 2, 99.0],
+    ["k1047", "No Space", 2, 138.0],
+    ["k1048", "拿走", 1, 120.0],
+    ["k1049", "放不下", 2, 84.0],
+    ["k1050", "和我约定", 2, 122.0],
+    ["k1052", "一步", 1, 100.0],
+    ["k1053", "Catch", 3, 120.0],
+    ["k1054", "Get Down", 1, 100.0],
+    ["k1059", "happy ending", 3, 128.0],
+    ["k1060", "Listen", 3, 98.0],
+    ["k1062", "同一个时间", 3, 144.0]];
+  function drawCatalog(){
+    const list=$id('catalogRows');
+    if(!list)return;
+    const locked=!bridge.isEffectiveHost()||state.mode===3||state.countdownActive;
+    let available=0;
+    list.replaceChildren();
+    for(const [code,title,level,bpm] of catalog26){
+      const row=localRows.find(r=>r.catalog===code);
+      if(row)available++;
+      const btn=document.createElement('button');
+      btn.className='lbTrack';
+      btn.style.width='100%';
+      btn.dataset.catalog=code;
+      btn.disabled=locked||loadingLocal||state.mp3Analyzing;
+      btn.innerHTML=`<span class="lbMeta"><b>${escapeHtml(title)}</b><small>${code} · ${bpm} BPM · Cấp ${level}</small></span>
+        <span class="lbAvail"><em>${row?'▶ CHƠI':'+ GHÉP NHẠC'}</em></span>`;
+      btn.onclick=()=>list.choose(code,row);
+      list.append(btn);
+    }
+    $id('catalogCount').textContent=available+' / 26 có nhạc';
+  }
   function drawLibrary(){
+    drawCatalog();
     const box=$id('localMusic');
     if(!box)return;
     const rows=localRows.slice().sort((a,b)=>b.at-a.at);
@@ -657,7 +705,13 @@
 
     const indices = Songs.BUILTIN_SONGS.map((_, i) => i);
     const start = Songs.libraryStart || 0;
-    const builtInHtml = indices.slice(start).concat(indices.slice(0,start)).map(i => {
+    const builtInHtml = `
+      <details style="flex:none;border:1px solid #3c5978;border-radius:10px;padding:10px;background:#101d34">
+        <summary style="cursor:pointer;color:#89eaff;font-weight:bold">Beat Up · 26 bài <small id="catalogCount" style="float:right"></small></summary>
+        <p style="font-size:12px;line-height:1.5">Chọn bài để ghép file nhạc trên máy. Game tự tạo nốt 6K. Bạn có thể thêm LRC hoặc JSON ở mục Nhạc của tôi.</p>
+        <input hidden type="file" accept=".mp3,.wav,.ogg,.m4a,.flac,.aac" id="catalogPick">
+        <div id="catalogRows" style="display:grid;gap:6px"></div>
+      </details>` + indices.slice(start).concat(indices.slice(0,start)).map(i => {
       const s = Songs.BUILTIN_SONGS[i];
       const rec = profile.records[s.id];
       const gradeTxt = rec ? rec.grade : '—';
@@ -917,7 +971,7 @@
   function selectedFile(){
     if(state.songTab!==1||!state.customSong)return '';
     const s=state.customSong;
-    return [s.isMp3?'audio':'midi',s.id,s.title,Math.round(s.duration)].join('|');
+    return [s.isMp3?'audio':'midi',s.id,s.fileTitle||s.title,Math.round(s.duration)].join('|');
   }
   function fileMissing(){
     return state.songTab===1 && (!selectedFile()||state.customSyncProgress<1||state.mp3Analyzing||
@@ -1004,6 +1058,32 @@
     const fileInput = $id('input-audio-file');
     const chartFileInput = $id('input-chart-file');
 
+    const list26=$id('catalogRows');
+    if(list26){
+      const pick=$id('catalogPick');
+      const openTrack=async(code,row,file)=>{
+        if(!isHost||!bridge.isEffectiveHost()||state.countdownActive||loadingLocal||state.mp3Analyzing)return;
+        audio.ensureContext();
+        loadingLocal=true;drawCatalog();
+        try{
+          const cache=await loadLocal(row?.key||musicKey(file),!!row).catch(()=>null);
+          if(row)file=cache?.file;
+          if(!file)throw Error();
+          if(!bridge.isEffectiveHost()||state.page!=='lobby'||state.countdownActive||state.songTab!==0)return;
+          state.songTab=1;state.ready=false;state.beatUp=true;state.keyMode=6;
+          await handleUploadedFile(file,cache?.meta||null,code);
+        }catch{toast('Không mở được bài. Hãy thử ghép lại file nhạc.')}
+        finally{loadingLocal=false;drawLibrary();drawCatalog()}
+      };
+      list26.choose=(code,row)=>{
+        if(row)return openTrack(code,row);
+        pick.dataset.code=code;
+        pick.value='';
+        pick.click();
+      };
+      pick.onchange=()=>{if(pick.files[0])openTrack(pick.dataset.code,null,pick.files[0])};
+      drawCatalog();
+    }
     const localBox=$id('localMusic');
     if(localBox){
       localBox.openSong=async key=>{
@@ -1054,7 +1134,7 @@
       renderCurrentView();
     }
 
-    async function handleUploadedFile(file,saved) {
+    async function handleUploadedFile(file,saved,catalogCode) {
       if (!file || (!isHost && (!state.hostFile.startsWith('audio|') || /\.(json|txt|lrc|mid|midi)$/i.test(file.name)))) return;
       audio.stopMp3Preview();
       audio.ensureContext();
@@ -1208,6 +1288,18 @@
         };
 
         attachLocal(state.customSong,file,saved);
+        const record=catalog26.find(r=>r[0]===(catalogCode||saved?.catalog));
+        if(record){
+          const [code,title,,bpm]=record;
+          const song=state.customSong;
+          personal.get(song).catalog=code;
+          song.fileTitle=song.title;
+          song.title=title;
+          if(!saved?.timing?.manualBpmOverride&&!matchedMaster&&!saved?.master){
+            song.bpm=bpm;
+            song.beatGrid=Bpm.rebuildManualBeatGrid(bpm,song.beatOffsetSec,song.duration);
+          }
+        }
         if (state.pendingChartEntry) {
           const pend = state.pendingChartEntry;
           state.pendingChartEntry = null;
