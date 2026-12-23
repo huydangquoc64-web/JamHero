@@ -166,6 +166,7 @@
 
         tubeDistCurve = buildTubeCurve();
         pianoWave = buildPianoWave(ctx);
+        for (const id of ['a','b','c','g','m','p1','p2','p3']) samples.set(id,loadGrade(ctx,id));
       }
       if (ctx.state === 'suspended' && !systemMuted) {
         ctx.resume().catch(() => {});
@@ -562,6 +563,21 @@
       playArrowTick(true, 0, true);
     }
 
+    const samples = new Map();
+    async function loadGrade(c,id) {
+      try {
+        const embedded=root.gradeWavs?.[id];
+        const bytes=embedded ? Uint8Array.from(atob(embedded),x=>x.charCodeAt(0)).buffer
+          : await fetch('./assets/sound/effect_'+id+'.wav').then(r=>{
+              if(!r.ok) throw Error(r.status);
+              return r.arrayBuffer();
+            });
+        return await c.decodeAudioData(bytes);
+      } catch(error) {
+        console.warn('Missing grade audio',id,error);
+        return null;
+      }
+    }
     let lastGrade=-Infinity;
     function playJudgeSfx(judge, chain=1, rapid=false) {
       if (systemMuted) return;
@@ -571,55 +587,17 @@
       // Limit overlapping tails on dense Beat Up charts.
       if (rapid && now-lastGrade < .085) return;
       if (rapid) lastGrade=now;
-      // Quick pitch attack and a longer resonant tail, timed from one clock.
-      function hit(delay, from, to, glide, life, level, type='sine', pan=0) {
-        if (rapid) { life*=.56; level*=.64; delay*=.62; }
-        const t=now+delay, osc=c.createOscillator(), amp=c.createGain();
-        osc.type=type;
-        osc.frequency.setValueAtTime(from,t);
-        osc.frequency.exponentialRampToValueAtTime(to,t+glide);
-        amp.gain.setValueAtTime(0,t);
-        amp.gain.linearRampToValueAtTime(level,t+.002);
-        amp.gain.exponentialRampToValueAtTime(level*.001,t+life);
-        osc.connect(amp);
-        if (pan && c.createStereoPanner) {
-          const p=c.createStereoPanner();
-          p.pan.value=pan;
-          amp.connect(p); p.connect(channels.mine);
-        } else amp.connect(channels.mine);
-        osc.start(t); osc.stop(t+life+.003);
-      }
-      if (judge==='MISS' || judge==='BAD') {
-        const miss=judge==='MISS';
-        hit(0,miss ? 255:390,miss ? 68:196,miss ? .16:.075,miss ? .39:.21,.29,'triangle');
-        hit(.008,720,miss ? 112:275,.07,.135,.105);
-        return;
-      }
-      if (judge==='PK') {
-        hit(0,480,86,.12,.42,.27,'triangle');
-        for(let i=0;i<3;i++) hit(i*.048,1780,520/(1+i*.4),.095,.245,.113,'sine',i*.55-.55);
-        return;
-      }
-      const perfect=judge==='PERFECT', great=judge==='GREAT';
-      if (!perfect && !great && judge!=='COOL') return;
-      const streak=perfect?Math.max(0,Math.min(8,chain-1)):0;
-      const f=perfect?784*2**(Math.floor(streak/2)/12):great?659:494;
-      hit(0,390,110,.045,.148,.23,'triangle');
-      hit(0,f*.61,f,.024,.29,.193);
-      hit(.009,f*2.19,f*2,.019,.185,.078,'triangle',-.22);
-      if (great || perfect) hit(.033,f*1.42,f*1.5,.014,.33,.146,'sine',.25);
-      if (!perfect) return;
-      // A wide, rising chord gives Perfect its own attack.
-      hit(0,f*.25,f*.5,.055,.43,.23,'triangle');
-      hit(.016,f*.48,f*.75,.058,.39,.19,'triangle',-.3);
-      hit(.028,f*.81,f*1.25,.055,.35,.143,'triangle',.3);
-      hit(.056,f*2.02,f*2,.04,.46,.116);
-      hit(.062,f*1.99,f*2,.07,.39,.059,'sine',-.38);
-      if (streak) {
-        hit(.102,f*2.55,f*2.5,.022,.36,.091,'sine',.42);
-        hit(.139,f*3.01,f*3,.03,.32,.067,'sine',-.42);
-      }
-      if (streak>=4) hit(.185,f*1.48,f*2,.04,.47,.11,'triangle');
+      const id=judge==='PERFECT' ? (chain>=5?'p3':chain>=2?'p2':'p1')
+        : {MISS:'m',BAD:'b',COOL:'c',GREAT:'g',PK:'a'}[judge];
+      samples.get(id)?.then(buffer=>{
+        if (!buffer || systemMuted || (rapid && c.currentTime-now>.18)) return;
+        const src=c.createBufferSource(), gain=c.createGain();
+        src.buffer=buffer;
+        gain.gain.value=rapid ? .46 : id==='a' ? .60 : .84;
+        src.connect(gain);
+        gain.connect(channels.mine);
+        src.start();
+      });
     }
     function playPerfectSfx(chain=1){playJudgeSfx('PERFECT',chain)}
 
