@@ -1389,8 +1389,9 @@
       // 4. Iconic Audition Metronome Bar + Piecewise-Locked Gliding Beat Ball + BEAT 4 PERFECT ZONE!
       const barY = h * 0.69;
       const barH = 26;
-      const trackX = panelX + 24;
-      const trackW = panelW - 48;
+      // Limit visual travel on wide boards without changing beat phase or Space timing.
+      const trackW = Math.min(384, panelW - 48);
+      const trackX = (w - trackW) / 2;
 
       ctx.beginPath();
       ctx.roundRect(trackX, barY - barH / 2, trackW, barH, 13);
